@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Barlow Condensed", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: #070709;
+  --color-surface: #0f1014;
+  --color-surface-raised: #16181f;
+  --color-ink: #f5f3ee;
+  --color-body: #b8b5ad;
+  --color-muted: #7a7770;
+  --color-accent: #f7a828;
+  --color-accent-ink: #070709;
+}
+
+:root {
+  color-scheme: dark;
+  --divider: rgba(245, 243, 238, 0.11);
+  --divider-strong: rgba(245, 243, 238, 0.24);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+html {
+  background-color: #070709;
+  color: #f5f3ee;
+  font-family: var(--font-sans);
+  scroll-behavior: smooth;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100svh;
+  overflow-x: clip;
+  background-color: #070709;
+}
+
+/* Focus visibility for keyboard users */
+:focus-visible {
+  outline: 2px solid #f7a828;
+  outline-offset: 3px;
+}
+
+/* Subtle cinema film grain overlay (non-interactive, GPU safe) */
+.film-grain {
+  background-image: radial-gradient(rgba(245, 243, 238, 0.12) 0.5px, transparent 0.5px);
+  background-size: 4px 4px;
+  opacity: 0.025;
+}
+
+/* Seamless client marquee animation */
+@keyframes marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 42s linear infinite;
+  will-change: transform;
+}
+
+@media (hover: hover) {
+  .marquee-wrap:hover .animate-marquee {
+    animation-play-state: paused;
+  }
+}
+
+/* Slow ambient Ken Burns for Hero poster fallback & mobile */
+@keyframes slow-drift {
+  0% {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.07) translate3d(-1%, -0.5%, 0);
+  }
+  100% {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+}
+
+.animate-slow-drift {
+  animation: slow-drift 22s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Respect reduced motion across the entire app */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-marquee,
+  .animate-slow-drift {
+    animation: none !important;
+  }
+}
+
+/* Hide scrollbars cleanly on horizontal snap filmstrips while preserving scroll */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hover-only zoom guarded for pointer-fine devices so touch devices never get stuck hover */
+@media (hover: hover) and (pointer: fine) {
+  .card-media-zoom {
+    transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .group:hover .card-media-zoom {
+    transform: scale(1.045);
+  }
+}
