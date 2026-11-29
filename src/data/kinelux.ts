@@ -171,7 +171,7 @@ export const PROJECTS: ProjectItem[] = [
     aspectRatio: '16/9',
     category: 'commercial',
     featured: true,
-    gridSpan: 'standard',
+    gridSpan: 'wide',
     disciplines: [
       { pt: 'VFX', en: 'VFX' },
       { pt: 'Composição de Tela', en: 'Screen Replacement' },
@@ -642,7 +642,7 @@ export const INHOUSE_PROJECTS: InhouseProject[] = [
     },
     image: 'media/projects/vimeo-1249460549.jpg',
     video: { kind: 'vimeo', id: '1249460549' },
-    highlight: { pt: 'Mais recente · Nov 2026', en: 'Latest release · Nov 2026' },
+    highlight: { pt: 'Mais recente · Jul 2026', en: 'Latest release · Jul 2026' },
   },
   {
     id: 'isabel',

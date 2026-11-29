@@ -88,7 +88,7 @@ export interface SubmitBriefingResult {
   ok: boolean;
   id?: string;
   notified?: boolean;
-  reason?: 'api_unconfigured' | 'network_error';
+  reason?: 'api_unconfigured' | 'rate_limited' | 'invalid_fields' | 'network_error';
 }
 
 export async function submitBriefingLead(
@@ -105,6 +105,12 @@ export async function submitBriefingLead(
     headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
     body: JSON.stringify({ ...data, locale, sourcePath, website: honeypot }),
   });
+  if (res.status === 429) {
+    return { ok: false, reason: 'rate_limited' };
+  }
+  if (res.status === 400) {
+    return { ok: false, reason: 'invalid_fields' };
+  }
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}`);
   }

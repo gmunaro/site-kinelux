@@ -126,7 +126,7 @@ describe('SEO URL, JSON-LD and postbuild parity', () => {
       'https://kinelux.com.br',
     );
     expect(stillLd['@type']).toBe('CreativeWork');
-    expect(stillLd.uploadDate).toBe('2023');
+    expect(stillLd.dateCreated).toBe('2023');
   });
 
   it('keeps scripts/postbuild.mjs project slugs and legacy redirects in exact sync with src', () => {

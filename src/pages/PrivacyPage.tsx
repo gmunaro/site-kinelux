@@ -37,8 +37,8 @@ export default function PrivacyPage({ locale }: PrivacyPageProps) {
         <div className="mt-8 space-y-6 text-sm leading-relaxed text-[#D2CFC7] sm:text-base">
           <p>
             {isPt
-              ? 'A Kinelux Studios coleta métricas próprias de navegação (páginas visitadas, idioma, tipo de tela, origem do acesso e interações com vídeos ou mini-briefing) sem anúncios, sem pixels de retargeting e sem venda de dados a terceiros.'
-              : 'Kinelux Studios collects first-party usage metrics (pages viewed, language, device class, referrer and interactions with videos or briefs) without ads, retargeting pixels or third-party data sharing.'}
+              ? 'A Kinelux Studios coleta eventos pseudonimizados de navegação próprios (páginas visitadas, idioma, tipo de tela, origem do acesso e interações com vídeos ou mini-briefing, identificados por IDs aleatórios de sessão/navegador) sem anúncios, sem pixels de retargeting e sem venda de dados a terceiros.'
+              : 'Kinelux Studios collects first-party pseudonymized usage events (pages viewed, language, device class, referrer and interactions with videos or briefs, keyed by random browser/session IDs) without ads, retargeting pixels or third-party data sharing.'}
           </p>
           <p>
             {isPt
@@ -51,8 +51,8 @@ export default function PrivacyPage({ locale }: PrivacyPageProps) {
           </p>
           <p>
             {isPt
-              ? 'Terceiros e retenção: o site utiliza Cloudflare Workers e D1 para armazenar métricas agregadas (retidas por até 12 meses) e leads comerciais; vídeos incorporados são servidos por Vimeo e YouTube sob modo de privacidade (dnt=1 / youtube-nocookie); fontes tipográficas são carregadas via Google Fonts.'
-              : 'Third parties & retention: this site uses Cloudflare Workers and D1 to store aggregated metrics (retained up to 12 months) and commercial briefs; embedded reels are served by Vimeo and YouTube in privacy mode (dnt=1 / youtube-nocookie); fonts are loaded via Google Fonts.'}
+              ? 'Terceiros e retenção: o site utiliza Cloudflare Workers e D1 para armazenar eventos pseudonimizados (retidos por até 12 meses), leads comerciais (mantidos durante o atendimento comercial ou até pedido de exclusão) e logs de auditoria administrativa (restritos à equipe autorizada); vídeos incorporados são servidos por Vimeo (dnt=1) e YouTube (youtube-nocookie.com); fontes tipográficas são carregadas via Google Fonts.'
+              : 'Third parties & retention: this site uses Cloudflare Workers and D1 to store pseudonymized events (retained up to 12 months), commercial briefs (kept for commercial follow-up or until deletion is requested) and restricted admin audit logs; embedded reels are served by Vimeo (dnt=1) and YouTube (youtube-nocookie.com); fonts are loaded via Google Fonts.'}
           </p>
         </div>
 

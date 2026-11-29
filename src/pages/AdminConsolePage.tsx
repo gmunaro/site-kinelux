@@ -49,6 +49,7 @@ export default function AdminConsolePage({ onExit }: AdminConsolePageProps) {
 
   const [tab, setTab] = useState<'analytics' | 'leads' | 'whitelist'>('analytics');
   const [rangeDays, setRangeDays] = useState<7 | 30 | 90>(30);
+  const [leadsPage, setLeadsPage] = useState(1);
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
   const [whitelist, setWhitelist] = useState<WhitelistEntry[]>([]);
   const [audit, setAudit] = useState<AuthAuditEntry[]>([]);
@@ -102,7 +103,7 @@ export default function AdminConsolePage({ onExit }: AdminConsolePageProps) {
     setLoadingData(true);
     try {
       const [s, wl] = await Promise.all([
-        fetchAnalyticsSummary(rangeDays),
+        fetchAnalyticsSummary(rangeDays, leadsPage, 50),
         fetchWhitelistEntries(),
       ]);
       setSummary(s);
@@ -116,7 +117,7 @@ export default function AdminConsolePage({ onExit }: AdminConsolePageProps) {
     } finally {
       setLoadingData(false);
     }
-  }, [rangeDays, user]);
+  }, [rangeDays, leadsPage, user]);
 
   useEffect(() => {
     void refreshData();
@@ -313,14 +314,13 @@ export default function AdminConsolePage({ onExit }: AdminConsolePageProps) {
 
           <div className="flex flex-wrap items-center gap-2">
             <div
-              role="tablist"
+              role="group"
               aria-label="Seções do console"
               className="flex rounded-[2px] border border-white/12 bg-[#0F1014] p-0.5 font-mono text-[11px]"
             >
               <button
                 type="button"
-                role="tab"
-                aria-selected={tab === 'analytics'}
+                aria-pressed={tab === 'analytics'}
                 onClick={() => setTab('analytics')}
                 className={`min-h-[34px] cursor-pointer rounded-[2px] px-3 uppercase tracking-[0.1em] ${
                   tab === 'analytics'
@@ -332,8 +332,7 @@ export default function AdminConsolePage({ onExit }: AdminConsolePageProps) {
               </button>
               <button
                 type="button"
-                role="tab"
-                aria-selected={tab === 'leads'}
+                aria-pressed={tab === 'leads'}
                 onClick={() => setTab('leads')}
                 className={`min-h-[34px] cursor-pointer rounded-[2px] px-3 uppercase tracking-[0.1em] ${
                   tab === 'leads'
@@ -345,8 +344,7 @@ export default function AdminConsolePage({ onExit }: AdminConsolePageProps) {
               </button>
               <button
                 type="button"
-                role="tab"
-                aria-selected={tab === 'whitelist'}
+                aria-pressed={tab === 'whitelist'}
                 onClick={() => setTab('whitelist')}
                 className={`min-h-[34px] cursor-pointer rounded-[2px] px-3 uppercase tracking-[0.1em] ${
                   tab === 'whitelist'
@@ -695,11 +693,36 @@ export default function AdminConsolePage({ onExit }: AdminConsolePageProps) {
         {/* Captured Leads Tab */}
         {tab === 'leads' && (
           <div className="rounded-[2px] border border-white/10 bg-[#0F1014] p-6">
-            <div className="flex items-center gap-2">
-              <Inbox className="h-5 w-5 text-[#F7A828]" />
-              <h2 className="font-display text-3xl font-semibold uppercase tracking-tight text-[#F5F3EE]">
-                BRIEFINGS RECEBIDOS ({leadsList.length})
-              </h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Inbox className="h-5 w-5 text-[#F7A828]" />
+                <h2 className="font-display text-3xl font-semibold uppercase tracking-tight text-[#F5F3EE]">
+                  BRIEFINGS RECEBIDOS ({summary?.leadsTotal ?? leadsList.length})
+                </h2>
+              </div>
+              {(summary?.leadsTotal ?? 0) > 50 && (
+                <div className="flex items-center gap-2 font-mono text-xs">
+                  <button
+                    type="button"
+                    disabled={leadsPage <= 1 || loadingData}
+                    onClick={() => setLeadsPage((p) => Math.max(1, p - 1))}
+                    className="min-h-[36px] cursor-pointer rounded-[2px] border border-white/15 bg-[#16181F] px-3 text-[#F5F3EE] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Anterior
+                  </button>
+                  <span className="text-[#9B978F]">
+                    Página {leadsPage} / {Math.max(1, Math.ceil((summary?.leadsTotal ?? 0) / 50))}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={leadsPage * 50 >= (summary?.leadsTotal ?? 0) || loadingData}
+                    onClick={() => setLeadsPage((p) => p + 1)}
+                    className="min-h-[36px] cursor-pointer rounded-[2px] border border-white/15 bg-[#16181F] px-3 text-[#F5F3EE] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Próxima
+                  </button>
+                </div>
+              )}
             </div>
             <p className="mt-1 text-xs text-[#B8B5AD]">
               Leads capturados diretamente pelo mini-briefing no servidor (Cloudflare D1), mesmo

@@ -241,13 +241,20 @@ export async function logoutSession(): Promise<void> {
   });
 }
 
-export async function fetchAnalyticsSummary(rangeDays: number): Promise<AnalyticsSummary> {
+export async function fetchAnalyticsSummary(
+  rangeDays: number,
+  leadsPage = 1,
+  leadsLimit = 50,
+): Promise<AnalyticsSummary> {
   if (!ANALYTICS_API_BASE) {
     return aggregateEvents(readLocalEvents(), rangeDays);
   }
-  const res = await fetch(`${ANALYTICS_API_BASE}/api/admin/analytics?days=${rangeDays}`, {
-    credentials: 'include',
-  });
+  const res = await fetch(
+    `${ANALYTICS_API_BASE}/api/admin/analytics?days=${rangeDays}&leadsPage=${leadsPage}&leadsLimit=${leadsLimit}`,
+    {
+      credentials: 'include',
+    },
+  );
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}`);
   }

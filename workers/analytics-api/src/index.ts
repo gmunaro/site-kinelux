@@ -204,6 +204,36 @@ async function readBoundedBody(
       return { ok: false, status: 413 };
     }
   }
+  if (request.body) {
+    const reader = request.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let totalBytes = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          totalBytes += value.byteLength;
+          if (totalBytes > maxBytes) {
+            await reader.cancel().catch(() => {});
+            return { ok: false, status: 413 };
+          }
+          chunks.push(value);
+        }
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    if (totalBytes === 0) return { ok: false, status: 413 };
+    const merged = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      merged.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return { ok: true, text: new TextDecoder().decode(merged) };
+  }
+
   const text = await request.text();
   const byteLength = encoder.encode(text).byteLength;
   if (byteLength === 0 || byteLength > maxBytes) {
@@ -427,7 +457,7 @@ async function notifyLeadWebhook(
     notes: string;
     locale: string;
   },
-): Promise<void> {
+): Promise<boolean> {
   const summary = [
     `Novo briefing Kinelux (${lead.id})`,
     `Nome: ${lead.name}${lead.company ? ` (${lead.company})` : ''}`,
@@ -439,15 +469,26 @@ async function notifyLeadWebhook(
     .filter(Boolean)
     .join('\n');
 
-  await fetch(webhookUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      text: summary,
-      content: summary,
-      lead,
-    }),
-  });
+  try {
+    const signal =
+      typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal
+        ? AbortSignal.timeout(2500)
+        : undefined;
+    const res = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal,
+      body: JSON.stringify({
+        text: summary,
+        content: summary,
+        allowed_mentions: { parse: [] },
+        lead,
+      }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 async function requireAuthenticatedAdmin(
@@ -553,6 +594,10 @@ export default {
           )
           .run();
 
+        if (ctx && Math.random() < 0.02) {
+          ctx.waitUntil(pruneExpiredData(env.DB, true).catch(() => {}));
+        }
+
         return jsonResponse({ ok: true }, 202, request, env);
       } catch {
         return jsonResponse({ error: 'invalid_payload' }, 400, request, env);
@@ -622,15 +667,7 @@ export default {
 
         let notified = false;
         if (env.LEAD_WEBHOOK_URL) {
-          notified = true;
-          const notifyTask = notifyLeadWebhook(env.LEAD_WEBHOOK_URL, lead).catch(() => {
-            // non-blocking delivery failure
-          });
-          if (ctx) {
-            ctx.waitUntil(notifyTask);
-          } else {
-            await notifyTask;
-          }
+          notified = await notifyLeadWebhook(env.LEAD_WEBHOOK_URL, lead);
         }
 
         return jsonResponse({ ok: true, id: lead.id, createdAt: now, notified }, 201, request, env);
@@ -737,38 +774,53 @@ export default {
         return redirectError('missing_pkce');
       }
 
-      const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          code,
-          client_id: env.GOOGLE_CLIENT_ID,
-          client_secret: env.GOOGLE_CLIENT_SECRET,
-          redirect_uri: `${url.origin}/api/auth/callback`,
-          grant_type: 'authorization_code',
-          code_verifier: verifier,
-        }),
-      });
-      if (!tokenRes.ok) {
+      let tokens: { access_token?: string };
+      try {
+        const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            code,
+            client_id: env.GOOGLE_CLIENT_ID,
+            client_secret: env.GOOGLE_CLIENT_SECRET,
+            redirect_uri: `${url.origin}/api/auth/callback`,
+            grant_type: 'authorization_code',
+            code_verifier: verifier,
+          }),
+        });
+        if (!tokenRes.ok) {
+          return redirectError('token_exchange_failed');
+        }
+        tokens = (await tokenRes.json()) as { access_token?: string };
+      } catch {
         return redirectError('token_exchange_failed');
       }
-      const tokens = (await tokenRes.json()) as { access_token?: string };
       if (!tokens.access_token) {
         return redirectError('missing_token');
       }
 
-      const userRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-        headers: { Authorization: `Bearer ${tokens.access_token}` },
-      });
-      if (!userRes.ok) {
-        return redirectError('userinfo_failed');
-      }
-      const profile = (await userRes.json()) as {
+      let profile: {
         email?: string;
         email_verified?: boolean;
         name?: string;
         picture?: string;
       };
+      try {
+        const userRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${tokens.access_token}` },
+        });
+        if (!userRes.ok) {
+          return redirectError('userinfo_failed');
+        }
+        profile = (await userRes.json()) as {
+          email?: string;
+          email_verified?: boolean;
+          name?: string;
+          picture?: string;
+        };
+      } catch {
+        return redirectError('userinfo_failed');
+      }
 
       const allRecords = await listAllDbWhitelist(env.DB);
       const bootstrap = parseBootstrapEmails(env.OAUTH_BOOTSTRAP_EMAILS);
@@ -1178,10 +1230,11 @@ export default {
       return jsonResponse({ entries }, 200, request, env);
     }
 
-    // 8. OAuth & Admin Audit Log
+    // 8. OAuth & Admin Audit Log (restricted to admin/owner to protect PII from viewer)
     if (url.pathname === '/api/admin/audit' && request.method === 'GET') {
       const admin = await requireAuthenticatedAdmin(request, env);
       if (!admin) return jsonResponse({ error: 'unauthorized' }, 401, request, env);
+      if (admin.role === 'viewer') return jsonResponse({ error: 'forbidden' }, 403, request, env);
       const { results } = await env.DB.prepare(
         'SELECT id, email, provider, allowed, reason, timestamp FROM auth_audit_log ORDER BY timestamp DESC LIMIT 50',
       ).all<{

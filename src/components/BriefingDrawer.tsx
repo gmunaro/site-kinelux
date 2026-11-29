@@ -98,11 +98,25 @@ export function BriefingDrawer({
     try {
       const result = await submitBriefingLead(form, locale, sourcePath, honeypot);
       if (!result.ok) {
-        setSubmitError(
-          locale === 'pt'
-            ? 'Envio online indisponível neste build local. Use o botão Email ou Copiar resumo abaixo.'
-            : 'Online submission is not configured in this local build. Use Email or Copy summary below.',
-        );
+        if (result.reason === 'rate_limited') {
+          setSubmitError(
+            locale === 'pt'
+              ? 'Muitos envios em sequência. Aguarde 1 minuto ou use o botão Email abaixo.'
+              : 'Too many submissions in a row. Wait a minute or use the Email button below.',
+          );
+        } else if (result.reason === 'invalid_fields') {
+          setSubmitError(
+            locale === 'pt'
+              ? 'Confira nome e contato (email ou WhatsApp) antes de enviar.'
+              : 'Please verify your name and contact details before submitting.',
+          );
+        } else {
+          setSubmitError(
+            locale === 'pt'
+              ? 'Envio online indisponível neste build local. Use o botão Email ou Copiar resumo abaixo.'
+              : 'Online submission is not configured in this local build. Use Email or Copy summary below.',
+          );
+        }
         return;
       }
       setSubmittedId(result.id || 'OK');

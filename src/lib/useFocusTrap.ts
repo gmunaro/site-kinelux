@@ -26,7 +26,9 @@ export function useFocusTrap(
     const focusFirst = () => {
       const el = containerRef.current;
       if (!el) return;
-      const focusables = el.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
+      const focusables = [...el.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
+        (node) => node.offsetParent !== null,
+      );
       focusables[0]?.focus();
     };
     const timer = window.setTimeout(focusFirst, 10);

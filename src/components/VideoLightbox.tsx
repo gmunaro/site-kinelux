@@ -35,7 +35,7 @@ export function VideoLightbox({ modal, locale, onClose }: VideoLightboxProps) {
     modal?.video.kind === 'vimeo'
       ? `https://player.vimeo.com/video/${modal.video.id}?autoplay=1&title=0&byline=0&portrait=0&dnt=1`
       : modal?.video.kind === 'youtube'
-        ? `https://www.youtube.com/embed/${modal.video.id}?autoplay=1&rel=0`
+        ? `https://www.youtube-nocookie.com/embed/${modal.video.id}?autoplay=1&rel=0`
         : null;
 
   return (

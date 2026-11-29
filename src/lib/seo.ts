@@ -128,13 +128,16 @@ export function buildProjectJsonLd(
   origin?: string,
 ): Record<string, unknown> {
   const thumb = buildAbsoluteUrl(assetUrl(project.thumbnail), origin);
+  const isVideo = project.video.kind !== 'still-only';
   const base: Record<string, unknown> = {
     '@context': 'https://schema.org',
-    '@type': project.video.kind === 'still-only' ? 'CreativeWork' : 'VideoObject',
+    '@type': isVideo ? 'VideoObject' : 'CreativeWork',
     name: `${project.client} - ${project.title}`,
     description: project.summary[locale],
     thumbnailUrl: thumb,
-    uploadDate: project.publishedAt ?? project.year,
+    ...(isVideo
+      ? { uploadDate: project.publishedAt ?? `${project.year}-01-01` }
+      : { dateCreated: project.year }),
     url: pageUrl,
     creator: {
       '@type': 'Organization',

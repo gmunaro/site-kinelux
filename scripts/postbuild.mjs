@@ -163,6 +163,33 @@ function fullUrl(rel) {
   return rel ? `${siteOrigin}/${rel.replace(/^\/+|\/+$/g, '')}/` : `${siteOrigin}/`;
 }
 
+const apiOrigin = (() => {
+  const raw = process.env.VITE_ANALYTICS_API_URL || '';
+  try {
+    return raw ? new URL(raw).origin : '';
+  } catch {
+    return '';
+  }
+})();
+
+const connectSources = [
+  "'self'",
+  'https://kinelux-analytics-api.openstrut-relato.workers.dev',
+  'https://*.kinelux.com.br',
+  ...(apiOrigin ? [apiOrigin] : []),
+];
+const CSP_POLICY = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data: https:",
+  'frame-src https://player.vimeo.com https://www.youtube.com https://www.youtube-nocookie.com',
+  `connect-src ${[...new Set(connectSources)].join(' ')}`,
+  "object-src 'none'",
+  "base-uri 'self'",
+].join('; ');
+
 const orgJsonLd = {
   '@context': 'https://schema.org',
   '@type': ['Organization', 'LocalBusiness'],
@@ -217,13 +244,16 @@ function buildPageHtml({ lang, title, desc, image, pageUrl, ptUrl, enUrl, projec
     inLanguage: lang,
   };
   if (projectMeta) {
+    const isVideo = Boolean(projectMeta.vimeoId || projectMeta.youtubeId);
     pageLd = {
       '@context': 'https://schema.org',
-      '@type': projectMeta.vimeoId || projectMeta.youtubeId ? 'VideoObject' : 'CreativeWork',
+      '@type': isVideo ? 'VideoObject' : 'CreativeWork',
       name: `${projectMeta.client} - ${projectMeta.name}`,
       description: desc,
       thumbnailUrl: imgUrl,
-      uploadDate: projectMeta.publishedAt || projectMeta.year,
+      ...(isVideo
+        ? { uploadDate: projectMeta.publishedAt || `${projectMeta.year}-01-01` }
+        : { dateCreated: projectMeta.year }),
       url: pageUrl,
       creator: { '@type': 'Organization', name: 'Kinelux Studios' },
       ...(projectMeta.vimeoId
@@ -234,7 +264,7 @@ function buildPageHtml({ lang, title, desc, image, pageUrl, ptUrl, enUrl, projec
         : {}),
       ...(projectMeta.youtubeId
         ? {
-            embedUrl: `https://www.youtube.com/embed/${projectMeta.youtubeId}`,
+            embedUrl: `https://www.youtube-nocookie.com/embed/${projectMeta.youtubeId}`,
             contentUrl: `https://www.youtube.com/watch?v=${projectMeta.youtubeId}`,
           }
         : {}),
@@ -246,11 +276,8 @@ function buildPageHtml({ lang, title, desc, image, pageUrl, ptUrl, enUrl, projec
     ? 'Kinelux Studios, VFX studio Brazil, CGI production São Paulo, 3D animation commercials, 3D packshots, post-production house Brazil, Dolby Atmos, cinema DCP'
     : 'Kinelux Studios, produtora de VFX São Paulo, estúdio CGI Brasil, animação 3D publicidade, packshot 3D, pós-produção audiovisual, Dolby Atmos, DCP cinema';
 
-  const csp =
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; frame-src https://player.vimeo.com https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' https://kinelux-analytics-api.openstrut-relato.workers.dev https://*.kinelux.com.br; object-src 'none'; base-uri 'self'";
-
   const seoExtras = `
-    <meta http-equiv="Content-Security-Policy" content="${escapeHtml(csp)}" />
+    <meta http-equiv="Content-Security-Policy" content="${escapeHtml(CSP_POLICY)}" />
     <meta name="keywords" content="${escapeHtml(keywords)}" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta property="og:url" content="${escapeHtml(pageUrl)}" />
@@ -342,21 +369,24 @@ for (const [legacy, target] of legacyRedirects) {
   fs.writeFileSync(path.join(dir, 'index.html'), redirectHtml);
 }
 
-// Hidden admin route shell with explicit noindex
+// Hidden admin route shell with explicit noindex + CSP
 const adminDir = path.join(distDir, 'ops-console');
 fs.mkdirSync(adminDir, { recursive: true });
 const adminHtml = baseHtml
   .replace(/<title>[\s\S]*?<\/title>/i, '<title>Kinelux Ops Console</title>')
   .replace(
     '</head>',
-    '  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />\n  </head>',
+    `  <meta http-equiv="Content-Security-Policy" content="${escapeHtml(CSP_POLICY)}" />\n  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />\n  </head>`,
   );
 fs.writeFileSync(path.join(adminDir, 'index.html'), adminHtml);
 
-// 404.html with explicit noindex (never pretends to be the Home canonical)
+// 404.html with explicit noindex + CSP (never pretends to be the Home canonical)
 const notFoundHtml = baseHtml
   .replace(/<title>[\s\S]*?<\/title>/i, '<title>Página não encontrada | Kinelux Studios</title>')
-  .replace('</head>', '  <meta name="robots" content="noindex, nofollow" />\n  </head>');
+  .replace(
+    '</head>',
+    `  <meta http-equiv="Content-Security-Policy" content="${escapeHtml(CSP_POLICY)}" />\n  <meta name="robots" content="noindex, nofollow" />\n  </head>`,
+  );
 fs.writeFileSync(path.join(distDir, '404.html'), notFoundHtml);
 fs.writeFileSync(path.join(distDir, '.nojekyll'), '');
 
@@ -380,8 +410,7 @@ Sitemap: ${siteOrigin}/sitemap.xml
 `;
 fs.writeFileSync(path.join(distDir, 'robots.txt'), robotsTxt);
 
-// Bilingual sitemap.xml with xhtml:link hreflang alternates
-const today = new Date().toISOString().slice(0, 10);
+// Bilingual sitemap.xml with xhtml:link hreflang alternates (omits synthetic build-date lastmod)
 const urlEntries = sitemapUrls
   .map(
     (entry) => `  <url>
@@ -389,7 +418,6 @@ const urlEntries = sitemapUrls
     <xhtml:link rel="alternate" hreflang="pt-BR" href="${entry.ptUrl}" />
     <xhtml:link rel="alternate" hreflang="en" href="${entry.enUrl}" />
     <xhtml:link rel="alternate" hreflang="x-default" href="${entry.ptUrl}" />
-    <lastmod>${today}</lastmod>
     <priority>${entry.priority}</priority>
   </url>`,
   )

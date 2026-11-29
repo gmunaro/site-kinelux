@@ -112,12 +112,13 @@ export function Navbar({
             />
           </AppLink>
 
-          <nav aria-label="Principal" className="hidden items-center gap-7 lg:flex">
+          <nav aria-label={locale === 'pt' ? 'Navegação principal' : 'Primary navigation'} className="hidden items-center gap-7 lg:flex">
             {navItems.map((item) => (
               <AppLink
                 key={item.path}
                 to={item.path}
                 onNavigate={handleLink}
+                aria-current={item.active ? 'page' : undefined}
                 className={`relative py-2 text-[13px] font-medium uppercase tracking-[0.14em] transition-colors ${
                   item.active ? 'text-[#F5F3EE]' : 'text-[#B8B5AD] hover:text-[#F5F3EE]'
                 }`}
@@ -134,7 +135,7 @@ export function Navbar({
             <div
               className="flex items-center rounded-sm border border-white/12 bg-[#0F1014]/80 p-0.5 font-mono text-[11px] tracking-[0.1em]"
               role="group"
-              aria-label="Idioma"
+              aria-label={locale === 'pt' ? 'Idioma' : 'Language'}
             >
               <button
                 type="button"
@@ -190,12 +191,12 @@ export function Navbar({
             ref={mobileDrawerRef}
             role="dialog"
             aria-modal="true"
-            aria-label="Menu mobile"
+            aria-label={locale === 'pt' ? 'Menu mobile' : 'Mobile menu'}
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed inset-0 z-50 flex flex-col justify-between bg-[#070709]/98 px-6 pb-8 backdrop-blur-xl lg:hidden"
+            className="fixed inset-0 z-50 flex flex-col justify-between gap-6 overflow-y-auto bg-[#070709]/98 px-6 pb-8 backdrop-blur-xl lg:hidden"
             style={{
               paddingTop: 'calc(1rem + var(--safe-top))',
               paddingBottom: 'calc(2rem + var(--safe-bottom))',
@@ -215,7 +216,7 @@ export function Navbar({
               </button>
             </div>
 
-            <nav aria-label="Menu mobile" className="flex flex-col gap-2">
+            <nav aria-label={locale === 'pt' ? 'Menu mobile' : 'Mobile navigation'} className="flex flex-col gap-2">
               {[
                 { label: 'Home', path: homePath, active: route.page === 'home' },
                 ...navItems,
@@ -229,6 +230,7 @@ export function Navbar({
                   key={item.path}
                   to={item.path}
                   onNavigate={handleLink}
+                  aria-current={item.active ? 'page' : undefined}
                   className="flex min-h-[56px] items-baseline justify-between border-b border-white/10 py-3 text-left"
                 >
                   <span

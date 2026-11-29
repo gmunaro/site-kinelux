@@ -498,8 +498,10 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
   it('persists leads, drops honeypot bots, fires webhook via waitUntil and enforces rate limits', async () => {
     const { db, leads } = createMockD1();
     const webhookCalls: string[] = [];
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const webhookBodies: string[] = [];
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       webhookCalls.push(String(input));
+      webhookBodies.push(String(init?.body || ''));
       return new Response('ok', { status: 200 });
     });
 
@@ -557,6 +559,7 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
     expect(data.notified).toBe(true);
     await Promise.all(pending);
     expect(webhookCalls).toEqual(['https://hooks.example.com/leads']);
+    expect(JSON.parse(webhookBodies[0]!).allowed_mentions).toEqual({ parse: [] });
     expect(leads.length).toBe(1);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
 
@@ -857,6 +860,15 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
     expect(viewerData.leadsRedacted).toBe(true);
     expect(viewerData.leads).toEqual([]);
     expect(viewerData.leadsTotal).toBe(0);
+
+    // Viewer is also forbidden from reading PII in /api/admin/audit
+    const viewerAudit = await worker.fetch(
+      new Request('https://api.example.workers.dev/api/admin/audit', {
+        headers: { Cookie: viewerCookie, Origin: ALLOWED_ORIGIN },
+      }),
+      env,
+    );
+    expect(viewerAudit.status).toBe(403);
   });
 
   it('handles full /api/auth/callback flow (happy path, SameSite without Partitioned, cancel, state mismatch)', async () => {

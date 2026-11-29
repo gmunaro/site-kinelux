@@ -30,7 +30,7 @@ export default function ProjectDetailPage({
     project.video.kind === 'vimeo'
       ? `https://player.vimeo.com/video/${project.video.id}?title=0&byline=0&portrait=0&dnt=1`
       : project.video.kind === 'youtube'
-        ? `https://www.youtube.com/embed/${project.video.id}?rel=0`
+        ? `https://www.youtube-nocookie.com/embed/${project.video.id}?rel=0`
         : null;
 
   const externalUrl =
