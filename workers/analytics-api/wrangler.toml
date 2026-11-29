@@ -2,21 +2,19 @@ name = "kinelux-analytics-api"
 main = "src/index.ts"
 compatibility_date = "2026-01-01"
 
-# Bind your Cloudflare D1 database after running:
-#   wrangler d1 create kinelux-analytics
-#   wrangler d1 execute kinelux-analytics --remote --file=./schema.sql
 [[d1_databases]]
 binding = "DB"
 database_name = "kinelux-analytics"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "3d78d4ef-a609-4f40-96f2-ef932734f6df"
 
 [vars]
-ALLOWED_ORIGINS = "https://gmunaro.github.io,https://kinelux.com.br,https://www.kinelux.com.br,http://localhost:5173"
+# Production HTTPS origins only (never include localhost in production)
+ALLOWED_ORIGINS = "https://gmunaro.github.io,https://kinelux.com.br,https://www.kinelux.com.br"
 ADMIN_CONSOLE_URL = "https://gmunaro.github.io/site-kinelux/ops-console"
-# Comma-separated bootstrap owners (cannot be locked out even if D1 is empty)
-OAUTH_BOOTSTRAP_EMAILS = "gmunaro@gmail.com,caio@kinelux.com.br"
+# Emergency recovery owners only (used exclusively if D1 has zero active owners)
+OAUTH_BOOTSTRAP_EMAILS = "gmunaro@gmail.com,midiamunaro@gmail.com"
 
-# Required secrets (set via `wrangler secret put <NAME>`):
-# - GOOGLE_CLIENT_ID
-# - GOOGLE_CLIENT_SECRET
-# - SESSION_SECRET (random 32+ bytes hex)
+# Required secrets:
+# - SESSION_SECRET (set)
+# - GOOGLE_CLIENT_ID (set after creating Google OAuth Client ID)
+# - GOOGLE_CLIENT_SECRET (set after creating Google OAuth Client ID)

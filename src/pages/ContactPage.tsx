@@ -5,6 +5,8 @@ import type { Locale, ProjectTypeOption } from '../types';
 import { getCopy } from '../data/i18n';
 import { SOCIAL_LINKS } from '../data/kinelux';
 import { STUDIO_EMAIL } from '../lib/briefing';
+import { localizePath } from '../lib/router';
+import { AppLink } from '../components/AppLink';
 
 interface ContactPageProps {
   locale: Locale;
@@ -13,7 +15,7 @@ interface ContactPageProps {
   onTrackEmailCopy?: () => void;
 }
 
-export function ContactPage({
+export default function ContactPage({
   locale,
   onNavigate,
   onOpenBriefing,
@@ -54,13 +56,12 @@ export function ContactPage({
         </div>
 
         <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Primary conversion card */}
-          <div className="flex flex-col justify-between rounded-[2px] border border-[#F7A828]/35 bg-[#0F1014] p-7 sm:p-10 lg:col-span-7">
+          <div className="flex flex-col justify-between rounded-[2px] border border-[#F7A828]/35 bg-[#0F1014] p-6 sm:p-10 lg:col-span-7">
             <div className="space-y-4">
               <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#F7A828]">
                 {copy.contact.commercialChannel}
               </p>
-              <h2 className="font-display text-4xl font-semibold uppercase tracking-tight text-[#F5F3EE] sm:text-5xl">
+              <h2 className="break-all font-display text-[clamp(1.6rem,5.4vw,3.1rem)] font-semibold uppercase tracking-tight text-[#F5F3EE]">
                 {STUDIO_EMAIL}
               </h2>
               <p className="text-sm text-[#B8B5AD]">
@@ -94,7 +95,9 @@ export function ContactPage({
                 {copied ? (
                   <>
                     <Check className="h-4 w-4 text-emerald-400" />
-                    <span>{copy.conversion.emailCopied}</span>
+                    <span role="status" aria-live="polite">
+                      {copy.conversion.emailCopied}
+                    </span>
                   </>
                 ) : (
                   <>
@@ -106,7 +109,6 @@ export function ContactPage({
             </div>
           </div>
 
-          {/* Studio base + Social + Careers */}
           <div className="flex flex-col gap-6 lg:col-span-5">
             <div className="rounded-[2px] border border-white/10 bg-[#0F1014] p-6 sm:p-7">
               <p className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-[#F7A828]">
@@ -121,7 +123,7 @@ export function ContactPage({
                 href={SOCIAL_LINKS.maps}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#F7A828] hover:underline"
+                className="mt-4 inline-flex min-h-[40px] items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#F7A828] hover:underline"
               >
                 <span>{copy.studio.openMaps}</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
@@ -129,14 +131,13 @@ export function ContactPage({
             </div>
 
             <div className="rounded-[2px] border border-white/10 bg-[#0F1014] p-6 sm:p-7">
-              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#7A7770]">
+              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#9B978F]">
                 {copy.contact.socialLabel}
               </p>
               <div className="mt-4 flex flex-wrap gap-2.5">
                 {[
                   { label: 'Vimeo', href: SOCIAL_LINKS.vimeo },
                   { label: 'Instagram', href: SOCIAL_LINKS.instagram },
-                  { label: 'LinkedIn', href: SOCIAL_LINKS.linkedin },
                 ].map((item) => (
                   <a
                     key={item.label}
@@ -154,14 +155,14 @@ export function ContactPage({
 
             <div className="rounded-[2px] border border-white/10 bg-[#0F1014] p-6">
               <p className="text-sm text-[#B8B5AD]">{copy.contact.careersNote}</p>
-              <button
-                type="button"
-                onClick={() => onNavigate('/carreiras')}
-                className="mt-2 inline-flex cursor-pointer items-center gap-1.5 font-mono text-xs uppercase tracking-[0.12em] text-[#F7A828] hover:underline"
+              <AppLink
+                to={localizePath({ page: 'careers' }, locale)}
+                onNavigate={onNavigate}
+                className="mt-2 inline-flex min-h-[40px] items-center gap-1.5 font-mono text-xs uppercase tracking-[0.12em] text-[#F7A828] hover:underline"
               >
                 <span>{copy.contact.careersLink}</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
-              </button>
+              </AppLink>
             </div>
           </div>
         </div>

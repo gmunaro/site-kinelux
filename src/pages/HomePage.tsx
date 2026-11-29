@@ -5,10 +5,12 @@ import { getCopy } from '../data/i18n';
 import { CAPABILITIES, INHOUSE_PROJECTS, PROJECTS } from '../data/kinelux';
 import { STUDIO_EMAIL } from '../lib/briefing';
 import { assetUrl } from '../lib/assets';
+import { localizePath } from '../lib/router';
 import { Hero } from '../components/Hero';
 import { ClientMarquee } from '../components/ClientMarquee';
 import { ProjectCard } from '../components/ProjectCard';
 import { BreakdownInspector } from '../components/BreakdownInspector';
+import { AppLink } from '../components/AppLink';
 
 interface HomePageProps {
   locale: Locale;
@@ -74,7 +76,10 @@ export function HomePage({
       <ClientMarquee locale={locale} />
 
       {/* 01 / Selected Work */}
-      <section id="selected-work" className="mx-auto max-w-[1600px] px-4 py-16 sm:px-6 sm:py-24 lg:px-10">
+      <section
+        id="selected-work"
+        className="mx-auto max-w-[1600px] px-4 py-16 sm:px-6 sm:py-24 lg:px-10"
+      >
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#F7A828]">
@@ -117,8 +122,10 @@ export function HomePage({
           </div>
         </div>
 
-        {/* Asymmetric editorial grid: 1 col mobile, 2 cols tablet, 12-col editorial desktop */}
-        <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-12 lg:gap-6">
+        <div
+          aria-live="polite"
+          className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-12 lg:gap-6"
+        >
           {visibleProjects.map((project, idx) => {
             const isWide =
               filter === 'all' &&
@@ -129,7 +136,7 @@ export function HomePage({
                 key={project.slug}
                 project={project}
                 locale={locale}
-                onSelect={(slug) => onNavigate(`/projeto/${slug}`)}
+                onNavigate={onNavigate}
                 onQuickPlay={onPlayVideo}
                 spanClassName={filter === 'all' ? spanClass : 'lg:col-span-6'}
               />
@@ -138,16 +145,16 @@ export function HomePage({
         </div>
 
         <div className="mt-10 flex justify-center sm:justify-end">
-          <button
-            type="button"
-            onClick={() => onNavigate('/projetos')}
-            className="inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-[2px] border border-white/20 bg-[#0F1014] px-6 font-mono text-xs uppercase tracking-[0.14em] text-[#F5F3EE] transition-colors hover:border-[#F7A828] hover:text-[#F7A828]"
+          <AppLink
+            to={localizePath({ page: 'work' }, locale)}
+            onNavigate={onNavigate}
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-[2px] border border-white/20 bg-[#0F1014] px-6 font-mono text-xs uppercase tracking-[0.14em] text-[#F5F3EE] transition-colors hover:border-[#F7A828] hover:text-[#F7A828]"
           >
             <span>
               {copy.work.viewAll} ({PROJECTS.length})
             </span>
             <ArrowUpRight className="h-4 w-4" />
-          </button>
+          </AppLink>
         </div>
       </section>
 
@@ -218,72 +225,83 @@ export function HomePage({
                 {copy.originals.subtitle}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('/originais')}
-              className="inline-flex min-h-[44px] w-fit cursor-pointer items-center gap-2 rounded-[2px] border border-white/18 bg-[#0F1014] px-4 font-mono text-[11px] uppercase tracking-[0.14em] text-[#F5F3EE] transition-colors hover:border-[#F7A828] hover:text-[#F7A828]"
+            <AppLink
+              to={localizePath({ page: 'originals' }, locale)}
+              onNavigate={onNavigate}
+              className="inline-flex min-h-[44px] w-fit items-center gap-2 rounded-[2px] border border-white/18 bg-[#0F1014] px-4 font-mono text-[11px] uppercase tracking-[0.14em] text-[#F5F3EE] transition-colors hover:border-[#F7A828] hover:text-[#F7A828]"
             >
               <Film className="h-3.5 w-3.5 text-[#F7A828]" />
               <span>{copy.originals.exploreAll}</span>
-            </button>
+            </AppLink>
           </div>
 
           <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
-            {INHOUSE_PROJECTS.map((item) => (
-              <div
-                key={item.id}
-                className="group flex flex-col overflow-hidden rounded-[2px] border border-white/10 bg-[#0F1014] transition-colors hover:border-white/25"
-              >
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#070709]">
-                  <img
-                    src={assetUrl(item.image)}
-                    alt={item.title}
-                    loading="lazy"
-                    className={`card-media-zoom h-full w-full ${
-                      item.id === 'isabel'
-                        ? 'bg-[#0C0B09] object-contain p-6'
-                        : item.poster
-                          ? 'object-cover object-top'
-                          : 'object-cover'
-                    }`}
-                  />
-                  {item.highlight && (
-                    <span className="absolute left-3 top-3 rounded-[2px] bg-[#070709]/85 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#F7A828] backdrop-blur-sm">
-                      {item.highlight[locale]}
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex flex-1 flex-col justify-between p-5">
-                  <div>
-                    <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#7A7770]">
-                      {item.format[locale]} · {item.year}
-                    </p>
-                    <h3 className="mt-1.5 font-display text-2xl font-semibold uppercase tracking-tight text-[#F5F3EE]">
-                      {item.title}
-                    </h3>
-                    <p className="mt-2 text-xs leading-relaxed text-[#B8B5AD]">
-                      {item.logline[locale]}
-                    </p>
+            {INHOUSE_PROJECTS.map((item) => {
+              const hasPlayableVideo = Boolean(item.video && item.video.kind !== 'still-only');
+              return (
+                <div
+                  key={item.id}
+                  className="group flex flex-col overflow-hidden rounded-[2px] border border-white/10 bg-[#0F1014] transition-colors hover:border-white/25"
+                >
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#070709]">
+                    <img
+                      src={assetUrl(item.image)}
+                      alt={item.title}
+                      loading="lazy"
+                      width={640}
+                      height={480}
+                      className={`card-media-zoom h-full w-full ${
+                        item.id === 'isabel'
+                          ? 'bg-[#0C0B09] object-contain p-6'
+                          : item.poster
+                            ? 'object-cover object-top'
+                            : 'object-cover'
+                      }`}
+                    />
+                    {item.highlight && (
+                      <span className="absolute left-3 top-3 rounded-[2px] bg-[#070709]/85 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#F7A828] backdrop-blur-sm">
+                        {item.highlight[locale]}
+                      </span>
+                    )}
                   </div>
 
-                  {item.slug && (
-                    <button
-                      type="button"
-                      onClick={() => onNavigate(`/projeto/${item.slug}`)}
-                      className="mt-4 inline-flex min-h-[38px] w-fit cursor-pointer items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[#F7A828] hover:underline"
-                    >
-                      <Play className="h-3.5 w-3.5 fill-current" />
-                      <span>
-                        {item.video?.kind === 'youtube'
-                          ? copy.originals.watchOnYoutube
-                          : copy.originals.watchOnVimeo}
-                      </span>
-                    </button>
-                  )}
+                  <div className="flex flex-1 flex-col justify-between p-5">
+                    <div>
+                      <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#9B978F]">
+                        {item.format[locale]} · {item.year}
+                      </p>
+                      <h3 className="mt-1.5 font-display text-2xl font-semibold uppercase tracking-tight text-[#F5F3EE]">
+                        {item.title}
+                      </h3>
+                      <p className="mt-2 text-xs leading-relaxed text-[#B8B5AD]">
+                        {item.logline[locale]}
+                      </p>
+                    </div>
+
+                    {item.slug && (
+                      <AppLink
+                        to={localizePath({ page: 'project', slug: item.slug }, locale)}
+                        onNavigate={onNavigate}
+                        className="mt-4 inline-flex min-h-[38px] w-fit items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[#F7A828] hover:underline"
+                      >
+                        {hasPlayableVideo ? (
+                          <Play className="h-3.5 w-3.5 fill-current" />
+                        ) : (
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        )}
+                        <span>
+                          {!hasPlayableVideo
+                            ? copy.work.viewCase
+                            : item.video?.kind === 'youtube'
+                              ? copy.originals.watchOnYoutube
+                              : copy.originals.watchOnVimeo}
+                        </span>
+                      </AppLink>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
@@ -322,7 +340,9 @@ export function HomePage({
                 {copiedEmail ? (
                   <>
                     <Check className="h-4 w-4 text-emerald-400" />
-                    <span>{copy.conversion.emailCopied}</span>
+                    <span role="status" aria-live="polite">
+                      {copy.conversion.emailCopied}
+                    </span>
                   </>
                 ) : (
                   <>

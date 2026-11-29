@@ -1,34 +1,26 @@
 # Kinelux Analytics API + Google OAuth Whitelist (Cloudflare Workers + D1)
 
-Backend leve na borda da Cloudflare (plano gratuito) responsavel por:
-1. Coletar telemetria completa do site (`POST /api/collect`).
-2. Autenticar administradores via **Google OAuth 2.0** (`GET /api/auth/login` e `GET /api/auth/callback`) validando `email_verified === true` e conferindo o email na tabela `oauth_whitelist` (mais `OAUTH_BOOTSTRAP_EMAILS` de seguranca).
-3. Servir analytics agregados, gestao da whitelist e log de auditoria em `/api/admin/*` apenas para sessoes com cookie `HttpOnly` assinado via HMAC-SHA256.
+Backend publicado na borda da Cloudflare conectado ao banco D1 `kinelux-analytics` (`3d78d4ef-a609-4f40-96f2-ef932734f6df`).
 
-## Passo a passo para ativar em producao
+- **Worker URL:** `https://kinelux-analytics-api.openstrut-relato.workers.dev`
+- **Healthcheck:** `https://kinelux-analytics-api.openstrut-relato.workers.dev/api/health`
+- **OAuth Redirect URI:** `https://kinelux-analytics-api.openstrut-relato.workers.dev/api/auth/callback`
+- **Whitelist inicial (D1 + bootstrap):** `gmunaro@gmail.com` (`owner`), `midiamunaro@gmail.com` (`owner`), `caio@kinelux.com.br` (`admin`).
 
-1. Crie o banco D1 e aplique o schema:
+## Como ativar o login Google OAuth (unico passo manual)
+
+1. No Google Cloud Console (`APIs & Services -> Credentials -> Create OAuth Client ID -> Web application`):
+   - Authorized JavaScript origins: `https://gmunaro.github.io` e `https://kinelux.com.br`
+   - Authorized redirect URI: `https://kinelux-analytics-api.openstrut-relato.workers.dev/api/auth/callback`
+2. Grave os dois secrets no Worker:
    ```bash
-   bunx wrangler d1 create kinelux-analytics
-   # copie o database_id retornado para wrangler.toml
-   bunx wrangler d1 execute kinelux-analytics --remote --file=./schema.sql
+   # crie um arquivo temporario fora do git com GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET
+   cd workers/analytics-api
+   bun build-prebuilt.mjs
+   cf deploy --prebuilt --secrets-file /caminho/para/oauth-secrets.json
    ```
-
-2. No Google Cloud Console (APIs & Services -> Credentials -> Create OAuth Client ID -> Web application):
-   - Authorized redirect URI: `https://<seu-worker>.workers.dev/api/auth/callback`
-
-3. Configure os secrets no Worker:
+3. Para adicionar ou trocar o email do Caio a qualquer momento sem redeploy:
+   - Pelo proprio painel `/ops-console` (aba **Whitelist OAuth**), ou via SQL:
    ```bash
-   bunx wrangler secret put GOOGLE_CLIENT_ID
-   bunx wrangler secret put GOOGLE_CLIENT_SECRET
-   bunx wrangler secret put SESSION_SECRET
+   cf d1 query 3d78d4ef-a609-4f40-96f2-ef932734f6df --sql "INSERT OR REPLACE INTO oauth_whitelist (email, display_name, role, active, added_by, created_at) VALUES ('email@exemplo.com', 'Caio Alves', 'admin', 1, 'gmunaro', datetime('now'));"
    ```
-
-4. Ajuste os emails finais em `OAUTH_BOOTSTRAP_EMAILS` no `wrangler.toml` (seu email e o email do Caio) e publique:
-   ```bash
-   bunx wrangler deploy
-   ```
-
-5. No repositorio GitHub (`Settings -> Secrets and variables -> Actions -> Variables`), crie a variavel:
-   - `VITE_ANALYTICS_API_URL = https://<seu-worker>.workers.dev`
-   No proximo deploy, o site enviara eventos globais para o D1 e `/ops-console` exigira login Google OAuth contra a whitelist server-side.

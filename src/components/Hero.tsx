@@ -57,17 +57,19 @@ export function Hero({
         paddingBottom: 'calc(1.75rem + var(--safe-bottom))',
       }}
     >
-      {/* Background media layer: instant local HD poster + progressive Vimeo ambient reel on desktop */}
+      {/* Background media layer: initial={false} guarantees zero LCP opacity delay */}
       <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" initial={false}>
           <motion.img
             key={activeSlide.id}
             src={assetUrl(activeSlide.thumbnail)}
             alt={activeSlide.title}
+            width={1280}
+            height={720}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.7 }}
+            transition={{ duration: 0.6 }}
             className="animate-slow-drift h-full w-full object-cover object-center"
             fetchPriority="high"
           />
@@ -91,7 +93,6 @@ export function Hero({
           </div>
         )}
 
-        {/* Cinematic dark scrims for guaranteed WCAG AA contrast across every frame */}
         <div className="absolute inset-0 bg-gradient-to-t from-[#070709] via-[#070709]/58 to-[#070709]/35" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#070709]/88 via-[#070709]/35 to-transparent" />
         <div className="film-grain absolute inset-0" />
@@ -101,9 +102,8 @@ export function Hero({
       <div className="relative z-10 mx-auto flex w-full max-w-[1600px] flex-1 flex-col justify-end px-4 sm:px-6 lg:px-10">
         <div className="grid grid-cols-1 items-end gap-8 pb-4 lg:grid-cols-12 lg:gap-10 lg:pb-8">
           <motion.div
-            initial={reducedMotion ? false : { opacity: 0, y: 20 }}
+            initial={false}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-8"
           >
             <div className="mb-4 inline-flex items-center gap-2 rounded-[2px] border border-white/15 bg-[#070709]/70 px-3 py-1.5 backdrop-blur-sm">
@@ -148,15 +148,10 @@ export function Hero({
             </div>
           </motion.div>
 
-          {/* Right column: reel strip selector to switch Hero showcase film */}
-          <motion.div
-            initial={reducedMotion ? false : { opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-            className="flex flex-col gap-3 lg:col-span-4 lg:items-end"
-          >
-            <div className="w-full max-w-md rounded-[2px] border border-white/12 bg-[#070709]/78 p-3 backdrop-blur-md">
-              <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
+          {/* Right column: reel strip selector */}
+          <div className="flex flex-col gap-3 lg:col-span-4 lg:items-end">
+            <div className="w-full max-w-md rounded-[2px] border border-white/12 bg-[#070709]/80 p-3 backdrop-blur-md">
+              <div className="mb-2 flex items-center justify-between gap-2 px-1">
                 <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[#B8B5AD]">
                   <Sparkles className="h-3 w-3 text-[#F7A828]" />
                   <span>NOW PLAYING</span>
@@ -164,7 +159,7 @@ export function Hero({
                 <button
                   type="button"
                   onClick={() => onPlayShowreel(activeSlide.vimeoId, activeSlide.title)}
-                  className="cursor-pointer font-mono text-[10px] uppercase tracking-[0.14em] text-[#F7A828] hover:underline"
+                  className="inline-flex min-h-[44px] cursor-pointer items-center px-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#F7A828] hover:underline"
                 >
                   {activeSlide.duration} · FULLSCREEN
                 </button>
@@ -189,6 +184,8 @@ export function Hero({
                         <img
                           src={assetUrl(slide.thumbnail)}
                           alt={slide.title}
+                          width={160}
+                          height={90}
                           className="h-full w-full object-cover"
                         />
                       </div>
@@ -206,12 +203,12 @@ export function Hero({
             <button
               type="button"
               onClick={onScrollToWork}
-              className="hidden cursor-pointer items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#B8B5AD] transition-colors hover:text-[#F5F3EE] lg:inline-flex"
+              className="hidden min-h-[44px] cursor-pointer items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#B8B5AD] transition-colors hover:text-[#F5F3EE] lg:inline-flex"
             >
               <span>{copy.hero.scrollCue}</span>
               <ArrowDown className="h-3.5 w-3.5 text-[#F7A828]" />
             </button>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>

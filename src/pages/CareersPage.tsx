@@ -8,7 +8,7 @@ interface CareersPageProps {
   locale: Locale;
 }
 
-export function CareersPage({ locale }: CareersPageProps) {
+export default function CareersPage({ locale }: CareersPageProps) {
   const copy = getCopy(locale);
 
   return (

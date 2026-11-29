@@ -62,18 +62,18 @@ export const PROJECTS: ProjectItem[] = [
     category: 'inhouse',
     featured: true,
     gridSpan: 'wide',
-    badge: { pt: 'Lancamento · 2.35:1', en: 'New · 2.35:1' },
+    badge: { pt: 'Lançamento · 2.35:1', en: 'New · 2.35:1' },
     disciplines: [
       { pt: 'CGI Full 3D', en: 'Full 3D CGI' },
-      { pt: 'Simulacao de Agua', en: 'Water Simulation' },
+      { pt: 'Simulação de Água', en: 'Water Simulation' },
       { pt: 'VFX & Atmosfera', en: 'VFX & Atmosphere' },
     ],
     summary: {
-      pt: 'Peca autoral em escopo anamorfico 2.35:1 explorando escala de criatura, simulacao oceanica noturna e iluminacao cinematografica urbana 100% gerada em CGI.',
+      pt: 'Peça autoral em escopo anamórfico 2.35:1 explorando escala de criatura, simulação oceânica noturna e iluminação cinematográfica urbana 100% gerada em CGI.',
       en: 'Original 2.35:1 anamorphic piece exploring creature scale, nocturnal ocean simulation and full-CGI urban cinematography.',
     },
     deliverables: {
-      pt: 'Direcao de arte, simulacao de agua, ambiente 3D, composicao e finalizacao anamorfica.',
+      pt: 'Direção de arte, simulação de água, ambiente 3D, composição e finalização anamórfica.',
       en: 'Art direction, ocean simulation, 3D environment, compositing and anamorphic finishing.',
     },
     thumbnail: 'media/projects/vimeo-1249460549.jpg',
@@ -92,15 +92,15 @@ export const PROJECTS: ProjectItem[] = [
     gridSpan: 'standard',
     disciplines: [
       { pt: 'VFX Automotivo', en: 'Automotive VFX' },
-      { pt: 'Composicao', en: 'Compositing' },
+      { pt: 'Composição', en: 'Compositing' },
       { pt: 'Cleanup', en: 'Cleanup' },
     ],
     summary: {
-      pt: 'Campanha automotiva para o Jeep Compass Blackhawk com integracao de atmosfera, limpeza de cena e acabamento de cinema em locacao externa.',
+      pt: 'Campanha automotiva para o Jeep Compass Blackhawk com integração de atmosfera, limpeza de cena e acabamento de cinema em locação externa.',
       en: 'Automotive campaign for Jeep Compass Blackhawk combining atmospheric enhancement, rig cleanup and cinematic exterior finishing.',
     },
     deliverables: {
-      pt: 'VFX, cleanup de set, extensao atmosferica e finalizacao comercial.',
+      pt: 'VFX, cleanup de set, extensão atmosférica e finalização comercial.',
       en: 'VFX, set cleanup, atmospheric enhancement and commercial finishing.',
     },
     thumbnail: 'media/projects/vimeo-1144668042.jpg',
@@ -118,15 +118,15 @@ export const PROJECTS: ProjectItem[] = [
     gridSpan: 'standard',
     disciplines: [
       { pt: 'VFX', en: 'VFX' },
-      { pt: 'Composicao', en: 'Compositing' },
-      { pt: 'Pos-producao', en: 'Post-Production' },
+      { pt: 'Composição', en: 'Compositing' },
+      { pt: 'Pós-produção', en: 'Post-Production' },
     ],
     summary: {
-      pt: 'Filme nacional para Shell V-Power com integracao de elementos visuais, refinamento de sinalizacao e acabamento fotografico de alto contraste.',
+      pt: 'Filme nacional para Shell V-Power com integração de elementos visuais, refinamento de sinalização e acabamento fotográfico de alto contraste.',
       en: 'National Shell V-Power commercial featuring visual integration, signage finishing and high-contrast photographic compositing.',
     },
     deliverables: {
-      pt: 'Composicao VFX, substituicao de elementos e finalizacao de campanha.',
+      pt: 'Composição VFX, substituição de elementos e finalização de campanha.',
       en: 'VFX compositing, element replacement and campaign finishing.',
     },
     thumbnail: 'media/projects/vimeo-1194136099.jpg',
@@ -144,16 +144,16 @@ export const PROJECTS: ProjectItem[] = [
     featured: true,
     gridSpan: 'wide',
     disciplines: [
-      { pt: 'VFX & Composicao', en: 'VFX & Compositing' },
+      { pt: 'VFX & Composição', en: 'VFX & Compositing' },
       { pt: 'CGI & 3D', en: 'CGI & 3D' },
-      { pt: 'Finalizacao', en: 'Finishing' },
+      { pt: 'Finalização', en: 'Finishing' },
     ],
     summary: {
-      pt: 'Campanha produzida pela Modernista para Bauducco com efeitos integrados ao ritmo comico do filme e acabamento de produto.',
+      pt: 'Campanha produzida pela Modernista para Bauducco com efeitos integrados ao ritmo cômico do filme e acabamento de produto.',
       en: 'Bauducco campaign produced by Modernista with seamless effects timed to comedic pacing and hero product finishing.',
     },
     deliverables: {
-      pt: 'VFX, integracao CGI, cleanup e finalizacao em multiplos formatos.',
+      pt: 'VFX, integração CGI, cleanup e finalização em múltiplos formatos.',
       en: 'VFX, CGI integration, cleanup and multi-format finishing.',
     },
     thumbnail: 'media/projects/vimeo-1194135287.jpg',
@@ -171,15 +171,15 @@ export const PROJECTS: ProjectItem[] = [
     gridSpan: 'standard',
     disciplines: [
       { pt: 'VFX', en: 'VFX' },
-      { pt: 'Composicao de Tela', en: 'Screen Replacement' },
-      { pt: 'Finalizacao TV', en: 'Broadcast Finishing' },
+      { pt: 'Composição de Tela', en: 'Screen Replacement' },
+      { pt: 'Finalização TV', en: 'Broadcast Finishing' },
     ],
     summary: {
-      pt: 'Peca de impacto rapido para a cobertura da Champions na HBO, equilibrando luz pratica de tela e composicao limpa em 16 segundos.',
+      pt: 'Peça de impacto rápido para a cobertura da Champions na HBO, equilibrando luz prática de tela e composição limpa em 16 segundos.',
       en: 'Fast-paced spot for HBO Champions coverage balancing practical screen lighting and clean compositing in 16 seconds.',
     },
     deliverables: {
-      pt: 'Composicao VFX, integracao de iluminacao e entrega broadcast.',
+      pt: 'Composição VFX, integração de iluminação e entrega broadcast.',
       en: 'VFX compositing, lighting integration and broadcast delivery.',
     },
     thumbnail: 'media/projects/vimeo-1194135747.jpg',
@@ -197,16 +197,16 @@ export const PROJECTS: ProjectItem[] = [
     featured: true,
     gridSpan: 'standard',
     disciplines: [
-      { pt: 'VFX Invisivel', en: 'Invisible VFX' },
-      { pt: 'Composicao', en: 'Compositing' },
+      { pt: 'VFX Invisível', en: 'Invisible VFX' },
+      { pt: 'Composição', en: 'Compositing' },
       { pt: 'Cleanup', en: 'Cleanup' },
     ],
     summary: {
-      pt: 'Filme corporativo para Uber for Business em parceria com a Modernista, combinando composicao invisivel e acabamento limpo.',
+      pt: 'Filme corporativo para Uber for Business em parceria com a Modernista, combinando composição invisível e acabamento limpo.',
       en: 'Uber for Business spot in partnership with Modernista, combining invisible compositing and clean finishing.',
     },
     deliverables: {
-      pt: 'VFX invisivel, cleanup e finalizacao comercial.',
+      pt: 'VFX invisível, cleanup e finalização comercial.',
       en: 'Invisible VFX, cleanup and commercial finishing.',
     },
     thumbnail: 'media/projects/vimeo-1157693334.jpg',
@@ -224,16 +224,16 @@ export const PROJECTS: ProjectItem[] = [
     featured: true,
     gridSpan: 'wide',
     disciplines: [
-      { pt: 'VFX & Multidao', en: 'VFX & Enhancements' },
-      { pt: 'Composicao', en: 'Compositing' },
-      { pt: 'Finalizacao', en: 'Finishing' },
+      { pt: 'VFX & Multidão', en: 'VFX & Enhancements' },
+      { pt: 'Composição', en: 'Compositing' },
+      { pt: 'Finalização', en: 'Finishing' },
     ],
     summary: {
       pt: 'Campanha de 60 segundos para Esportes da Sorte e Corinthians produzida pela NoCandy.film com VFX e acabamento de alta energia.',
       en: '60-second campaign for Esportes da Sorte and Corinthians produced by NoCandy.film with high-energy VFX and finishing.',
     },
     deliverables: {
-      pt: 'Supervisao de pos, composicao VFX e entregas TV e digital.',
+      pt: 'Supervisão de pós, composição VFX e entregas TV e digital.',
       en: 'Post supervision, VFX compositing and broadcast/digital masters.',
     },
     thumbnail: 'media/projects/vimeo-1204338678.jpg',
@@ -241,7 +241,7 @@ export const PROJECTS: ProjectItem[] = [
   },
   {
     slug: 'esportes-da-sorte-casa-do-chapeu',
-    title: 'CASA DO CHAPEU',
+    title: 'CASA DO CHAPÉU',
     client: 'Esportes da Sorte',
     productionCompany: 'NoCandy.film',
     year: '2026',
@@ -252,14 +252,14 @@ export const PROJECTS: ProjectItem[] = [
     gridSpan: 'standard',
     disciplines: [
       { pt: 'VFX', en: 'VFX' },
-      { pt: 'Composicao', en: 'Compositing' },
+      { pt: 'Composição', en: 'Compositing' },
     ],
     summary: {
-      pt: 'Filme de 30 segundos em parceria com a NoCandy.film com composicao e efeitos visuais integrados a narrativa.',
+      pt: 'Filme de 30 segundos em parceria com a NoCandy.film com composição e efeitos visuais integrados à narrativa.',
       en: '30-second commercial with NoCandy.film featuring integrated compositing and visual effects.',
     },
     deliverables: {
-      pt: 'VFX, cleanup e finalizacao.',
+      pt: 'VFX, cleanup e finalização.',
       en: 'VFX, cleanup and finishing.',
     },
     thumbnail: 'media/projects/vimeo-1204337593.jpg',
@@ -278,15 +278,15 @@ export const PROJECTS: ProjectItem[] = [
     gridSpan: 'standard',
     disciplines: [
       { pt: 'CGI & 3D', en: 'CGI & 3D' },
-      { pt: 'Producao In-house', en: 'In-House Production' },
-      { pt: 'Pos completa', en: 'Full Post' },
+      { pt: 'Produção In-house', en: 'In-House Production' },
+      { pt: 'Pós completa', en: 'Full Post' },
     ],
     summary: {
-      pt: 'Producao assinada pela Kinelux Studios combinando direcao visual, CGI e acabamento completo dentro de casa.',
+      pt: 'Produção assinada pela Kinelux Studios combinando direção visual, CGI e acabamento completo dentro de casa.',
       en: 'End-to-end Kinelux Studios piece combining visual direction, CGI and full in-house finishing.',
     },
     deliverables: {
-      pt: 'Producao, CGI/3D, composicao e finalizacao.',
+      pt: 'Produção, CGI/3D, composição e finalização.',
       en: 'Production, CGI/3D, compositing and finishing.',
     },
     thumbnail: 'media/projects/vimeo-1152034327.jpg',
@@ -294,8 +294,8 @@ export const PROJECTS: ProjectItem[] = [
   },
   {
     slug: 'karcher-bot',
-    title: 'KARCHER-BOT',
-    client: 'Karcher',
+    title: 'KÄRCHER-BOT',
+    client: 'Kärcher',
     year: '2024',
     aspectRatio: '16/9',
     category: 'vfx3d',
@@ -303,15 +303,15 @@ export const PROJECTS: ProjectItem[] = [
     gridSpan: 'standard',
     disciplines: [
       { pt: 'CGI', en: 'CGI' },
-      { pt: 'Animacao 3D', en: '3D Animation' },
+      { pt: 'Animação 3D', en: '3D Animation' },
       { pt: 'Ambiente Industrial', en: '3D Environment' },
     ],
     summary: {
-      pt: 'Personagem robotico e galpao logistico integralmente modelados, iluminados e animados em 3D para campanha da Karcher.',
-      en: 'Robotic character and industrial warehouse modeled, lit and animated in full 3D for Karcher.',
+      pt: 'Personagem robótico e galpão logístico integralmente modelados, iluminados e animados em 3D para campanha da Kärcher.',
+      en: 'Robotic character and industrial warehouse modeled, lit and animated in full 3D for Kärcher.',
     },
     deliverables: {
-      pt: 'Modelagem hard-surface, rigging, animacao 3D, lookdev e composicao.',
+      pt: 'Modelagem hard-surface, rigging, animação 3D, lookdev e composição.',
       en: 'Hard-surface modeling, rigging, 3D animation, lookdev and compositing.',
     },
     thumbnail: 'media/projects/karcher-bot.jpg',
@@ -327,16 +327,16 @@ export const PROJECTS: ProjectItem[] = [
     featured: false,
     gridSpan: 'standard',
     disciplines: [
-      { pt: 'VFX & Simulacao', en: 'VFX & Simulation' },
-      { pt: 'Animacao 3D', en: '3D Animation' },
+      { pt: 'VFX & Simulação', en: 'VFX & Simulation' },
+      { pt: 'Animação 3D', en: '3D Animation' },
       { pt: 'Cleanup', en: 'Cleanup' },
     ],
     summary: {
-      pt: 'Serie de filmes para o Banco do Brasil com criatura 3D em aquario, simulacao de agua, refracao fisica e composicao sobre cena real.',
+      pt: 'Série de filmes para o Banco do Brasil com criatura 3D em aquário, simulação de água, refração física e composição sobre cena real.',
       en: 'Campaign films for Banco do Brasil combining a 3D animated character inside a fishbowl, water refraction and live-action compositing.',
     },
     deliverables: {
-      pt: 'Animacao de personagem 3D, simulacao, refracao, cleanup e breakdown.',
+      pt: 'Animação de personagem 3D, simulação, refração, cleanup e breakdown.',
       en: '3D character animation, fluid/refraction simulation, cleanup and breakdown.',
     },
     thumbnail: 'media/projects/bb-tem-tem-tem.jpg',
@@ -353,15 +353,15 @@ export const PROJECTS: ProjectItem[] = [
     gridSpan: 'standard',
     disciplines: [
       { pt: 'VFX', en: 'VFX' },
-      { pt: 'Simulacao', en: 'Simulation' },
-      { pt: 'Animacao 3D', en: '3D Animation' },
+      { pt: 'Simulação', en: 'Simulation' },
+      { pt: 'Animação 3D', en: '3D Animation' },
     ],
     summary: {
-      pt: 'Campanha para Subway combinando simulacao de ingredientes, animacao 3D de alta velocidade e integracao com live action.',
+      pt: 'Campanha para Subway combinando simulação de ingredientes, animação 3D de alta velocidade e integração com live action.',
       en: 'Subway commercial combining high-speed 3D food simulation, animation and live-action integration.',
     },
     deliverables: {
-      pt: 'Simulacao 3D, animacao de produto e composicao VFX.',
+      pt: 'Simulação 3D, animação de produto e composição VFX.',
       en: '3D simulation, hero product animation and VFX compositing.',
     },
     thumbnail: 'media/projects/subway-sub-insano.jpg',
@@ -378,11 +378,11 @@ export const PROJECTS: ProjectItem[] = [
     gridSpan: 'standard',
     disciplines: [{ pt: 'CGI & 3D', en: 'CGI & 3D' }],
     summary: {
-      pt: 'Pecas em computacao grafica para a serie Dicas Bradesco com estetica limpa e iluminacao controlada.',
+      pt: 'Peças em computação gráfica para a série Dicas Bradesco com estética limpa e iluminação controlada.',
       en: 'CGI pieces for the Dicas Bradesco series built with clean art direction and controlled lighting.',
     },
     deliverables: {
-      pt: 'CGI, lookdev e finalizacao.',
+      pt: 'CGI, lookdev e finalização.',
       en: 'CGI, lookdev and finishing.',
     },
     thumbnail: 'media/projects/dicas-bradesco.jpg',
@@ -401,7 +401,7 @@ export const PROJECTS: ProjectItem[] = [
     badge: { pt: 'Dolby Atmos', en: 'Dolby Atmos' },
     disciplines: [
       { pt: 'Vinheta de Abertura', en: 'Opening Title' },
-      { pt: 'Animacao 3D', en: '3D Animation' },
+      { pt: 'Animação 3D', en: '3D Animation' },
       { pt: 'Dolby Atmos & DCP', en: 'Dolby Atmos & DCP' },
     ],
     summary: {
@@ -409,7 +409,7 @@ export const PROJECTS: ProjectItem[] = [
       en: 'Expocine 23 opening film premiered on the big screen with spatial Dolby Atmos sound mix and cinema DCP.',
     },
     deliverables: {
-      pt: 'Animatic, animacao 3D, breakdowns, mixagem Dolby Atmos e master DCP.',
+      pt: 'Animatic, animação 3D, breakdowns, mixagem Dolby Atmos e master DCP.',
       en: 'Animatic, 3D animation, breakdowns, Dolby Atmos mix and DCP master.',
     },
     thumbnail: 'media/projects/expocine-23.jpg',
@@ -430,17 +430,17 @@ export const PROJECTS: ProjectItem[] = [
     disciplines: [
       { pt: 'Curta-metragem', en: 'Short Film' },
       { pt: 'VFX 3D', en: '3D VFX' },
-      { pt: 'Pos-producao', en: 'Post-Production' },
+      { pt: 'Pós-produção', en: 'Post-Production' },
     ],
     summary: {
-      pt: 'Quando o cientista Amadeus Klein perde tudo o que ama, canaliza sua genialidade em uma invencao capaz de dar novo sentido a vida. Dirigido por Caio Alves e Gabriel Gardiman.',
+      pt: 'Quando o cientista Amadeus Klein perde tudo o que ama, canaliza sua genialidade em uma invenção capaz de dar novo sentido à vida. Dirigido por Caio Alves e Gabriel Gardiman.',
       en: 'When scientist Amadeus Klein loses everything he holds dear, he channels his genius into an invention that might restore meaning to his life. Directed by Caio Alves and Gabriel Gardiman.',
     },
     deliverables: {
-      pt: 'Roteiro, direcao, VFX 3D, producao executiva e finalizacao completa.',
+      pt: 'Roteiro, direção, VFX 3D, produção executiva e finalização completa.',
       en: 'Screenplay, direction, 3D VFX, executive production and full finishing.',
     },
-    thumbnail: 'media/inhouse/helga-poster.png',
+    thumbnail: 'media/inhouse/helga-poster.webp',
     video: { kind: 'youtube', id: 'QWZNMsBeMEA' },
   },
 ];
@@ -456,7 +456,7 @@ export const CLIENT_LOGOS: ClientLogo[] = [
   { id: 'nivea', name: 'Nivea', logo: 'media/clients/nivea.png', tier: 'marquee' },
   { id: 'bauducco', name: 'Bauducco', logo: 'media/clients/bauducco.png', tier: 'marquee' },
   { id: 'subway', name: 'Subway', logo: 'media/clients/subway.png', tier: 'marquee' },
-  { id: 'karcher', name: 'Karcher', logo: 'media/clients/karcher.png', tier: 'marquee' },
+  { id: 'karcher', name: 'Kärcher', logo: 'media/clients/karcher.png', tier: 'marquee' },
   { id: 'modernista', name: 'Modernista', logo: 'media/clients/modernista.png', tier: 'marquee' },
   { id: 'nocandy', name: 'NoCandy.film', logo: 'media/clients/nocandy.png', tier: 'marquee' },
   { id: 'piloto', name: 'Piloto', logo: 'media/clients/piloto.png', tier: 'marquee' },
@@ -475,10 +475,10 @@ export const BREAKDOWN_SCENES: BreakdownScene[] = [
   {
     id: 'suv-trex',
     title: 'TUNNEL PURSUIT · FULL CGI',
-    client: 'Automotive CGI Showcase',
+    client: 'Automotive CGI',
     image: 'media/packshots/packshot-01.jpg',
     focalNote: {
-      pt: 'Iluminacao volumetrica, animacao de criatura 3D, reflexos fisicos em lataria e motion blur de camera.',
+      pt: 'Iluminação volumétrica, animação de criatura 3D, reflexos físicos em lataria e motion blur de câmera.',
       en: 'Volumetric lighting, 3D creature animation, physical car paint reflections and camera motion blur.',
     },
     layers: ['CAMERA TRACK', 'HARD-SURFACE 3D', 'CREATURE RIG', 'VOLUMETRIC LIGHT', 'FINAL GRADE'],
@@ -487,22 +487,22 @@ export const BREAKDOWN_SCENES: BreakdownScene[] = [
   {
     id: 'countach-sparks',
     title: 'VELOCITY · PARTICLE FX',
-    client: 'Automotive FX Showcase',
+    client: 'Particle Simulation',
     image: 'media/packshots/packshot-02.jpg',
     focalNote: {
-      pt: 'Simulacao aerodinamica de particulas luminosas, shader metalico e integracao de movimento em tunel.',
-      en: 'Aerodynamic luminous particle simulation, automotive shader and high-speed tunnel compositing.',
+      pt: 'Simulação aerodinâmica de partículas luminosas, shader metálico automotivo e integração de movimento em túnel.',
+      en: 'Aerodynamic luminous particle simulation, automotive metallic shader and high-speed tunnel compositing.',
     },
     layers: ['FX PARTICLES', 'CAR SHADER', 'MOTION BLUR', 'LIGHT WRAP', 'FINAL COMP'],
     aspect: '2.39:1',
   },
   {
     id: 'karcher-warehouse',
-    title: 'KARCHER-BOT · WAREHOUSE CGI',
-    client: 'Karcher',
+    title: 'KÄRCHER-BOT · WAREHOUSE CGI',
+    client: 'Kärcher',
     image: 'media/projects/karcher-bot.jpg',
     focalNote: {
-      pt: 'Galpao logistico integralmente em 3D com neblina volumetrica, reflexo de piso e personagem animado.',
+      pt: 'Galpão logístico integralmente em 3D com neblina volumétrica, reflexo de piso e personagem robótico animado.',
       en: 'Full 3D industrial warehouse with volumetric haze, wet floor reflections and rigged robotic hero.',
     },
     layers: ['LAYOUT 3D', 'ROBOT RIG', 'ATMOSPHERE', 'LENS FLARE', 'FINAL COMP'],
@@ -511,23 +511,63 @@ export const BREAKDOWN_SCENES: BreakdownScene[] = [
 ];
 
 export const PACKSHOTS: PackshotItem[] = [
-  { id: 'p1', title: { pt: 'Perseguicao SUV + T-Rex', en: 'SUV + T-Rex Pursuit' }, image: 'media/packshots/packshot-01.jpg', tag: 'FULL CGI' },
-  { id: 'p2', title: { pt: 'Countach · Simulacao de Particulas', en: 'Countach · Particle FX' }, image: 'media/packshots/packshot-02.jpg', tag: 'FX SIM' },
-  { id: 'p3', title: { pt: 'Packshot 3D · Estudo 03', en: '3D Packshot · Study 03' }, image: 'media/packshots/packshot-03.jpg', tag: '3D LIGHTING' },
-  { id: 'p4', title: { pt: 'Packshot 3D · Estudo 04', en: '3D Packshot · Study 04' }, image: 'media/packshots/packshot-04.jpg', tag: 'LOOKDEV' },
-  { id: 'p5', title: { pt: 'Packshot 3D · Estudo 05', en: '3D Packshot · Study 05' }, image: 'media/packshots/packshot-05.jpg', tag: 'CGI' },
-  { id: 'p6', title: { pt: 'Packshot 3D · Estudo 06', en: '3D Packshot · Study 06' }, image: 'media/packshots/packshot-06.jpg', tag: 'SHADING' },
-  { id: 'p7', title: { pt: 'Packshot 3D · Estudo 07', en: '3D Packshot · Study 07' }, image: 'media/packshots/packshot-07.jpg', tag: 'PACKSHOT' },
-  { id: 'p8', title: { pt: 'Packshot 3D · Estudo 08', en: '3D Packshot · Study 08' }, image: 'media/packshots/packshot-08.jpg', tag: 'COMPOSITING' },
+  {
+    id: 'p1',
+    title: { pt: 'Perseguição SUV + T-Rex no Túnel', en: 'SUV + T-Rex Tunnel Pursuit' },
+    image: 'media/packshots/packshot-01.jpg',
+    tag: 'FULL CGI',
+  },
+  {
+    id: 'p2',
+    title: { pt: 'Countach · Simulação de Partículas', en: 'Countach · Particle FX' },
+    image: 'media/packshots/packshot-02.jpg',
+    tag: 'FX SIM',
+  },
+  {
+    id: 'p7',
+    title: { pt: 'Joalheria em Mármore · Macro Lookdev', en: 'Marble Jewelry · Macro Lookdev' },
+    image: 'media/packshots/packshot-07.jpg',
+    tag: 'LUXURY 3D',
+  },
+  {
+    id: 'p8',
+    title: { pt: 'Smartphone & Fluido · Simulação de Água', en: 'Smartphone · Water Fluid FX' },
+    image: 'media/packshots/packshot-08.jpg',
+    tag: 'FLUID FX',
+  },
+  {
+    id: 'p3',
+    title: { pt: 'Puppy Chow · Personagem 3D & Ração FX', en: 'Puppy Chow · 3D Character & FX' },
+    image: 'media/packshots/packshot-03.jpg',
+    tag: '3D CHAR',
+  },
+  {
+    id: 'p5',
+    title: { pt: 'Criatura Subaquática · Cáusticas 3D', en: 'Underwater Creature · 3D Caustics' },
+    image: 'media/packshots/packshot-05.jpg',
+    tag: 'LOOKDEV',
+  },
+  {
+    id: 'p6',
+    title: { pt: 'Criar Produções · Identidade 3D', en: 'Criar Produções · 3D Brand ID' },
+    image: 'media/packshots/packshot-06.jpg',
+    tag: 'BRAND 3D',
+  },
+  {
+    id: 'p4',
+    title: { pt: 'Goblin Entertainment · Criatura 3D', en: 'Goblin Entertainment · 3D Character' },
+    image: 'media/packshots/packshot-04.jpg',
+    tag: 'CHARACTER',
+  },
 ];
 
 export const CAPABILITIES: CapabilityItem[] = [
   {
     id: 'vfx',
     index: '01',
-    title: { pt: 'VFX & COMPOSICAO', en: 'VFX & COMPOSITING' },
+    title: { pt: 'VFX & COMPOSIÇÃO', en: 'VFX & COMPOSITING' },
     description: {
-      pt: 'Extensao de cenario, substituicao de telas, integracao de elementos 3D sobre live action, cleanup rigoroso e composicao invisivel para publicidade e ficcao.',
+      pt: 'Extensão de cenário, substituição de telas, integração de elementos 3D sobre live action, cleanup rigoroso e composição invisível para publicidade e ficção.',
       en: 'Set extensions, screen replacements, live-action 3D integration, seamless cleanup and invisible compositing for commercials and narrative.',
     },
     specs: ['Nuke', 'Matchmove', 'Cleanup', 'Set Extension'],
@@ -535,9 +575,9 @@ export const CAPABILITIES: CapabilityItem[] = [
   {
     id: 'cgi-3d',
     index: '02',
-    title: { pt: 'CGI, 3D & SIMULACOES FX', en: 'CGI, 3D & FX SIMULATION' },
+    title: { pt: 'CGI, 3D & SIMULAÇÕES FX', en: 'CGI, 3D & FX SIMULATION' },
     description: {
-      pt: 'Criacao de personagens, criaturas, veiculos, ambientes inteiros em 3D e simulacoes fisicas de agua, particulas, fumaca e tecidos.',
+      pt: 'Criação de personagens, criaturas, veículos, ambientes inteiros em 3D e simulações físicas de água, partículas, fumaça e tecidos.',
       en: 'Characters, creatures, vehicles, full 3D worlds and physical simulations of water, particles, smoke and cloth.',
     },
     specs: ['3D Animation', 'Creatures', 'Fluids & Particles', 'Lookdev'],
@@ -545,9 +585,9 @@ export const CAPABILITIES: CapabilityItem[] = [
   {
     id: 'packshots',
     index: '03',
-    title: { pt: 'PACKSHOTS PUBLICITARIOS', en: 'COMMERCIAL PACKSHOTS' },
+    title: { pt: 'PACKSHOTS PUBLICITÁRIOS', en: 'COMMERCIAL PACKSHOTS' },
     description: {
-      pt: 'Produtos fotorrealistas com iluminacao de estudio virtual, controle milimetrico de reflexos e adaptacao agil para multiplos formatos de campanha.',
+      pt: 'Produtos fotorrealistas com iluminação de estúdio virtual, controle milimétrico de reflexos e adaptação ágil para múltiplos formatos de campanha.',
       en: 'Photoreal hero products with virtual studio lighting, precise reflection control and fast multi-ratio campaign delivery.',
     },
     specs: ['Product Hero', 'Automotive', '16:9 / 9:16', 'High-Res Stills'],
@@ -555,9 +595,9 @@ export const CAPABILITIES: CapabilityItem[] = [
   {
     id: 'supervision',
     index: '04',
-    title: { pt: 'SUPERVISAO DE VFX NO SET', en: 'ON-SET VFX SUPERVISION' },
+    title: { pt: 'SUPERVISÃO DE VFX NO SET', en: 'ON-SET VFX SUPERVISION' },
     description: {
-      pt: 'Acompanhamento tecnico desde o pre-light e decupagem ate a filmagem com captura de HDRI, lentes e referencias de tracking para economizar dias de pos.',
+      pt: 'Acompanhamento técnico desde o pré-light e decupagem até a filmagem com captura de HDRI, lentes e referências de tracking para economizar dias de pós.',
       en: 'Technical supervision from breakdown and pre-light through shoot days with HDRI, lens grids and tracking data to protect schedule.',
     },
     specs: ['Previs & Animatic', 'HDRI Capture', 'Bidding', 'On-Set Lead'],
@@ -565,9 +605,9 @@ export const CAPABILITIES: CapabilityItem[] = [
   {
     id: 'finishing',
     index: '05',
-    title: { pt: 'EDICAO, COLOR & FINALIZACAO', en: 'EDITING, COLOR & FINISHING' },
+    title: { pt: 'EDIÇÃO, COLOR & FINALIZAÇÃO', en: 'EDITING, COLOR & FINISHING' },
     description: {
-      pt: 'Montagem, conform, acabamento de cor e masterizacao para TV aberta, cinema, streaming e campanhas digitais em qualquer proporcao.',
+      pt: 'Montagem, conform, acabamento de cor e masterização para TV aberta, cinema, streaming e campanhas digitais em qualquer proporção.',
       en: 'Offline/online edit, conform, finishing and mastering for broadcast, cinema, streaming and multi-platform digital campaigns.',
     },
     specs: ['Conform', 'Color Pipeline', 'Broadcast', '4K / Anamorphic'],
@@ -575,9 +615,9 @@ export const CAPABILITIES: CapabilityItem[] = [
   {
     id: 'sound-dcp',
     index: '06',
-    title: { pt: 'DOLBY ATMOS & GERACAO DE DCP', en: 'DOLBY ATMOS & DCP MASTERING' },
+    title: { pt: 'DOLBY ATMOS & GERAÇÃO DE DCP', en: 'DOLBY ATMOS & DCP MASTERING' },
     description: {
-      pt: 'Mixagem de som de cinema incluindo Dolby Atmos e empacotamento tecnico em DCP pronto para estreias, festivais e circuitos de exibicao.',
+      pt: 'Mixagem de som de cinema incluindo Dolby Atmos e empacotamento técnico em DCP pronto para estreias, festivais e circuitos de exibição.',
       en: 'Theatrical sound mixing including Dolby Atmos and compliant DCP mastering ready for premieres, festivals and cinema chains.',
     },
     specs: ['Dolby Atmos', 'Sound Mixing', 'Cinema DCP', 'QC Ready'],
@@ -590,9 +630,9 @@ export const INHOUSE_PROJECTS: InhouseProject[] = [
     slug: 'mujira',
     title: 'MUJIRA (ムジラ)',
     year: '2026',
-    format: { pt: 'Peca Autoral · 2.35:1 · 54s', en: 'Original Piece · 2.35:1 · 54s' },
+    format: { pt: 'Peça Autoral · 2.35:1 · 54s', en: 'Original Piece · 2.35:1 · 54s' },
     logline: {
-      pt: 'Estudo autoral em escala anamorfica misturando simulacao oceanica noturna, horizonte urbano iluminado e cinema de criatura 100% em CGI.',
+      pt: 'Estudo autoral em escala anamórfica misturando simulação oceânica noturna, horizonte urbano iluminado e cinema de criatura 100% em CGI.',
       en: 'Anamorphic studio piece blending nocturnal ocean simulation, illuminated skyline and full-CGI creature cinematography.',
     },
     image: 'media/projects/vimeo-1249460549.jpg',
@@ -605,10 +645,10 @@ export const INHOUSE_PROJECTS: InhouseProject[] = [
     year: '2026',
     format: { pt: 'Curta-metragem · Em desenvolvimento', en: 'Short Film · In development' },
     logline: {
-      pt: 'Quando Francisco Borgia recebe a tarefa de transferir os restos mortais da Imperatriz, sua vida muda drasticamente.',
+      pt: 'Quando Francisco Bórgia recebe a tarefa de transferir os restos mortais da Imperatriz, sua vida muda drasticamente.',
       en: 'When Francisco Borgia is tasked with transferring the Empress remains, his life changes drastically.',
     },
-    image: 'media/inhouse/isabel-poster-title-v01-0000.png',
+    image: 'media/inhouse/isabel-poster-title-v01-0000.webp',
     highlight: { pt: 'Projeto 2026', en: '2026 Project' },
   },
   {
@@ -618,17 +658,17 @@ export const INHOUSE_PROJECTS: InhouseProject[] = [
     year: '2024',
     format: { pt: 'Curta-metragem · 20 min', en: 'Short Film · 20 min' },
     logline: {
-      pt: 'Quando Amadeus Klein perde tudo o que tem de mais precioso, o brilhante cientista canaliza sua genialidade em uma invencao para dar novo sentido a vida.',
+      pt: 'Quando Amadeus Klein perde tudo o que tem de mais precioso, o brilhante cientista canaliza sua genialidade em uma invenção para dar novo sentido à vida.',
       en: 'When Amadeus Klein has everything he holds dear taken away, the brilliant scientist channels his genius into an invention that could give his life new purpose.',
     },
     credits: {
-      pt: 'Direcao: Caio Alves & Gabriel Gardiman · VFX 3D: Gabriel Gardiman · Prod. Executiva: Vitor Gardiman & Fernanda Lopes',
+      pt: 'Direção: Caio Alves & Gabriel Gardiman · VFX 3D: Gabriel Gardiman · Prod. Executiva: Vitor Gardiman & Fernanda Lopes',
       en: 'Directed by Caio Alves & Gabriel Gardiman · 3D VFX: Gabriel Gardiman · Exec. Producers: Vitor Gardiman & Fernanda Lopes',
     },
-    image: 'media/inhouse/helga-poster.png',
+    image: 'media/inhouse/helga-poster.webp',
     poster: true,
     video: { kind: 'youtube', id: 'QWZNMsBeMEA' },
-    highlight: { pt: 'Disponivel completo', en: 'Full film online' },
+    highlight: { pt: 'Disponível completo', en: 'Full film online' },
   },
   {
     id: 'pietro',
@@ -637,7 +677,7 @@ export const INHOUSE_PROJECTS: InhouseProject[] = [
     year: '2023',
     format: { pt: 'Curta de Abertura · Dolby Atmos', en: 'Opening Short · Dolby Atmos' },
     logline: {
-      pt: 'Estreado na Expocine 23 e mixado em Dolby Atmos, nosso cartao de visitas autoral combinando animacao de personagem 3D e acabamento de sala de cinema.',
+      pt: 'Estreado na Expocine 23 e mixado em Dolby Atmos, nosso cartão de visitas autoral combinando animação de personagem 3D e acabamento de sala de cinema.',
       en: 'Premiered at Expocine 23 and mixed in Dolby Atmos, our original studio calling card combining 3D character animation and theatrical finishing.',
     },
     image: 'media/projects/expocine-23.jpg',
@@ -649,9 +689,9 @@ export const TEAM_MEMBERS: TeamMember[] = [
   {
     id: 'vitor',
     name: 'Vitor Gardiman',
-    role: { pt: 'CEO & Producao Executiva', en: 'Chief Executive Officer' },
+    role: { pt: 'CEO & Produção Executiva', en: 'Chief Executive Officer' },
     bio: {
-      pt: 'Lidera relacionamento com produtoras, agencias e marcas, estruturando orcamentos, prazos e viabilidade executiva de cada producao.',
+      pt: 'Lidera relacionamento com produtoras, agências e marcas, estruturando orçamentos, prazos e viabilidade executiva de cada produção.',
       en: 'Leads agency, brand and production company partnerships, structuring budgets, schedules and executive delivery.',
     },
     photo: 'media/team/vitor-gardiman.jpg',
@@ -659,9 +699,9 @@ export const TEAM_MEMBERS: TeamMember[] = [
   {
     id: 'gabriel',
     name: 'Gabriel Gardiman',
-    role: { pt: 'CTO & Supervisao de VFX / 3D', en: 'Chief Technical Officer' },
+    role: { pt: 'CTO & Supervisão de VFX / 3D', en: 'Chief Technical Officer' },
     bio: {
-      pt: 'Arquitetura de pipeline 3D, supervisao de VFX e desenvolvimento tecnico de simulacoes, lookdev e composicao de alta complexidade.',
+      pt: 'Arquitetura de pipeline 3D, supervisão de VFX e desenvolvimento técnico de simulações, lookdev e composição de alta complexidade.',
       en: '3D pipeline architecture, VFX supervision and technical direction across complex simulations, lookdev and compositing.',
     },
     photo: 'media/team/gabriel-gardiman.jpg',
@@ -669,9 +709,9 @@ export const TEAM_MEMBERS: TeamMember[] = [
   {
     id: 'caio',
     name: 'Caio Alves',
-    role: { pt: 'COO & Direcao Criativa', en: 'Chief Operating Officer' },
+    role: { pt: 'COO & Direção Criativa', en: 'Chief Operating Officer' },
     bio: {
-      pt: 'Coordena operacoes diarias do estudio, cronogramas de entrega e desenvolvimento criativo dos projetos comerciais e autorais.',
+      pt: 'Coordena operações diárias do estúdio, cronogramas de entrega e desenvolvimento criativo dos projetos comerciais e autorais.',
       en: 'Oversees studio operations, delivery pipelines and creative development across commercial and original slates.',
     },
     photo: 'media/team/caio-alves.jpg',
@@ -681,6 +721,5 @@ export const TEAM_MEMBERS: TeamMember[] = [
 export const SOCIAL_LINKS = {
   vimeo: 'https://vimeo.com/kinelux',
   instagram: 'https://www.instagram.com/kinelux.studios/',
-  linkedin: 'https://www.linkedin.com/company/kinotec/',
   maps: 'https://www.google.com/maps/search/?api=1&query=Rua+Joaquim+Antunes+767+Pinheiros+Sao+Paulo+SP',
 };

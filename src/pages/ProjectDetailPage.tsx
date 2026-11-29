@@ -4,6 +4,8 @@ import type { Locale, ProjectItem, ProjectTypeOption } from '../types';
 import { getCopy } from '../data/i18n';
 import { PROJECTS } from '../data/kinelux';
 import { assetUrl } from '../lib/assets';
+import { localizePath } from '../lib/router';
+import { AppLink } from '../components/AppLink';
 
 interface ProjectDetailPageProps {
   project: ProjectItem;
@@ -13,7 +15,7 @@ interface ProjectDetailPageProps {
   onVideoPlay?: (project: ProjectItem) => void;
 }
 
-export function ProjectDetailPage({
+export default function ProjectDetailPage({
   project,
   locale,
   onNavigate,
@@ -39,15 +41,11 @@ export function ProjectDetailPage({
         : null;
 
   const recommendedBriefType: ProjectTypeOption =
-    project.category === 'inhouse'
-      ? 'vfx-film'
-      : project.category === 'vfx3d'
-        ? 'commercial-3d'
-        : 'commercial-3d';
+    project.category === 'inhouse' ? 'vfx-film' : 'commercial-3d';
 
   const briefContext =
     locale === 'pt'
-      ? `Referencia de estilo/escopo: ${project.client} - ${project.title}.`
+      ? `Referência de estilo/escopo: ${project.client} - ${project.title}.`
       : `Style/scope reference: ${project.client} - ${project.title}.`;
 
   return (
@@ -58,14 +56,14 @@ export function ProjectDetailPage({
       className="min-h-screen bg-[#070709] pb-20 pt-24 sm:pt-28"
     >
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
-        <button
-          type="button"
-          onClick={() => onNavigate('/projetos')}
-          className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#B8B5AD] transition-colors hover:text-[#F7A828]"
+        <AppLink
+          to={localizePath({ page: 'work' }, locale)}
+          onNavigate={onNavigate}
+          className="inline-flex min-h-[42px] items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#B8B5AD] transition-colors hover:text-[#F7A828]"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>{copy.work.backToWork}</span>
-        </button>
+        </AppLink>
 
         {/* Title Header */}
         <div className="mt-5 flex flex-col justify-between gap-4 border-b border-white/10 pb-6 lg:flex-row lg:items-end">
@@ -150,34 +148,34 @@ export function ProjectDetailPage({
           </div>
 
           <aside className="rounded-[2px] border border-white/10 bg-[#0F1014] p-5 sm:p-6 lg:col-span-5">
-            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#7A7770]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#9B978F]">
               {copy.work.specsLabel}
             </p>
             <dl className="mt-4 divide-y divide-white/10 text-sm">
               <div className="flex justify-between gap-4 py-3">
-                <dt className="text-[#7A7770]">{copy.work.clientLabel}</dt>
+                <dt className="text-[#9B978F]">{copy.work.clientLabel}</dt>
                 <dd className="text-right font-medium text-[#F5F3EE]">{project.client}</dd>
               </div>
               {project.productionCompany && (
                 <div className="flex justify-between gap-4 py-3">
-                  <dt className="text-[#7A7770]">{copy.work.partnerLabel}</dt>
+                  <dt className="text-[#9B978F]">{copy.work.partnerLabel}</dt>
                   <dd className="text-right font-medium text-[#F5F3EE]">
                     {project.productionCompany}
                   </dd>
                 </div>
               )}
               <div className="flex justify-between gap-4 py-3">
-                <dt className="text-[#7A7770]">{copy.work.yearLabel}</dt>
+                <dt className="text-[#9B978F]">{copy.work.yearLabel}</dt>
                 <dd className="font-mono text-[#F5F3EE]">{project.year}</dd>
               </div>
               {project.duration && (
                 <div className="flex justify-between gap-4 py-3">
-                  <dt className="text-[#7A7770]">{copy.work.durationLabel}</dt>
+                  <dt className="text-[#9B978F]">{copy.work.durationLabel}</dt>
                   <dd className="font-mono text-[#F5F3EE]">{project.duration}</dd>
                 </div>
               )}
               <div className="py-3">
-                <dt className="mb-2 text-[#7A7770]">{copy.work.servicesLabel}</dt>
+                <dt className="mb-2 text-[#9B978F]">{copy.work.servicesLabel}</dt>
                 <dd className="flex flex-wrap gap-1.5">
                   {project.disciplines.map((d) => (
                     <span
@@ -213,13 +211,13 @@ export function ProjectDetailPage({
 
         {/* Next project bar */}
         <div className="mt-12 border-t border-white/10 pt-8">
-          <button
-            type="button"
-            onClick={() => onNavigate(`/projeto/${nextProject.slug}`)}
-            className="group flex w-full cursor-pointer items-center justify-between gap-4 text-left"
+          <AppLink
+            to={localizePath({ page: 'project', slug: nextProject.slug }, locale)}
+            onNavigate={onNavigate}
+            className="group flex w-full items-center justify-between gap-4 text-left"
           >
             <div>
-              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#7A7770]">
+              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#9B978F]">
                 {copy.work.nextProject}
               </p>
               <p className="mt-1 font-display text-3xl font-semibold uppercase tracking-tight text-[#F5F3EE] transition-colors group-hover:text-[#F7A828] sm:text-5xl">
@@ -229,7 +227,7 @@ export function ProjectDetailPage({
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/20 text-[#F5F3EE] transition-colors group-hover:border-[#F7A828] group-hover:bg-[#F7A828] group-hover:text-[#070709]">
               <ArrowRight className="h-5 w-5" />
             </span>
-          </button>
+          </AppLink>
         </div>
       </div>
     </motion.main>

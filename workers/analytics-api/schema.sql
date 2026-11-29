@@ -1,4 +1,4 @@
--- Kinelux Studios Full Analytics + OAuth Whitelist Schema (Cloudflare D1 / SQLite)
+-- Kinelux Studios Full Analytics + OAuth Whitelist + Leads Schema (Cloudflare D1 / SQLite)
 
 CREATE TABLE IF NOT EXISTS analytics_events (
   id TEXT PRIMARY KEY,
@@ -42,8 +42,31 @@ CREATE TABLE IF NOT EXISTS auth_audit_log (
 
 CREATE INDEX IF NOT EXISTS idx_audit_ts ON auth_audit_log(timestamp);
 
--- Initial OAuth Whitelist seed (update Caio's exact email if different before applying)
+CREATE TABLE IF NOT EXISTS revoked_sessions (
+  jti TEXT PRIMARY KEY,
+  revoked_at TEXT NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS project_leads (
+  id TEXT PRIMARY KEY,
+  project_type TEXT NOT NULL,
+  timeline TEXT NOT NULL,
+  name TEXT NOT NULL,
+  company TEXT NOT NULL DEFAULT '',
+  contact TEXT NOT NULL,
+  reference_url TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  locale TEXT NOT NULL DEFAULT 'pt',
+  source_path TEXT NOT NULL DEFAULT '/',
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_leads_created ON project_leads(created_at);
+
+-- Initial OAuth Whitelist seed (gmunaro owners + Caio admin)
 INSERT OR IGNORE INTO oauth_whitelist (email, display_name, role, active, added_by, created_at)
 VALUES
   ('gmunaro@gmail.com', 'gmunaro', 'owner', 1, 'bootstrap', datetime('now')),
+  ('midiamunaro@gmail.com', 'gmunaro (Midia)', 'owner', 1, 'bootstrap', datetime('now')),
   ('caio@kinelux.com.br', 'Caio Alves (COO Kinelux)', 'admin', 1, 'bootstrap', datetime('now'));

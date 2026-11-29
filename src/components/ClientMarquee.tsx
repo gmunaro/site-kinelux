@@ -18,7 +18,7 @@ export function ClientMarquee({ locale }: ClientMarqueeProps) {
       className="border-y border-white/10 bg-[#0A0B0E] py-8 sm:py-10"
     >
       <div className="mx-auto mb-5 max-w-[1600px] px-4 sm:px-6 lg:px-10">
-        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#7A7770]">
+        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#9B978F]">
           {copy.hero.clientsLead}
         </p>
       </div>

@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
 import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
 import type { Locale, RouteView } from '../types';
 import { getCopy } from '../data/i18n';
 import { assetUrl } from '../lib/assets';
+import { localizePath } from '../lib/router';
+import { useFocusTrap } from '../lib/useFocusTrap';
+import { AppLink } from './AppLink';
 
 interface NavbarProps {
   locale: Locale;
@@ -23,6 +26,7 @@ export function Navbar({
   const copy = getCopy(locale);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const mobileDrawerRef = useRef<HTMLDivElement>(null);
 
   const { scrollYProgress } = useScroll();
   const progressX = useSpring(scrollYProgress, {
@@ -38,38 +42,28 @@ export function Navbar({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileOpen(false);
-    };
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = '';
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [mobileOpen]);
+  useFocusTrap(mobileDrawerRef, mobileOpen, () => setMobileOpen(false));
 
+  const homePath = localizePath({ page: 'home' }, locale);
   const navItems: Array<{ label: string; path: string; active: boolean }> = [
     {
       label: copy.nav.work,
-      path: '/projetos',
+      path: localizePath({ page: 'work' }, locale),
       active: route.page === 'work' || route.page === 'project',
     },
     {
       label: copy.nav.originals,
-      path: '/originais',
+      path: localizePath({ page: 'originals' }, locale),
       active: route.page === 'originals',
     },
     {
       label: copy.nav.studio,
-      path: '/estudio',
+      path: localizePath({ page: 'studio' }, locale),
       active: route.page === 'studio',
     },
     {
       label: copy.nav.contact,
-      path: '/contato',
+      path: localizePath({ page: 'contact' }, locale),
       active: route.page === 'contact',
     },
   ];
@@ -81,10 +75,17 @@ export function Navbar({
 
   return (
     <>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[2px] focus:bg-[#F7A828] focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:font-semibold focus:uppercase focus:text-[#070709]"
+      >
+        {copy.skipToContent}
+      </a>
+
       <header
         className={`fixed inset-x-0 top-0 z-40 transition-colors duration-300 ${
           scrolled || mobileOpen
-            ? 'bg-[#070709]/88 backdrop-blur-md border-b border-white/10'
+            ? 'border-b border-white/10 bg-[#070709]/90 backdrop-blur-md'
             : 'bg-gradient-to-b from-[#070709]/80 via-[#070709]/35 to-transparent'
         }`}
         style={{ paddingTop: 'var(--safe-top)' }}
@@ -96,29 +97,28 @@ export function Navbar({
         />
 
         <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-4 px-4 sm:h-[74px] sm:px-6 lg:px-10">
-          <a
-            href="#top"
-            onClick={(e) => {
-              e.preventDefault();
-              handleLink('/');
-            }}
+          <AppLink
+            to={homePath}
+            onNavigate={handleLink}
             className="flex shrink-0 items-center py-1 focus-visible:rounded-sm"
             aria-label="Kinelux Studios - Home"
           >
             <img
               src={assetUrl('media/brand/kinelux-logo-darkbg.png')}
               alt="Kinelux Studios"
+              width={142}
+              height={88}
               className="h-9 w-auto object-contain sm:h-11"
             />
-          </a>
+          </AppLink>
 
           <nav aria-label="Principal" className="hidden items-center gap-7 lg:flex">
             {navItems.map((item) => (
-              <button
+              <AppLink
                 key={item.path}
-                type="button"
-                onClick={() => handleLink(item.path)}
-                className={`relative cursor-pointer py-2 text-[13px] font-medium uppercase tracking-[0.14em] transition-colors ${
+                to={item.path}
+                onNavigate={handleLink}
+                className={`relative py-2 text-[13px] font-medium uppercase tracking-[0.14em] transition-colors ${
                   item.active ? 'text-[#F5F3EE]' : 'text-[#B8B5AD] hover:text-[#F5F3EE]'
                 }`}
               >
@@ -126,7 +126,7 @@ export function Navbar({
                 {item.active && (
                   <span className="absolute inset-x-0 -bottom-0.5 h-[2px] bg-[#F7A828]" />
                 )}
-              </button>
+              </AppLink>
             ))}
           </nav>
 
@@ -140,7 +140,7 @@ export function Navbar({
                 type="button"
                 onClick={() => onLocaleChange('pt')}
                 aria-pressed={locale === 'pt'}
-                className={`min-h-[32px] min-w-[36px] cursor-pointer rounded-[2px] px-2 transition-colors ${
+                className={`min-h-[34px] min-w-[38px] cursor-pointer rounded-[2px] px-2 transition-colors ${
                   locale === 'pt'
                     ? 'bg-[#F5F3EE] font-semibold text-[#070709]'
                     : 'text-[#B8B5AD] hover:text-[#F5F3EE]'
@@ -152,7 +152,7 @@ export function Navbar({
                 type="button"
                 onClick={() => onLocaleChange('en')}
                 aria-pressed={locale === 'en'}
-                className={`min-h-[32px] min-w-[36px] cursor-pointer rounded-[2px] px-2 transition-colors ${
+                className={`min-h-[34px] min-w-[38px] cursor-pointer rounded-[2px] px-2 transition-colors ${
                   locale === 'en'
                     ? 'bg-[#F5F3EE] font-semibold text-[#070709]'
                     : 'text-[#B8B5AD] hover:text-[#F5F3EE]'
@@ -187,6 +187,10 @@ export function Navbar({
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
+            ref={mobileDrawerRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu mobile"
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
@@ -199,19 +203,19 @@ export function Navbar({
           >
             <nav aria-label="Menu mobile" className="flex flex-col gap-2">
               {[
-                { label: 'Home', path: '/', active: route.page === 'home' },
+                { label: 'Home', path: homePath, active: route.page === 'home' },
                 ...navItems,
                 {
                   label: copy.nav.careers,
-                  path: '/carreiras',
+                  path: localizePath({ page: 'careers' }, locale),
                   active: route.page === 'careers',
                 },
               ].map((item, idx) => (
-                <button
+                <AppLink
                   key={item.path}
-                  type="button"
-                  onClick={() => handleLink(item.path)}
-                  className="flex min-h-[56px] cursor-pointer items-baseline justify-between border-b border-white/10 py-3 text-left"
+                  to={item.path}
+                  onNavigate={handleLink}
+                  className="flex min-h-[56px] items-baseline justify-between border-b border-white/10 py-3 text-left"
                 >
                   <span
                     className={`font-display text-4xl font-semibold uppercase tracking-tight ${
@@ -220,10 +224,8 @@ export function Navbar({
                   >
                     {item.label}
                   </span>
-                  <span className="font-mono text-xs text-[#7A7770]">
-                    0{idx + 1}
-                  </span>
-                </button>
+                  <span className="font-mono text-xs text-[#9B978F]">0{idx + 1}</span>
+                </AppLink>
               ))}
             </nav>
 
@@ -239,8 +241,8 @@ export function Navbar({
                 <span>{copy.nav.cta}</span>
                 <ArrowUpRight className="h-4 w-4" strokeWidth={2.2} />
               </button>
-              <p className="font-mono text-xs tracking-[0.08em] text-[#7A7770]">
-                contato@kinelux.com.br · Pinheiros, Sao Paulo
+              <p className="font-mono text-xs tracking-[0.08em] text-[#9B978F]">
+                contato@kinelux.com.br · Pinheiros, São Paulo
               </p>
             </div>
           </motion.div>

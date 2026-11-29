@@ -15,10 +15,24 @@ export interface WhitelistEntry {
 export interface AuthAuditEntry {
   id: string;
   email: string;
-  provider: 'google';
+  provider: string;
   allowed: boolean;
   reason: string;
   timestamp: string;
+}
+
+export interface LeadRecord {
+  id: string;
+  projectType: string;
+  timeline: string;
+  name: string;
+  company: string;
+  contact: string;
+  referenceUrl: string;
+  notes: string;
+  locale: string;
+  sourcePath: string;
+  createdAt: string;
 }
 
 export interface AdminUser {
@@ -50,20 +64,22 @@ export interface AnalyticsSummary {
   locales: { pt: number; en: number };
   referrers: Array<{ source: string; count: number }>;
   recentEvents: AnalyticsEventPayload[];
+  leads?: LeadRecord[];
 }
 
-export const INITIAL_WHITELIST_SEED: WhitelistEntry[] = [
+// Generic preview-only placeholders so no personal emails ship in the public JS bundle
+const PREVIEW_WHITELIST_SEED: WhitelistEntry[] = [
   {
-    email: 'gmunaro@gmail.com',
-    displayName: 'gmunaro',
+    email: 'owner@example.com',
+    displayName: 'Owner (Preview Local)',
     role: 'owner',
     active: true,
     addedBy: 'bootstrap',
     createdAt: '2026-11-29T00:00:00.000Z',
   },
   {
-    email: 'caio@kinelux.com.br',
-    displayName: 'Caio Alves (COO Kinelux)',
+    email: 'admin@example.com',
+    displayName: 'Admin (Preview Local)',
     role: 'admin',
     active: true,
     addedBy: 'bootstrap',
@@ -108,7 +124,6 @@ export function aggregateEvents(
   let emailCopies = 0;
   let breakdownInteractions = 0;
 
-  // Pre-seed last N days (up to 14 visible buckets) for clean chart continuity
   const bucketCount = Math.min(rangeDays, 14);
   for (let i = bucketCount - 1; i >= 0; i--) {
     const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
@@ -193,6 +208,7 @@ export function aggregateEvents(
       .slice(0, 8)
       .map(([source, count]) => ({ source, count })),
     recentEvents: [...filtered].reverse().slice(0, 40),
+    leads: [],
   };
 }
 
@@ -219,6 +235,7 @@ export async function logoutSession(): Promise<void> {
   await fetch(`${ANALYTICS_API_BASE}/api/auth/logout`, {
     method: 'POST',
     credentials: 'include',
+    headers: { 'X-Requested-With': 'fetch' },
   });
 }
 
@@ -246,7 +263,7 @@ export async function fetchWhitelistEntries(): Promise<{
       audit: [
         {
           id: 'preview-1',
-          email: 'gmunaro@gmail.com',
+          email: 'owner@example.com',
           provider: 'google',
           allowed: true,
           reason: 'Preview local (conecte o Cloudflare Worker para auditoria OAuth real)',
@@ -265,19 +282,19 @@ export async function fetchWhitelistEntries(): Promise<{
   return { entries: wData.entries, audit: aData.audit };
 }
 
-const LOCAL_WHITELIST_KEY = 'kinelux_preview_whitelist_v1';
+const LOCAL_WHITELIST_KEY = 'kinelux_preview_whitelist_v2';
 
 export function readLocalWhitelist(): WhitelistEntry[] {
-  if (typeof window === 'undefined') return INITIAL_WHITELIST_SEED;
+  if (typeof window === 'undefined') return PREVIEW_WHITELIST_SEED;
   try {
     const raw = window.localStorage.getItem(LOCAL_WHITELIST_KEY);
-    if (!raw) return INITIAL_WHITELIST_SEED;
+    if (!raw) return PREVIEW_WHITELIST_SEED;
     const parsed: unknown = JSON.parse(raw);
     return Array.isArray(parsed) && parsed.length > 0
       ? (parsed as WhitelistEntry[])
-      : INITIAL_WHITELIST_SEED;
+      : PREVIEW_WHITELIST_SEED;
   } catch {
-    return INITIAL_WHITELIST_SEED;
+    return PREVIEW_WHITELIST_SEED;
   }
 }
 
@@ -285,16 +302,17 @@ export async function addWhitelistEntry(
   email: string,
   displayName: string,
   role: WhitelistRole,
+  actorEmail = 'owner@example.com',
 ): Promise<WhitelistEntry[]> {
   const cleanEmail = normalizeEmail(email);
   if (!isValidEmail(cleanEmail)) {
-    throw new Error('Email invalido');
+    throw new Error('Email inválido');
   }
 
   if (!ANALYTICS_API_BASE) {
     const current = readLocalWhitelist();
     if (current.some((e) => normalizeEmail(e.email) === cleanEmail)) {
-      throw new Error('Email ja esta na whitelist');
+      throw new Error('Email já está na whitelist');
     }
     const next: WhitelistEntry[] = [
       ...current,
@@ -303,7 +321,7 @@ export async function addWhitelistEntry(
         displayName: displayName.trim() || cleanEmail.split('@')[0] || 'Admin',
         role,
         active: true,
-        addedBy: 'gmunaro@gmail.com',
+        addedBy: actorEmail,
         createdAt: new Date().toISOString(),
       },
     ];
@@ -314,7 +332,10 @@ export async function addWhitelistEntry(
   const res = await fetch(`${ANALYTICS_API_BASE}/api/admin/whitelist`, {
     method: 'POST',
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'fetch',
+    },
     body: JSON.stringify({ email: cleanEmail, displayName, role }),
   });
   if (!res.ok) {
@@ -333,7 +354,7 @@ export async function removeWhitelistEntry(email: string): Promise<WhitelistEntr
     const target = current.find((e) => normalizeEmail(e.email) === cleanEmail);
     const owners = current.filter((e) => e.role === 'owner' && e.active);
     if (target?.role === 'owner' && owners.length <= 1) {
-      throw new Error('Nao e possivel remover o ultimo owner da whitelist');
+      throw new Error('Não é possível remover o último owner da whitelist');
     }
     const next = current.filter((e) => normalizeEmail(e.email) !== cleanEmail);
     window.localStorage.setItem(LOCAL_WHITELIST_KEY, JSON.stringify(next));
@@ -345,6 +366,7 @@ export async function removeWhitelistEntry(email: string): Promise<WhitelistEntr
     {
       method: 'DELETE',
       credentials: 'include',
+      headers: { 'X-Requested-With': 'fetch' },
     },
   );
   if (!res.ok) {

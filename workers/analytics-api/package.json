@@ -1,0 +1,10 @@
+{
+  "name": "kinelux-analytics-api",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "bun build-prebuilt.mjs",
+    "deploy": "bun build-prebuilt.mjs && cf deploy --prebuilt"
+  }
+}

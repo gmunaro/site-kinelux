@@ -4,6 +4,8 @@ import type { Locale, ProjectTypeOption, VideoSource } from '../types';
 import { getCopy } from '../data/i18n';
 import { INHOUSE_PROJECTS } from '../data/kinelux';
 import { assetUrl } from '../lib/assets';
+import { localizePath } from '../lib/router';
+import { AppLink } from '../components/AppLink';
 
 interface OriginalsPageProps {
   locale: Locale;
@@ -12,7 +14,7 @@ interface OriginalsPageProps {
   onOpenBriefing: (type: ProjectTypeOption) => void;
 }
 
-export function OriginalsPage({
+export default function OriginalsPage({
   locale,
   onNavigate,
   onPlayVideo,
@@ -59,7 +61,7 @@ export function OriginalsPage({
                       item.id === 'isabel'
                         ? 'object-contain p-8'
                         : item.poster
-                          ? 'object-contain bg-[#120406] p-2'
+                          ? 'bg-[#120406] object-contain p-2'
                           : 'object-cover'
                     }`}
                   />
@@ -108,14 +110,14 @@ export function OriginalsPage({
                   )}
 
                   {item.slug && (
-                    <button
-                      type="button"
-                      onClick={() => onNavigate(`/projeto/${item.slug}`)}
-                      className="inline-flex min-h-[46px] cursor-pointer items-center gap-1.5 rounded-[2px] border border-white/18 bg-[#16181F] px-4 font-mono text-[11px] uppercase tracking-[0.12em] text-[#F5F3EE] hover:border-[#F7A828]"
+                    <AppLink
+                      to={localizePath({ page: 'project', slug: item.slug }, locale)}
+                      onNavigate={onNavigate}
+                      className="inline-flex min-h-[46px] items-center gap-1.5 rounded-[2px] border border-white/18 bg-[#16181F] px-4 font-mono text-[11px] uppercase tracking-[0.12em] text-[#F5F3EE] hover:border-[#F7A828]"
                     >
                       <span>{copy.work.viewCase}</span>
                       <ArrowUpRight className="h-3.5 w-3.5" />
-                    </button>
+                    </AppLink>
                   )}
                 </div>
               </div>

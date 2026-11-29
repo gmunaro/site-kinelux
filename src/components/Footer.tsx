@@ -4,6 +4,8 @@ import { getCopy } from '../data/i18n';
 import { SOCIAL_LINKS } from '../data/kinelux';
 import { STUDIO_EMAIL } from '../lib/briefing';
 import { assetUrl } from '../lib/assets';
+import { localizePath } from '../lib/router';
+import { AppLink } from './AppLink';
 
 interface FooterProps {
   locale: Locale;
@@ -26,49 +28,55 @@ export function Footer({ locale, onNavigate, onOutbound }: FooterProps) {
             <img
               src={assetUrl('media/brand/kinelux-logo-darkbg.png')}
               alt="Kinelux Studios"
+              width={142}
+              height={88}
               className="h-11 w-auto object-contain"
             />
             <p className="max-w-sm text-sm leading-relaxed text-[#B8B5AD]">
               {copy.footer.tagline}
             </p>
-            <p className="font-mono text-xs text-[#7A7770]">
+            <p className="font-mono text-xs text-[#9B978F]">
               {copy.studio.addressLine1} · {copy.studio.addressLine2}
             </p>
           </div>
 
           <div className="space-y-3 md:col-span-3">
-            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#7A7770]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#9B978F]">
               {copy.footer.navigation}
             </p>
             <ul className="space-y-2 text-sm text-[#B8B5AD]">
               {[
-                { label: copy.nav.work, path: '/projetos' },
-                { label: copy.nav.originals, path: '/originais' },
-                { label: copy.nav.studio, path: '/estudio' },
-                { label: copy.nav.contact, path: '/contato' },
-                { label: copy.nav.careers, path: '/carreiras' },
+                { label: copy.nav.work, path: localizePath({ page: 'work' }, locale) },
+                { label: copy.nav.originals, path: localizePath({ page: 'originals' }, locale) },
+                { label: copy.nav.studio, path: localizePath({ page: 'studio' }, locale) },
+                { label: copy.nav.contact, path: localizePath({ page: 'contact' }, locale) },
+                { label: copy.nav.careers, path: localizePath({ page: 'careers' }, locale) },
+                {
+                  label: locale === 'pt' ? 'Privacidade & LGPD' : 'Privacy',
+                  path: localizePath({ page: 'privacy' }, locale),
+                },
               ].map((item) => (
                 <li key={item.path}>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate(item.path)}
-                    className="cursor-pointer py-0.5 transition-colors hover:text-[#F7A828]"
+                  <AppLink
+                    to={item.path}
+                    onNavigate={onNavigate}
+                    className="inline-block py-0.5 transition-colors hover:text-[#F7A828]"
                   >
                     {item.label}
-                  </button>
+                  </AppLink>
                 </li>
               ))}
             </ul>
           </div>
 
           <div className="space-y-3 md:col-span-4">
-            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#7A7770]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#9B978F]">
               {copy.footer.contact}
             </p>
             <a
               href={`mailto:${STUDIO_EMAIL}`}
               onClick={() => onOutbound?.('footer_email')}
-              className="block font-display text-2xl font-semibold tracking-tight text-[#F5F3EE] transition-colors hover:text-[#F7A828]"
+              className="block break-all font-display text-2xl font-semibold tracking-tight text-[#F5F3EE] transition-colors hover:text-[#F7A828]"
             >
               {STUDIO_EMAIL}
             </a>
@@ -77,7 +85,6 @@ export function Footer({ locale, onNavigate, onOutbound }: FooterProps) {
               {[
                 { label: 'Vimeo', href: SOCIAL_LINKS.vimeo },
                 { label: 'Instagram', href: SOCIAL_LINKS.instagram },
-                { label: 'LinkedIn', href: SOCIAL_LINKS.linkedin },
                 { label: 'Maps', href: SOCIAL_LINKS.maps },
               ].map((s) => (
                 <a
@@ -96,11 +103,11 @@ export function Footer({ locale, onNavigate, onOutbound }: FooterProps) {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col justify-between gap-2 border-t border-white/10 pt-6 font-mono text-[11px] text-[#7A7770] sm:flex-row">
+        <div className="mt-12 flex flex-col justify-between gap-2 border-t border-white/10 pt-6 font-mono text-[11px] text-[#9B978F] sm:flex-row">
           <span>
             &copy; {year} {copy.footer.rights}
           </span>
-          <span>PINHEIROS · SAO PAULO · 24FPS · DOLBY ATMOS</span>
+          <span>PINHEIROS · SÃO PAULO · 24FPS · DOLBY ATMOS</span>
         </div>
       </div>
     </footer>

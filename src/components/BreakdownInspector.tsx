@@ -5,6 +5,7 @@ import type { Locale, PackshotItem } from '../types';
 import { getCopy } from '../data/i18n';
 import { BREAKDOWN_SCENES, PACKSHOTS } from '../data/kinelux';
 import { assetUrl } from '../lib/assets';
+import { useFocusTrap } from '../lib/useFocusTrap';
 
 interface BreakdownInspectorProps {
   locale: Locale;
@@ -25,8 +26,11 @@ export function BreakdownInspector({
   const hasTrackedDragRef = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
+  const lightboxRef = useRef<HTMLDivElement>(null);
 
   const scene = BREAKDOWN_SCENES[sceneIdx] ?? BREAKDOWN_SCENES[0]!;
+
+  useFocusTrap(lightboxRef, Boolean(activePackshot), () => setActivePackshot(null));
 
   const updateFromClientX = useCallback(
     (clientX: number) => {
@@ -55,7 +59,9 @@ export function BreakdownInspector({
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (dragging) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
       setDragging(false);
     }
   };
@@ -70,6 +76,14 @@ export function BreakdownInspector({
       e.preventDefault();
       setSplitPct((v) => Math.min(96, v + step));
       onInteract?.(scene.id);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      setSplitPct(4);
+      onInteract?.(scene.id);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      setSplitPct(96);
+      onInteract?.(scene.id);
     }
   };
 
@@ -77,10 +91,11 @@ export function BreakdownInspector({
     stripRef.current?.scrollBy({ left: dir * 380, behavior: 'smooth' });
   };
 
+  const roundedPct = Math.round(splitPct);
+
   return (
     <section className="border-t border-white/10 bg-[#0A0B0E] py-16 sm:py-24">
       <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-10">
-        {/* Header */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
             <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#F7A828]">
@@ -94,7 +109,6 @@ export function BreakdownInspector({
             </p>
           </div>
 
-          {/* Scene selector tabs */}
           <div className="flex flex-wrap gap-2 lg:col-span-5 lg:justify-end">
             {BREAKDOWN_SCENES.map((item, idx) => {
               const active = idx === sceneIdx;
@@ -122,7 +136,7 @@ export function BreakdownInspector({
           </div>
         </div>
 
-        {/* Interactive Split Inspector */}
+        {/* Interactive Split Inspector (touch-pan-y allows natural vertical page scroll on mobile) */}
         <div className="mt-8 overflow-hidden rounded-[2px] border border-white/15 bg-[#070709]">
           <div
             ref={containerRef}
@@ -131,23 +145,24 @@ export function BreakdownInspector({
             aria-label={copy.breakdown.dragHint}
             aria-valuemin={4}
             aria-valuemax={96}
-            aria-valuenow={Math.round(splitPct)}
+            aria-valuenow={roundedPct}
+            aria-valuetext={`${roundedPct}% ${copy.breakdown.leftLabel}, ${100 - roundedPct}% ${copy.breakdown.rightLabel}`}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
             onKeyDown={handleKeyDown}
-            className="relative aspect-[16/10] w-full touch-none select-none overflow-hidden sm:aspect-[21/9]"
+            className="relative aspect-[16/10] w-full touch-pan-y select-none overflow-hidden sm:aspect-[21/9]"
           >
-            {/* Right side (underlay): Final CGI + Color Grade */}
             <img
               src={assetUrl(scene.image)}
               alt={`${scene.title} - Final`}
               draggable={false}
+              width={1280}
+              height={720}
               className="pointer-events-none h-full w-full object-cover object-center"
             />
 
-            {/* Left side (clipped overlay): Technical Camera Base / Wireframe HUD pass */}
             <div
               className="pointer-events-none absolute inset-0 overflow-hidden"
               style={{ clipPath: `inset(0 ${100 - splitPct}% 0 0)` }}
@@ -156,9 +171,10 @@ export function BreakdownInspector({
                 src={assetUrl(scene.image)}
                 alt={`${scene.title} - Base pass`}
                 draggable={false}
+                width={1280}
+                height={720}
                 className="h-full w-full object-cover object-center grayscale contrast-75 brightness-90"
               />
-              {/* Technical wireframe / camera tracking overlay */}
               <div
                 className="absolute inset-0 opacity-35"
                 style={{
@@ -167,7 +183,6 @@ export function BreakdownInspector({
                   backgroundSize: '48px 48px',
                 }}
               />
-              {/* Camera safe-frame corners & tracking reticles */}
               <div className="absolute inset-4 border border-dashed border-[#F7A828]/45 sm:inset-7" />
               <div className="absolute left-1/4 top-1/3 h-5 w-5 -translate-x-1/2 -translate-y-1/2 border border-[#F7A828]/80">
                 <span className="absolute left-1/2 top-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 bg-[#F7A828]" />
@@ -177,15 +192,13 @@ export function BreakdownInspector({
               </div>
             </div>
 
-            {/* Corner pass labels */}
-            <div className="pointer-events-none absolute left-3 top-3 rounded-[2px] border border-white/15 bg-[#070709]/82 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[#F5F3EE] backdrop-blur-sm sm:left-4 sm:top-4">
+            <div className="pointer-events-none absolute left-3 top-3 rounded-[2px] border border-white/15 bg-[#070709]/85 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[#F5F3EE] backdrop-blur-sm sm:left-4 sm:top-4">
               {copy.breakdown.leftLabel}
             </div>
-            <div className="pointer-events-none absolute right-3 top-3 rounded-[2px] border border-[#F7A828]/50 bg-[#070709]/82 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[#F7A828] backdrop-blur-sm sm:right-4 sm:top-4">
+            <div className="pointer-events-none absolute right-3 top-3 rounded-[2px] border border-[#F7A828]/50 bg-[#070709]/85 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[#F7A828] backdrop-blur-sm sm:right-4 sm:top-4">
               {copy.breakdown.rightLabel}
             </div>
 
-            {/* Amber vertical divider + 44px touch handle */}
             <div
               className="pointer-events-none absolute inset-y-0 z-10 w-[2px] bg-[#F7A828]"
               style={{ left: `${splitPct}%`, transform: 'translateX(-50%)' }}
@@ -196,14 +209,13 @@ export function BreakdownInspector({
             </div>
           </div>
 
-          {/* Pipeline metadata bar */}
           <div className="flex flex-col justify-between gap-4 border-t border-white/10 bg-[#0F1014] p-4 sm:flex-row sm:items-center sm:p-5">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="font-display text-xl font-semibold uppercase tracking-tight text-[#F5F3EE] sm:text-2xl">
                   {scene.title}
                 </h3>
-                <span className="font-mono text-[11px] text-[#7A7770]">
+                <span className="font-mono text-[11px] text-[#9B978F]">
                   {scene.aspect} · 24FPS
                 </span>
               </div>
@@ -225,7 +237,7 @@ export function BreakdownInspector({
           </div>
         </div>
 
-        <p className="mt-3 font-mono text-[11px] leading-relaxed text-[#7A7770]">
+        <p className="mt-3 font-mono text-[11px] leading-relaxed text-[#9B978F]">
           {copy.breakdown.demoNote}
         </p>
 
@@ -245,7 +257,7 @@ export function BreakdownInspector({
               <button
                 type="button"
                 onClick={() => scrollStrip(-1)}
-                aria-label="Anterior"
+                aria-label={locale === 'pt' ? 'Anterior' : 'Previous'}
                 className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-[2px] border border-white/15 bg-[#0F1014] text-[#F5F3EE] transition-colors hover:border-[#F7A828] hover:text-[#F7A828]"
               >
                 <ChevronLeft className="h-5 w-5" />
@@ -253,7 +265,7 @@ export function BreakdownInspector({
               <button
                 type="button"
                 onClick={() => scrollStrip(1)}
-                aria-label="Proximo"
+                aria-label={locale === 'pt' ? 'Próximo' : 'Next'}
                 className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-[2px] border border-white/15 bg-[#0F1014] text-[#F5F3EE] transition-colors hover:border-[#F7A828] hover:text-[#F7A828]"
               >
                 <ChevronRight className="h-5 w-5" />
@@ -280,6 +292,8 @@ export function BreakdownInspector({
                     src={assetUrl(shot.image)}
                     alt={shot.title[locale]}
                     loading="lazy"
+                    width={720}
+                    height={450}
                     className="card-media-zoom h-full w-full object-cover"
                   />
                   <span className="absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-[2px] border border-white/15 bg-[#070709]/80 text-[#F5F3EE]">
@@ -300,10 +314,11 @@ export function BreakdownInspector({
         </div>
       </div>
 
-      {/* Packshot Image Lightbox */}
+      {/* Packshot Image Lightbox with focus trap, Escape and scroll lock */}
       <AnimatePresence>
         {activePackshot && (
           <motion.div
+            ref={lightboxRef}
             role="dialog"
             aria-modal="true"
             aria-label={activePackshot.title[locale]}
@@ -330,7 +345,7 @@ export function BreakdownInspector({
                   type="button"
                   onClick={() => setActivePackshot(null)}
                   aria-label={copy.briefing.close}
-                  className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-[2px] border border-white/20 bg-[#0F1014] text-[#F5F3EE]"
+                  className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-[2px] border border-white/20 bg-[#0F1014] text-[#F5F3EE] hover:border-[#F7A828] hover:text-[#F7A828]"
                 >
                   <X className="h-5 w-5" />
                 </button>

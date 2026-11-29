@@ -106,4 +106,6 @@ export type RouteView =
   | { page: 'studio' }
   | { page: 'contact' }
   | { page: 'careers' }
-  | { page: 'admin' };
+  | { page: 'privacy' }
+  | { page: 'admin' }
+  | { page: 'not-found'; requestedPath: string };

@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useRef } from 'react';
 import { ExternalLink, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { Locale, VideoSource } from '../types';
 import { getCopy } from '../data/i18n';
+import { useFocusTrap } from '../lib/useFocusTrap';
 
 export interface ActiveVideoModal {
   title: string;
@@ -19,19 +20,9 @@ interface VideoLightboxProps {
 
 export function VideoLightbox({ modal, locale, onClose }: VideoLightboxProps) {
   const copy = getCopy(locale);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!modal) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = '';
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [modal, onClose]);
+  useFocusTrap(dialogRef, Boolean(modal), onClose);
 
   const externalUrl =
     modal?.video.kind === 'vimeo'
@@ -51,6 +42,7 @@ export function VideoLightbox({ modal, locale, onClose }: VideoLightboxProps) {
     <AnimatePresence>
       {modal && embedUrl && (
         <motion.div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-label={modal.title}
@@ -135,7 +127,7 @@ export function VideoLightbox({ modal, locale, onClose }: VideoLightboxProps) {
                   href={externalUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[#B8B5AD]"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[#B8B5AD]"
                 >
                   <span>
                     {modal.video.kind === 'vimeo'

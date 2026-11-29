@@ -3,11 +3,13 @@ import { motion, useReducedMotion } from 'motion/react';
 import type { Locale, ProjectItem } from '../types';
 import { getCopy } from '../data/i18n';
 import { assetUrl } from '../lib/assets';
+import { localizePath } from '../lib/router';
+import { AppLink } from './AppLink';
 
 interface ProjectCardProps {
   project: ProjectItem;
   locale: Locale;
-  onSelect: (slug: string) => void;
+  onNavigate: (path: string) => void;
   onQuickPlay?: (project: ProjectItem) => void;
   spanClassName?: string;
 }
@@ -15,13 +17,14 @@ interface ProjectCardProps {
 export function ProjectCard({
   project,
   locale,
-  onSelect,
+  onNavigate,
   onQuickPlay,
   spanClassName = '',
 }: ProjectCardProps) {
   const copy = getCopy(locale);
   const reducedMotion = useReducedMotion();
   const hasVideo = project.video.kind !== 'still-only';
+  const projectHref = localizePath({ page: 'project', slug: project.slug }, locale);
 
   return (
     <motion.article
@@ -33,22 +36,24 @@ export function ProjectCard({
       className={`group relative flex flex-col overflow-hidden rounded-[2px] border border-white/10 bg-[#0F1014] transition-colors hover:border-white/28 ${spanClassName}`}
     >
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#070709] sm:aspect-video">
-        <button
-          type="button"
-          onClick={() => onSelect(project.slug)}
-          className="block h-full w-full cursor-pointer text-left focus-visible:outline-offset-[-3px]"
+        <AppLink
+          to={projectHref}
+          onNavigate={onNavigate}
+          className="block h-full w-full text-left focus-visible:outline-offset-[-3px]"
           aria-label={`${project.client} - ${project.title}`}
         >
           <img
             src={assetUrl(project.thumbnail)}
             alt={`${project.client} - ${project.title}`}
             loading="lazy"
+            width={1280}
+            height={720}
             className="card-media-zoom h-full w-full object-cover object-center"
           />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070709]/85 via-[#070709]/15 to-transparent" />
-        </button>
+        </AppLink>
 
-        {/* Top badges: year, duration or special badge */}
+        {/* Top badges */}
         <div className="pointer-events-none absolute inset-x-3 top-3 flex items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {project.badge && (
@@ -68,7 +73,7 @@ export function ProjectCard({
           )}
         </div>
 
-        {/* Always-accessible quick play button (works on touch without hover) */}
+        {/* Always-accessible quick play button */}
         {hasVideo && onQuickPlay && (
           <button
             type="button"
@@ -84,11 +89,11 @@ export function ProjectCard({
         )}
       </div>
 
-      {/* Editorial footer metadata */}
-      <button
-        type="button"
-        onClick={() => onSelect(project.slug)}
-        className="flex flex-1 cursor-pointer flex-col justify-between gap-3 p-4 text-left sm:p-5"
+      {/* Editorial metadata link */}
+      <AppLink
+        to={projectHref}
+        onNavigate={onNavigate}
+        className="flex flex-1 flex-col justify-between gap-3 p-4 text-left sm:p-5"
       >
         <div>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[#B8B5AD]">
@@ -124,7 +129,7 @@ export function ProjectCard({
             <ArrowUpRight className="h-4 w-4 text-[#F7A828]" />
           </span>
         </div>
-      </button>
+      </AppLink>
     </motion.article>
   );
 }

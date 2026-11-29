@@ -13,7 +13,7 @@ interface WorkPageProps {
   onTrackFilter?: (filter: string) => void;
 }
 
-export function WorkPage({
+export default function WorkPage({
   locale,
   initialFilter = 'all',
   onNavigate,
@@ -81,13 +81,13 @@ export function WorkPage({
           </div>
         </div>
 
-        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div aria-live="polite" className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {filtered.map((project) => (
             <ProjectCard
               key={project.slug}
               project={project}
               locale={locale}
-              onSelect={(slug) => onNavigate(`/projeto/${slug}`)}
+              onNavigate={onNavigate}
               onQuickPlay={onPlayVideo}
             />
           ))}

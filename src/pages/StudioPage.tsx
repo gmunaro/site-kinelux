@@ -10,7 +10,7 @@ interface StudioPageProps {
   onOpenBriefing: (type?: ProjectTypeOption) => void;
 }
 
-export function StudioPage({ locale, onOpenBriefing }: StudioPageProps) {
+export default function StudioPage({ locale, onOpenBriefing }: StudioPageProps) {
   const copy = getCopy(locale);
 
   return (
@@ -41,7 +41,7 @@ export function StudioPage({ locale, onOpenBriefing }: StudioPageProps) {
           <div className="overflow-hidden rounded-[2px] border border-white/12 bg-[#0F1014] lg:col-span-5">
             <img
               src={assetUrl('media/team/studio-bts.jpg')}
-              alt="Kinelux Studios - Sao Paulo"
+              alt="Kinelux Studios - São Paulo"
               className="aspect-[16/11] w-full object-cover"
             />
           </div>

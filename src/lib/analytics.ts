@@ -1,4 +1,5 @@
 import type { Locale } from '../types';
+import { HIDDEN_ADMIN_PATH } from './router';
 
 export type AnalyticsEventName =
   | 'page_view'
@@ -38,9 +39,35 @@ export interface AnalyticsEventPayload {
 const VISITOR_KEY = 'kinelux_vid_v1';
 const SESSION_KEY = 'kinelux_sid_v1';
 const LOCAL_BUFFER_KEY = 'kinelux_analytics_buffer_v1';
+const OPT_OUT_KEY = 'kinelux_analytics_optout_v1';
 const MAX_LOCAL_EVENTS = 500;
 
-export const ANALYTICS_API_BASE = (import.meta.env.VITE_ANALYTICS_API_URL as string | undefined)?.replace(/\/+$/, '') || '';
+export const ANALYTICS_API_BASE =
+  (import.meta.env.VITE_ANALYTICS_API_URL as string | undefined)?.replace(/\/+$/, '') || '';
+
+export function isAnalyticsOptedOut(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(OPT_OUT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setAnalyticsOptOut(optOut: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (optOut) {
+      window.localStorage.setItem(OPT_OUT_KEY, '1');
+      window.localStorage.removeItem(VISITOR_KEY);
+      window.localStorage.removeItem(LOCAL_BUFFER_KEY);
+    } else {
+      window.localStorage.removeItem(OPT_OUT_KEY);
+    }
+  } catch {
+    // ignore
+  }
+}
 
 function randomId(prefix: string): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
@@ -116,7 +143,7 @@ function persistLocalEvent(payload: AnalyticsEventPayload): void {
     const next = [...current.slice(-(MAX_LOCAL_EVENTS - 1)), payload];
     window.localStorage.setItem(LOCAL_BUFFER_KEY, JSON.stringify(next));
   } catch {
-    // Storage quota or private mode; ignore safely
+    // ignore storage errors
   }
 }
 
@@ -138,8 +165,8 @@ export function trackEvent(
   },
 ): void {
   if (typeof window === 'undefined') return;
-  // Never track inside the hidden admin console
-  if (options.path.includes('ops-console') || options.path.includes('__studio-ops')) {
+  if (isAnalyticsOptedOut()) return;
+  if (options.path.includes(HIDDEN_ADMIN_PATH) || options.path.includes('__studio-ops')) {
     return;
   }
 
@@ -169,18 +196,19 @@ export function trackEvent(
   const endpoint = `${ANALYTICS_API_BASE}/api/collect`;
   const body = JSON.stringify(payload);
   try {
+    // Use text/plain to avoid CORS preflight OPTIONS on every telemetry beacon
     if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
-      const blob = new Blob([body], { type: 'application/json' });
+      const blob = new Blob([body], { type: 'text/plain;charset=UTF-8' });
       navigator.sendBeacon(endpoint, blob);
       return;
     }
     void fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
       body,
       keepalive: true,
     });
   } catch {
-    // Non-blocking telemetry
+    // non-blocking
   }
 }

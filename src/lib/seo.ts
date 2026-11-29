@@ -2,26 +2,27 @@ import type { Locale, ProjectItem, RouteView } from '../types';
 import { PROJECTS, SHOWREEL, SOCIAL_LINKS } from '../data/kinelux';
 import { STUDIO_EMAIL } from './briefing';
 import { assetUrl } from './assets';
+import { buildHref, localizePath } from './router';
 
 export const SEO_KEYWORDS = {
   pt: [
     'Kinelux Studios',
-    'produtora de VFX Sao Paulo',
-    'estudio de pos-producao',
+    'produtora de VFX São Paulo',
+    'estúdio de pós-produção',
     'CGI publicidade',
-    'animacao 3D comercial',
+    'animação 3D comercial',
     'packshot 3D',
     'efeitos visuais cinema e TV',
-    'supervisao de VFX',
-    'simulacao 3D fluidos particulas',
-    'mixagem Dolby Atmos Sao Paulo',
-    'geracao de DCP cinema',
-    'finalizacao audiovisual Pinheiros',
+    'supervisão de VFX',
+    'simulação 3D fluidos partículas',
+    'mixagem Dolby Atmos São Paulo',
+    'geração de DCP cinema',
+    'finalização audiovisual Pinheiros',
   ],
   en: [
     'Kinelux Studios',
     'VFX studio Brazil',
-    'CGI production Sao Paulo',
+    'CGI production São Paulo',
     '3D animation commercials',
     '3D packshots',
     'post-production house Brazil',
@@ -74,27 +75,35 @@ function upsertJsonLd(id: string, data: Record<string, unknown>): void {
   script.textContent = JSON.stringify(data);
 }
 
-function buildAbsoluteUrl(relativeOrPath: string): string {
-  if (typeof window === 'undefined') return relativeOrPath;
-  return new URL(relativeOrPath, window.location.origin).toString();
+export function buildAbsoluteUrl(pathOrRelative: string, origin?: string): string {
+  const resolvedOrigin =
+    origin ?? (typeof window !== 'undefined' ? window.location.origin : 'https://kinelux.com.br');
+  return new URL(pathOrRelative, resolvedOrigin).toString();
 }
 
-export function buildOrganizationJsonLd(origin: string): Record<string, unknown> {
+export function buildCanonicalUrl(route: RouteView, locale: Locale, origin?: string): string {
+  const localized = localizePath(route, locale);
+  const withBase = buildHref(localized);
+  const withTrailingSlash = withBase.endsWith('/') ? withBase : `${withBase}/`;
+  return buildAbsoluteUrl(withTrailingSlash, origin);
+}
+
+export function buildOrganizationJsonLd(origin?: string): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
     '@type': ['Organization', 'LocalBusiness'],
     name: 'Kinelux Studios',
-    url: origin,
-    logo: `${origin}/media/brand/kinelux-logo-color.png`,
-    image: `${origin}/media/projects/vimeo-1210631934.jpg`,
+    url: buildCanonicalUrl({ page: 'home' }, 'pt', origin),
+    logo: buildAbsoluteUrl(assetUrl('media/brand/kinelux-logo-color.png'), origin),
+    image: buildAbsoluteUrl(assetUrl(SHOWREEL.thumbnail), origin),
     email: STUDIO_EMAIL,
     foundingDate: '2016',
     description:
-      'Estudio de VFX, CGI, animacao 3D, packshots e pos-producao em Sao Paulo para publicidade, TV e cinema, com mixagem Dolby Atmos e geracao de DCP.',
+      'Estúdio de VFX, CGI, animação 3D, packshots e pós-produção em São Paulo para publicidade, TV e cinema, com mixagem Dolby Atmos e geração de DCP.',
     address: {
       '@type': 'PostalAddress',
       streetAddress: 'Rua Joaquim Antunes, 767 - Pinheiros',
-      addressLocality: 'Sao Paulo',
+      addressLocality: 'São Paulo',
       addressRegion: 'SP',
       addressCountry: 'BR',
     },
@@ -108,7 +117,7 @@ export function buildOrganizationJsonLd(origin: string): Record<string, unknown>
       'Dolby Atmos Sound Mixing',
       'DCP Mastering',
     ],
-    sameAs: [SOCIAL_LINKS.vimeo, SOCIAL_LINKS.instagram, SOCIAL_LINKS.linkedin],
+    sameAs: [SOCIAL_LINKS.vimeo, SOCIAL_LINKS.instagram],
   };
 }
 
@@ -116,9 +125,9 @@ export function buildProjectJsonLd(
   project: ProjectItem,
   locale: Locale,
   pageUrl: string,
-  origin: string,
+  origin?: string,
 ): Record<string, unknown> {
-  const thumb = `${origin}/${project.thumbnail.replace(/^\/+/, '')}`;
+  const thumb = buildAbsoluteUrl(assetUrl(project.thumbnail), origin);
   const base: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': project.video.kind === 'still-only' ? 'CreativeWork' : 'VideoObject',
@@ -144,21 +153,50 @@ export function buildProjectJsonLd(
   return base;
 }
 
+function removeHeadSelectors(selectors: string[]): void {
+  if (typeof document === 'undefined') return;
+  for (const sel of selectors) {
+    document.head.querySelectorAll(sel).forEach((el) => el.remove());
+  }
+}
+
 export function applyRouteSeo(route: RouteView, locale: Locale): void {
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
 
   const isPt = locale === 'pt';
   document.documentElement.lang = isPt ? 'pt-BR' : 'en';
 
-  const currentUrl = window.location.href.split('#')[0] ?? window.location.href;
   const origin = window.location.origin;
 
   if (route.page === 'admin') {
     document.title = 'Kinelux Ops Console';
     upsertMeta('name', 'robots', 'noindex, nofollow, noarchive, nosnippet');
     upsertMeta('name', 'description', 'Restricted console.');
+    removeHeadSelectors([
+      'link[rel="canonical"]',
+      'link[rel="alternate"][hreflang]',
+      'script#kinelux-page-ld',
+    ]);
     return;
   }
+
+  const projectMatch =
+    route.page === 'project' ? PROJECTS.find((p) => p.slug === route.slug) : undefined;
+
+  if (route.page === 'not-found' || (route.page === 'project' && !projectMatch)) {
+    document.title = isPt ? 'Página não encontrada | Kinelux Studios' : 'Page Not Found | Kinelux Studios';
+    upsertMeta('name', 'robots', 'noindex, nofollow');
+    removeHeadSelectors([
+      'link[rel="canonical"]',
+      'link[rel="alternate"][hreflang]',
+      'script#kinelux-page-ld',
+    ]);
+    return;
+  }
+
+  const canonicalUrl = buildCanonicalUrl(route, locale, origin);
+  const ptAltUrl = buildCanonicalUrl(route, 'pt', origin);
+  const enAltUrl = buildCanonicalUrl(route, 'en', origin);
 
   upsertMeta(
     'name',
@@ -166,70 +204,85 @@ export function applyRouteSeo(route: RouteView, locale: Locale): void {
     'index, follow, max-image-preview:large, max-video-preview:-1, max-snippet:-1',
   );
   upsertMeta('name', 'keywords', SEO_KEYWORDS[locale].join(', '));
-  upsertLink('canonical', currentUrl);
+  upsertLink('canonical', canonicalUrl);
+  upsertLink('alternate', ptAltUrl, { hreflang: 'pt-BR' });
+  upsertLink('alternate', enAltUrl, { hreflang: 'en' });
+  upsertLink('alternate', ptAltUrl, { hreflang: 'x-default' });
 
   let title = isPt
-    ? 'Kinelux Studios | VFX, CGI, 3D e Pos-Producao em Sao Paulo'
+    ? 'Kinelux Studios | VFX, CGI, 3D e Pós-Produção em São Paulo'
     : 'Kinelux Studios | VFX, CGI, 3D & Post-Production Studio';
   let description = isPt
-    ? 'Estudio de VFX, CGI, animacao 3D, packshots e pos-producao em Sao Paulo com 10 anos de mercado para publicidade, TV e cinema. HBO, Dolby, Shell, Jeep, Banco do Brasil e Bradesco.'
-    : 'VFX, CGI, 3D animation, packshots and post-production studio in Sao Paulo with 10 years crafting imagery for commercials, TV and film.';
-  let ogImage = buildAbsoluteUrl(assetUrl(SHOWREEL.thumbnail));
-  let pageJsonLd: Record<string, unknown> = buildOrganizationJsonLd(origin);
+    ? 'Estúdio de VFX, CGI, animação 3D, packshots e pós-produção em São Paulo com 10 anos de mercado para publicidade, TV e cinema. HBO, Dolby, Shell, Jeep, Banco do Brasil e Bradesco.'
+    : 'VFX, CGI, 3D animation, packshots and post-production studio in São Paulo with 10 years crafting imagery for commercials, TV and film.';
+  let ogImage = buildAbsoluteUrl(assetUrl(SHOWREEL.thumbnail), origin);
+  let projectJsonLd: Record<string, unknown> | null = null;
 
   if (route.page === 'work') {
     title = isPt
-      ? 'Projetos & Portfolio VFX/CGI | Kinelux Studios'
+      ? 'Projetos & Portfólio VFX/CGI | Kinelux Studios'
       : 'Selected Work & VFX/CGI Portfolio | Kinelux Studios';
     description = isPt
-      ? 'Catalogo de filmes publicitarios, simulacoes 3D, packshots CGI e producoes originais da Kinelux Studios para Shell, Jeep, HBO, Bauducco, Uber e Banco do Brasil.'
+      ? 'Catálogo de filmes publicitários, simulações 3D, packshots CGI e produções originais da Kinelux Studios para Shell, Jeep, HBO, Bauducco, Uber e Banco do Brasil.'
       : 'Commercial campaigns, 3D simulations, CGI packshots and original films by Kinelux Studios for Shell, Jeep, HBO, Bauducco and Uber.';
   } else if (route.page === 'originals') {
     title = isPt
       ? 'Originais In-House & Cinema | Kinelux Studios'
       : 'In-House Originals & Film | Kinelux Studios';
     description = isPt
-      ? 'Curtas-metragens e producoes autorais da Kinelux Studios: MUJIRA, Helga, Isabel e Pietro (Dolby Atmos).'
+      ? 'Curtas-metragens e produções autorais da Kinelux Studios: MUJIRA, Helga, Isabel e Pietro (Dolby Atmos).'
       : 'Original shorts and studio films by Kinelux Studios: MUJIRA, Helga, Isabel and Pietro (Dolby Atmos).';
   } else if (route.page === 'studio') {
     title = isPt
-      ? 'O Estudio | 10 Anos de VFX, 3D e Pos-Producao | Kinelux Studios'
+      ? 'O Estúdio | 10 Anos de VFX, 3D e Pós-Produção | Kinelux Studios'
       : 'About the Studio | 10 Years of VFX, 3D & Post | Kinelux Studios';
     description = isPt
-      ? 'Conheca a historia, lideranca e pipeline da Kinelux Studios em Pinheiros, Sao Paulo. De documentarios no History Channel a VFX e Dolby Atmos.'
-      : 'Meet the history, leadership and pipeline of Kinelux Studios in Pinheiros, Sao Paulo. From History Channel documentaries to VFX and Dolby Atmos.';
+      ? 'Conheça a história, liderança e pipeline da Kinelux Studios em Pinheiros, São Paulo. De documentários no History Channel a VFX e Dolby Atmos.'
+      : 'Meet the history, leadership and pipeline of Kinelux Studios in Pinheiros, São Paulo. From History Channel documentaries to VFX and Dolby Atmos.';
   } else if (route.page === 'contact') {
     title = isPt
-      ? 'Contato & Orcamento de VFX / 3D | Kinelux Studios'
+      ? 'Contato & Orçamento de VFX / 3D | Kinelux Studios'
       : 'Contact & Project Brief | Kinelux Studios';
     description = isPt
-      ? 'Envie seu roteiro ou mini-briefing em 30 segundos para a producao executiva da Kinelux Studios em Sao Paulo.'
-      : 'Send your script or 30-second project brief to Kinelux Studios executive production in Sao Paulo.';
+      ? 'Envie seu roteiro ou mini-briefing em 30 segundos para a produção executiva da Kinelux Studios em São Paulo.'
+      : 'Send your script or 30-second project brief to Kinelux Studios executive production in São Paulo.';
   } else if (route.page === 'careers') {
     title = isPt
       ? 'Carreiras & Banco de Talentos 3D/VFX | Kinelux Studios'
       : 'Careers & 3D/VFX Talent Roster | Kinelux Studios';
     description = isPt
-      ? 'Envie seu reel de composicao VFX, animacao 3D, modelagem, simulacao FX, edicao ou color grading para trabalhar com a Kinelux Studios.'
+      ? 'Envie seu reel de composição VFX, animação 3D, modelagem, simulação FX, edição ou color grading para trabalhar com a Kinelux Studios.'
       : 'Submit your VFX compositing, 3D animation, modeling, FX simulation, editing or grading reel to join Kinelux Studios roster.';
-  } else if (route.page === 'project') {
-    const project = PROJECTS.find((p) => p.slug === route.slug);
-    if (project) {
-      title = `${project.client} - ${project.title} | Kinelux Studios`;
-      description = project.summary[locale];
-      ogImage = buildAbsoluteUrl(assetUrl(project.thumbnail));
-      pageJsonLd = buildProjectJsonLd(project, locale, currentUrl, origin);
-    }
+  } else if (route.page === 'privacy') {
+    title = isPt ? 'Privacidade & LGPD | Kinelux Studios' : 'Privacy Policy | Kinelux Studios';
+    description = isPt
+      ? 'Política de privacidade e telemetria própria da Kinelux Studios conforme a LGPD.'
+      : 'Privacy and first-party analytics policy for Kinelux Studios.';
+  } else if (route.page === 'project' && projectMatch) {
+    title = `${projectMatch.client} - ${projectMatch.title} | Kinelux Studios`;
+    description = projectMatch.summary[locale];
+    ogImage = buildAbsoluteUrl(assetUrl(projectMatch.thumbnail), origin);
+    projectJsonLd = buildProjectJsonLd(projectMatch, locale, canonicalUrl, origin);
   }
+
+  const pageJsonLd: Record<string, unknown> = projectJsonLd ?? {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: title,
+    description,
+    url: canonicalUrl,
+    inLanguage: isPt ? 'pt-BR' : 'en',
+  };
 
   document.title = title;
   upsertMeta('name', 'description', description);
   upsertMeta('property', 'og:title', title);
   upsertMeta('property', 'og:description', description);
-  upsertMeta('property', 'og:url', currentUrl);
+  upsertMeta('property', 'og:url', canonicalUrl);
   upsertMeta('property', 'og:image', ogImage);
   upsertMeta('property', 'og:type', route.page === 'project' ? 'video.other' : 'website');
   upsertMeta('property', 'og:locale', isPt ? 'pt_BR' : 'en_US');
+  upsertMeta('property', 'og:locale:alternate', isPt ? 'en_US' : 'pt_BR');
   upsertMeta('name', 'twitter:card', 'summary_large_image');
   upsertMeta('name', 'twitter:title', title);
   upsertMeta('name', 'twitter:description', description);
