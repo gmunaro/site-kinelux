@@ -65,6 +65,8 @@ export interface AnalyticsSummary {
   referrers: Array<{ source: string; count: number }>;
   recentEvents: AnalyticsEventPayload[];
   leads?: LeadRecord[];
+  leadsTotal?: number;
+  leadsRedacted?: boolean;
 }
 
 // Generic preview-only placeholders so no personal emails ship in the public JS bundle

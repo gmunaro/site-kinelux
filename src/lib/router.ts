@@ -51,12 +51,26 @@ export function buildHref(routePath: string, basePath = getBasePath()): string {
   if (normalized === '/') {
     return `${basePath}/`;
   }
-  return `${basePath}${normalized}`;
+  const withSlash = normalized.endsWith('/') ? normalized : `${normalized}/`;
+  return `${basePath}${withSlash}`;
 }
 
 export function detectLocaleFromPath(pathname: string, basePath = getBasePath()): Locale | null {
   const clean = stripBasePath(pathname, basePath);
+  if (clean === HIDDEN_ADMIN_PATH || clean === '/__studio-ops') return null;
   if (clean === '/en' || clean.startsWith('/en/')) return 'en';
+  if (
+    clean === '/' ||
+    clean === '/projetos' ||
+    clean.startsWith('/projeto/') ||
+    clean === '/originais' ||
+    clean === '/estudio' ||
+    clean === '/contato' ||
+    clean === '/carreiras' ||
+    clean === '/privacidade'
+  ) {
+    return 'pt';
+  }
   return null;
 }
 

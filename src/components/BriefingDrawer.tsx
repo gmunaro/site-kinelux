@@ -51,7 +51,9 @@ export function BriefingDrawer({
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
+  const [submittedNotified, setSubmittedNotified] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [honeypot, setHoneypot] = useState('');
 
   const [form, setForm] = useState<BriefingFormData>({
     projectType: initialProjectType,
@@ -63,10 +65,18 @@ export function BriefingDrawer({
     notes: contextNote,
   });
 
+  const updateForm = (patch: Partial<BriefingFormData>) => {
+    setSubmittedId(null);
+    setSubmitError(null);
+    setForm((prev) => ({ ...prev, ...patch }));
+  };
+
   useEffect(() => {
     if (open) {
       setSubmittedId(null);
+      setSubmittedNotified(false);
       setSubmitError(null);
+      setHoneypot('');
       setForm((prev) => ({
         ...prev,
         projectType: initialProjectType,
@@ -82,12 +92,21 @@ export function BriefingDrawer({
 
   const handleServerSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!valid || submitting) return;
+    if (!valid || submitting || submittedId) return;
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const result = await submitBriefingLead(form, locale, sourcePath);
+      const result = await submitBriefingLead(form, locale, sourcePath, honeypot);
+      if (!result.ok) {
+        setSubmitError(
+          locale === 'pt'
+            ? 'Envio online indisponível neste build local. Use o botão Email ou Copiar resumo abaixo.'
+            : 'Online submission is not configured in this local build. Use Email or Copy summary below.',
+        );
+        return;
+      }
       setSubmittedId(result.id || 'OK');
+      setSubmittedNotified(Boolean(result.notified));
       onTrackSubmit?.('api', form.projectType);
     } catch {
       setSubmitError(
@@ -190,16 +209,32 @@ export function BriefingDrawer({
                     <p className="font-semibold text-emerald-200">
                       {locale === 'pt'
                         ? `Briefing registrado (${submittedId}).`
-                        : `Brief received (${submittedId}).`}
+                        : `Brief registered (${submittedId}).`}
                     </p>
                     <p className="mt-1 text-emerald-100/80">
-                      {locale === 'pt'
-                        ? 'Nossa produção executiva já recebeu seu contato. Se quiser anexar roteiros grandes agora, use o botão Email abaixo.'
-                        : 'Our executive production team has your details. Use the Email button below if you want to attach large files.'}
+                      {submittedNotified
+                        ? locale === 'pt'
+                          ? 'Registrado no servidor e encaminhado para a produção. Use o botão Email abaixo se quiser anexar arquivos grandes.'
+                          : 'Recorded and forwarded to executive production. Use Email below if you want to attach large files.'
+                        : locale === 'pt'
+                          ? 'Registrado no sistema da Kinelux. Para resposta prioritária ou envio de roteiro em anexo, clique também em Email abaixo.'
+                          : 'Saved to Kinelux Studios records. For immediate response or script attachments, also click Email below.'}
                     </p>
                   </div>
                 </div>
               )}
+
+              {/* Anti-spam honeypot field */}
+              <input
+                type="text"
+                name="website"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="hidden"
+              />
 
               {submitError && (
                 <div
@@ -221,7 +256,7 @@ export function BriefingDrawer({
                       <button
                         key={opt}
                         type="button"
-                        onClick={() => setForm((p) => ({ ...p, projectType: opt }))}
+                        onClick={() => updateForm({ projectType: opt })}
                         aria-pressed={active}
                         className={`min-h-[44px] cursor-pointer rounded-[2px] border px-3.5 py-2.5 text-left text-xs font-medium transition-colors ${
                           active
@@ -247,7 +282,7 @@ export function BriefingDrawer({
                       <button
                         key={opt}
                         type="button"
-                        onClick={() => setForm((p) => ({ ...p, timeline: opt }))}
+                        onClick={() => updateForm({ timeline: opt })}
                         aria-pressed={active}
                         className={`min-h-[42px] cursor-pointer rounded-[2px] border px-3 py-2 text-left text-xs transition-colors ${
                           active
@@ -274,7 +309,7 @@ export function BriefingDrawer({
                       type="text"
                       required
                       value={form.name}
-                      onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+                      onChange={(e) => updateForm({ name: e.target.value })}
                       placeholder={copy.briefing.namePlaceholder}
                       className="min-h-[44px] w-full rounded-[2px] border border-white/15 bg-[#12141B] px-3.5 text-sm text-[#F5F3EE] placeholder:text-[#9B978F] focus:border-[#F7A828] focus:outline-none"
                     />
@@ -287,7 +322,7 @@ export function BriefingDrawer({
                     <input
                       type="text"
                       value={form.company}
-                      onChange={(e) => setForm((p) => ({ ...p, company: e.target.value }))}
+                      onChange={(e) => updateForm({ company: e.target.value })}
                       placeholder={copy.briefing.companyPlaceholder}
                       className="min-h-[44px] w-full rounded-[2px] border border-white/15 bg-[#12141B] px-3.5 text-sm text-[#F5F3EE] placeholder:text-[#9B978F] focus:border-[#F7A828] focus:outline-none"
                     />
@@ -302,7 +337,7 @@ export function BriefingDrawer({
                     type="text"
                     required
                     value={form.contact}
-                    onChange={(e) => setForm((p) => ({ ...p, contact: e.target.value }))}
+                    onChange={(e) => updateForm({ contact: e.target.value })}
                     placeholder={copy.briefing.contactPlaceholder}
                     className="min-h-[44px] w-full rounded-[2px] border border-white/15 bg-[#12141B] px-3.5 text-sm text-[#F5F3EE] placeholder:text-[#9B978F] focus:border-[#F7A828] focus:outline-none"
                   />
@@ -313,9 +348,10 @@ export function BriefingDrawer({
                     {copy.briefing.referenceLabel}
                   </span>
                   <input
-                    type="url"
+                    type="text"
+                    inputMode="url"
                     value={form.referenceUrl}
-                    onChange={(e) => setForm((p) => ({ ...p, referenceUrl: e.target.value }))}
+                    onChange={(e) => updateForm({ referenceUrl: e.target.value })}
                     placeholder={copy.briefing.referencePlaceholder}
                     className="min-h-[44px] w-full rounded-[2px] border border-white/15 bg-[#12141B] px-3.5 text-sm text-[#F5F3EE] placeholder:text-[#9B978F] focus:border-[#F7A828] focus:outline-none"
                   />
@@ -326,7 +362,7 @@ export function BriefingDrawer({
                   <textarea
                     rows={3}
                     value={form.notes}
-                    onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))}
+                    onChange={(e) => updateForm({ notes: e.target.value })}
                     placeholder={copy.briefing.notesPlaceholder}
                     className="w-full rounded-[2px] border border-white/15 bg-[#12141B] p-3.5 text-sm text-[#F5F3EE] placeholder:text-[#9B978F] focus:border-[#F7A828] focus:outline-none"
                   />
@@ -345,22 +381,26 @@ export function BriefingDrawer({
               <button
                 type="submit"
                 form="kinelux-brief-form"
-                disabled={!valid || submitting}
+                disabled={!valid || submitting || Boolean(submittedId)}
                 className={`inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-[2px] px-4 text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
-                  valid && !submitting
+                  valid && !submitting && !submittedId
                     ? 'cursor-pointer bg-[#F7A828] text-[#070709] hover:bg-[#ffba47]'
                     : 'cursor-not-allowed bg-white/10 text-white/40'
                 }`}
               >
                 <Send className="h-4 w-4" />
                 <span>
-                  {submitting
+                  {submittedId
                     ? locale === 'pt'
-                      ? 'Enviando...'
-                      : 'Sending...'
-                    : locale === 'pt'
-                      ? 'Enviar briefing para a produção'
-                      : 'Send brief to production'}
+                      ? `Briefing registrado (${submittedId})`
+                      : `Brief registered (${submittedId})`
+                    : submitting
+                      ? locale === 'pt'
+                        ? 'Enviando...'
+                        : 'Sending...'
+                      : locale === 'pt'
+                        ? 'Enviar briefing para a produção'
+                        : 'Send brief to production'}
                 </span>
               </button>
 

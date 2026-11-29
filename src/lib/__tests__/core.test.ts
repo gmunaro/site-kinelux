@@ -2,7 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  buildHref,
   detectLocaleFromPath,
+  LEGACY_REDIRECTS,
   localizePath,
   parseRoute,
   resolveLegacyRedirect,
@@ -13,6 +15,7 @@ import {
   buildWhatsappHref,
   formatBriefingSummary,
   isBriefingValid,
+  submitBriefingLead,
 } from '../briefing';
 import { buildCanonicalUrl, buildOrganizationJsonLd, buildProjectJsonLd } from '../seo';
 import { aggregateEvents } from '../adminApi';
@@ -56,9 +59,19 @@ describe('Router, bilingual paths and legacy Wix redirects', () => {
     });
   });
 
-  it('detects locale prefix and localizes routes cleanly', () => {
+  it('restores PT and EN locales strictly from URL and emits trailing-slash hrefs', () => {
     expect(detectLocaleFromPath('/en/work/mujira', '')).toBe('en');
-    expect(detectLocaleFromPath('/projeto/mujira', '')).toBeNull();
+    expect(detectLocaleFromPath('/en', '')).toBe('en');
+    expect(detectLocaleFromPath('/projeto/mujira', '')).toBe('pt');
+    expect(detectLocaleFromPath('/projetos', '')).toBe('pt');
+    expect(detectLocaleFromPath('/', '')).toBe('pt');
+    expect(detectLocaleFromPath('/ops-console', '')).toBeNull();
+    expect(detectLocaleFromPath('/unknown-route', '')).toBeNull();
+
+    expect(buildHref('/', '/site-kinelux')).toBe('/site-kinelux/');
+    expect(buildHref('/projetos', '/site-kinelux')).toBe('/site-kinelux/projetos/');
+    expect(buildHref('/en/work/mujira', '/site-kinelux')).toBe('/site-kinelux/en/work/mujira/');
+
     expect(localizePath({ page: 'project', slug: 'mujira' }, 'pt')).toBe('/projeto/mujira');
     expect(localizePath({ page: 'project', slug: 'mujira' }, 'en')).toBe('/en/work/mujira');
     expect(localizePath({ page: 'privacy' }, 'en')).toBe('/en/privacy');
@@ -80,8 +93,8 @@ describe('Router, bilingual paths and legacy Wix redirects', () => {
   });
 });
 
-describe('SEO URL and JSON-LD builders', () => {
-  it('builds trailing-slash canonical URLs and valid absolute JSON-LD assets', () => {
+describe('SEO URL, JSON-LD and postbuild parity', () => {
+  it('builds trailing-slash canonical URLs and honest uploadDate JSON-LD', () => {
     expect(buildCanonicalUrl({ page: 'work' }, 'pt', 'https://kinelux.com.br')).toBe(
       'https://kinelux.com.br/projetos/',
     );
@@ -101,6 +114,7 @@ describe('SEO URL and JSON-LD builders', () => {
       'https://kinelux.com.br',
     );
     expect(videoLd['@type']).toBe('VideoObject');
+    expect(videoLd.uploadDate).toBe('2026-07-16');
     expect(videoLd.embedUrl).toBe('https://player.vimeo.com/video/1249460549');
     expect(videoLd.thumbnailUrl).toBe('https://kinelux.com.br/media/projects/vimeo-1249460549.jpg');
 
@@ -112,11 +126,27 @@ describe('SEO URL and JSON-LD builders', () => {
       'https://kinelux.com.br',
     );
     expect(stillLd['@type']).toBe('CreativeWork');
+    expect(stillLd.uploadDate).toBe('2023');
+  });
+
+  it('keeps scripts/postbuild.mjs project slugs and legacy redirects in exact sync with src', () => {
+    const postbuildSrc = fs.readFileSync(path.resolve('scripts/postbuild.mjs'), 'utf8');
+    const postbuildSlugs = [...postbuildSrc.matchAll(/slug:\s*'([^']+)'/g)].map((m) => m[1]);
+    const catalogSlugs = PROJECTS.map((p) => p.slug);
+    expect(postbuildSlugs).toEqual(catalogSlugs);
+
+    for (const legacyKey of Object.keys(LEGACY_REDIRECTS)) {
+      const bare = legacyKey.replace(/^\//, '');
+      expect(
+        postbuildSrc.includes(`['${bare}',`),
+        `Legacy redirect '${bare}' missing from scripts/postbuild.mjs`,
+      ).toBe(true);
+    }
   });
 });
 
 describe('Mini-briefing builder', () => {
-  it('validates and builds structured summary, mailto and gated WhatsApp link', () => {
+  it('validates, builds summary/mailto, gates WhatsApp and never fakes local submission', async () => {
     const sample = {
       projectType: 'commercial-3d' as const,
       timeline: 'urgent' as const,
@@ -143,6 +173,11 @@ describe('Mini-briefing builder', () => {
     const waHref = buildWhatsappHref(sample, 'pt', '+55 (11) 99999-8888');
     expect(waHref).toContain('https://wa.me/5511999998888?text=');
     expect(waHref).toContain('Modernista');
+
+    // Without VITE_ANALYTICS_API_URL in test env, submitBriefingLead reports api_unconfigured cleanly
+    const res = await submitBriefingLead(sample, 'pt', '/contato');
+    expect(res.ok).toBe(false);
+    expect(res.reason).toBe('api_unconfigured');
   });
 });
 
@@ -217,16 +252,16 @@ describe('Analytics aggregator', () => {
 describe('OAuth Whitelist security policy & RBAC', () => {
   const records: WhitelistRecord[] = [
     {
-      email: 'gmunaro@gmail.com',
-      displayName: 'gmunaro',
+      email: 'owner@example.com',
+      displayName: 'Studio Owner',
       role: 'owner',
       active: true,
       addedBy: 'bootstrap',
       createdAt: '2026-11-29T00:00:00Z',
     },
     {
-      email: 'caio@kinelux.com.br',
-      displayName: 'Caio Alves',
+      email: 'admin@example.com',
+      displayName: 'Studio Admin',
       role: 'admin',
       active: true,
       addedBy: 'bootstrap',
@@ -236,23 +271,23 @@ describe('OAuth Whitelist security policy & RBAC', () => {
 
   it('allows verified whitelisted accounts and rejects strangers or unverified emails', () => {
     const okOwner = evaluateOAuthWhitelist(
-      { email: '  GMUNARO@gmail.com ', emailVerified: true },
+      { email: '  OWNER@example.com ', emailVerified: true },
       records,
       [],
     );
     expect(okOwner.allowed).toBe(true);
     expect(okOwner.role).toBe('owner');
 
-    const okCaio = evaluateOAuthWhitelist(
-      { email: 'caio@kinelux.com.br', emailVerified: true },
+    const okAdmin = evaluateOAuthWhitelist(
+      { email: 'admin@example.com', emailVerified: true },
       records,
       [],
     );
-    expect(okCaio.allowed).toBe(true);
-    expect(okCaio.role).toBe('admin');
+    expect(okAdmin.allowed).toBe(true);
+    expect(okAdmin.role).toBe('admin');
 
     const unverified = evaluateOAuthWhitelist(
-      { email: 'gmunaro@gmail.com', emailVerified: false },
+      { email: 'owner@example.com', emailVerified: false },
       records,
       [],
     );
@@ -262,38 +297,33 @@ describe('OAuth Whitelist security policy & RBAC', () => {
     const stranger = evaluateOAuthWhitelist(
       { email: 'intruso@example.com', emailVerified: true },
       records,
-      parseBootstrapEmails('gmunaro@gmail.com'),
+      parseBootstrapEmails('owner@example.com'),
     );
     expect(stranger.allowed).toBe(false);
     expect(stranger.reason).toBe('not_whitelisted');
   });
 
   it('enforces revocation even if email is in bootstrap, and restricts bootstrap to zero-owner DB', () => {
-    const withRevoked = [
-      records[0]!,
-      { ...records[1]!, active: false },
-    ];
+    const withRevoked = [records[0]!, { ...records[1]!, active: false }];
     const revokedCheck = evaluateOAuthWhitelist(
-      { email: 'caio@kinelux.com.br', emailVerified: true },
+      { email: 'admin@example.com', emailVerified: true },
       withRevoked,
-      ['caio@kinelux.com.br', 'gmunaro@gmail.com'],
+      ['admin@example.com', 'owner@example.com'],
     );
     expect(revokedCheck.allowed).toBe(false);
     expect(revokedCheck.reason).toBe('revoked');
 
-    // Bootstrap email not in DB is ignored while an active DB owner exists
     const nonEmergency = evaluateOAuthWhitelist(
-      { email: 'backup@gmail.com', emailVerified: true },
+      { email: 'backup@example.com', emailVerified: true },
       records,
-      ['backup@gmail.com'],
+      ['backup@example.com'],
     );
     expect(nonEmergency.allowed).toBe(false);
 
-    // Bootstrap emergency kicks in only when DB has zero active owners
     const emergency = evaluateOAuthWhitelist(
-      { email: 'backup@gmail.com', emailVerified: true },
+      { email: 'backup@example.com', emailVerified: true },
       [],
-      ['backup@gmail.com'],
+      ['backup@example.com'],
     );
     expect(emergency.allowed).toBe(true);
     expect(emergency.role).toBe('owner');
@@ -301,35 +331,33 @@ describe('OAuth Whitelist security policy & RBAC', () => {
   });
 
   it('enforces strict RBAC for upsert and removal', () => {
-    const ownerActor = { email: 'gmunaro@gmail.com', role: 'owner' as const };
-    const adminActor = { email: 'caio@kinelux.com.br', role: 'admin' as const };
-    const viewerActor = { email: 'viewer@kinelux.com.br', role: 'viewer' as const };
+    const ownerActor = { email: 'owner@example.com', role: 'owner' as const };
+    const adminActor = { email: 'admin@example.com', role: 'admin' as const };
+    const viewerActor = { email: 'viewer@example.com', role: 'viewer' as const };
 
-    // Upsert rules
-    expect(canUpsertWhitelistRecord(viewerActor, 'new@kinelux.com.br', 'viewer', records).ok).toBe(
+    expect(canUpsertWhitelistRecord(viewerActor, 'new@example.com', 'viewer', records).ok).toBe(
       false,
     );
-    expect(canUpsertWhitelistRecord(adminActor, 'caio@kinelux.com.br', 'owner', records).ok).toBe(
+    expect(canUpsertWhitelistRecord(adminActor, 'admin@example.com', 'owner', records).ok).toBe(
       false,
     );
     expect(canUpsertWhitelistRecord(adminActor, 'evil@example.com', 'owner', records).ok).toBe(
       false,
     );
-    expect(canUpsertWhitelistRecord(adminActor, 'gmunaro@gmail.com', 'viewer', records).ok).toBe(
+    expect(canUpsertWhitelistRecord(adminActor, 'owner@example.com', 'viewer', records).ok).toBe(
       false,
     );
-    expect(canUpsertWhitelistRecord(adminActor, 'prod@kinelux.com.br', 'viewer', records).ok).toBe(
+    expect(canUpsertWhitelistRecord(adminActor, 'prod@example.com', 'viewer', records).ok).toBe(
       true,
     );
-    expect(canUpsertWhitelistRecord(ownerActor, 'partner@kinelux.com.br', 'owner', records).ok).toBe(
+    expect(canUpsertWhitelistRecord(ownerActor, 'partner@example.com', 'owner', records).ok).toBe(
       true,
     );
 
-    // Removal rules
-    expect(canRemoveWhitelistRecord('gmunaro@gmail.com', ownerActor, records).ok).toBe(false);
-    expect(canRemoveWhitelistRecord('gmunaro@gmail.com', adminActor, records).ok).toBe(false);
-    expect(canRemoveWhitelistRecord('caio@kinelux.com.br', viewerActor, records).ok).toBe(false);
-    expect(canRemoveWhitelistRecord('caio@kinelux.com.br', ownerActor, records).ok).toBe(true);
+    expect(canRemoveWhitelistRecord('owner@example.com', ownerActor, records).ok).toBe(false);
+    expect(canRemoveWhitelistRecord('owner@example.com', adminActor, records).ok).toBe(false);
+    expect(canRemoveWhitelistRecord('admin@example.com', viewerActor, records).ok).toBe(false);
+    expect(canRemoveWhitelistRecord('admin@example.com', ownerActor, records).ok).toBe(true);
   });
 });
 

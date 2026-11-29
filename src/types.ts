@@ -18,6 +18,7 @@ export interface ProjectItem {
   client: string;
   productionCompany?: string;
   year: string;
+  publishedAt?: string;
   duration?: string;
   aspectRatio: '16/9' | '2.35/1' | '4/3';
   category: ProjectCategory;

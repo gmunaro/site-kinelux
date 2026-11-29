@@ -100,15 +100,15 @@ const routePairs = [
 ];
 
 const projectSlugs = [
-  { slug: 'mujira', name: 'MUJIRA (ムジラ)', client: 'Kinelux Originals', ptDesc: 'Peça autoral em escopo anamórfico 2.35:1 explorando simulação oceânica noturna e criatura 100% em CGI.', enDesc: 'Original 2.35:1 anamorphic piece exploring creature scale, ocean simulation and full-CGI cinematography.', image: 'media/projects/vimeo-1249460549.jpg', vimeoId: '1249460549', year: '2026' },
+  { slug: 'mujira', name: 'MUJIRA (ムジラ)', client: 'Kinelux Originals', ptDesc: 'Peça autoral em escopo anamórfico 2.35:1 explorando simulação oceânica noturna e criatura 100% em CGI.', enDesc: 'Original 2.35:1 anamorphic piece exploring creature scale, ocean simulation and full-CGI cinematography.', image: 'media/projects/vimeo-1249460549.jpg', vimeoId: '1249460549', year: '2026', publishedAt: '2026-07-16' },
   { slug: 'jeep-blackhawk', name: 'BLACKHAWK', client: 'Jeep', ptDesc: 'VFX automotivo e composição para Jeep Compass Blackhawk (Prod. NoCandy.film).', enDesc: 'Automotive VFX and compositing for Jeep Compass Blackhawk (Prod. NoCandy.film).', image: 'media/projects/vimeo-1144668042.jpg', vimeoId: '1144668042', year: '2025' },
-  { slug: 'shell-v-power', name: 'V-POWER', client: 'Shell', ptDesc: 'VFX, composição e pós-produção para campanha nacional Shell V-Power.', enDesc: 'VFX, compositing and post-production for Shell V-Power national campaign.', image: 'media/projects/vimeo-1194136099.jpg', vimeoId: '1194136099', year: '2026' },
-  { slug: 'bauducco-shippa', name: 'SHIPPA', client: 'Bauducco', ptDesc: 'VFX, CGI e finalização para Bauducco Shippa (Prod. Modernista).', enDesc: 'VFX, CGI and finishing for Bauducco Shippa (Prod. Modernista).', image: 'media/projects/vimeo-1194135287.jpg', vimeoId: '1194135287', year: '2026' },
+  { slug: 'shell-v-power', name: 'V-POWER', client: 'Shell', ptDesc: 'VFX, composição e pós-produção para campanha nacional Shell V-Power.', enDesc: 'VFX, compositing and post-production for Shell V-Power national campaign.', image: 'media/projects/vimeo-1194136099.jpg', vimeoId: '1194136099', year: '2026', publishedAt: '2026-05-20' },
+  { slug: 'bauducco-shippa', name: 'SHIPPA', client: 'Bauducco', ptDesc: 'VFX, CGI e finalização para Bauducco Shippa (Prod. Modernista).', enDesc: 'VFX, CGI and finishing for Bauducco Shippa (Prod. Modernista).', image: 'media/projects/vimeo-1194135287.jpg', vimeoId: '1194135287', year: '2026', publishedAt: '2026-01-23' },
   { slug: 'hbo-champions', name: 'CHAMPIONS', client: 'HBO', ptDesc: 'VFX e composição para campanha HBO Champions.', enDesc: 'VFX and compositing for HBO Champions broadcast spot.', image: 'media/projects/vimeo-1194135747.jpg', vimeoId: '1194135747', year: '2026' },
   { slug: 'uber-for-business', name: 'UBER FOR BUSINESS', client: 'Uber', ptDesc: 'VFX invisível e cleanup para Uber for Business (Prod. Modernista).', enDesc: 'Invisible VFX and cleanup for Uber for Business (Prod. Modernista).', image: 'media/projects/vimeo-1157693334.jpg', vimeoId: '1157693334', year: '2026' },
-  { slug: 'esportes-da-sorte-corinthians', name: 'CORINTHIANS', client: 'Esportes da Sorte', ptDesc: 'Campanha 60s com VFX e composição (Prod. NoCandy.film).', enDesc: '60s commercial with VFX and compositing (Prod. NoCandy.film).', image: 'media/projects/vimeo-1204338678.jpg', vimeoId: '1204338678', year: '2026' },
+  { slug: 'esportes-da-sorte-corinthians', name: 'CORINTHIANS', client: 'Esportes da Sorte', ptDesc: 'Campanha 60s com VFX e composição (Prod. NoCandy.film).', enDesc: '60s commercial with VFX and compositing (Prod. NoCandy.film).', image: 'media/projects/vimeo-1204338678.jpg', vimeoId: '1204338678', year: '2026', publishedAt: '2026-06-24' },
   { slug: 'esportes-da-sorte-casa-do-chapeu', name: 'CASA DO CHAPÉU', client: 'Esportes da Sorte', ptDesc: 'VFX e composição comercial (Prod. NoCandy.film).', enDesc: 'Commercial VFX and compositing (Prod. NoCandy.film).', image: 'media/projects/vimeo-1204337593.jpg', vimeoId: '1204337593', year: '2026' },
-  { slug: 'alongue-se-blackthorn', name: 'ALONGUE-SE', client: 'Blackthorn', ptDesc: 'CGI, 3D e pós-produção completa in-house pela Kinelux Studios.', enDesc: 'Full in-house CGI, 3D and post-production by Kinelux Studios.', image: 'media/projects/vimeo-1152034327.jpg', vimeoId: '1152034327', year: '2026' },
+  { slug: 'alongue-se-blackthorn', name: 'ALONGUE-SE', client: 'Blackthorn', ptDesc: 'CGI, 3D e pós-produção completa in-house pela Kinelux Studios.', enDesc: 'Full in-house CGI, 3D and post-production by Kinelux Studios.', image: 'media/projects/vimeo-1152034327.jpg', vimeoId: '1152034327', year: '2026', publishedAt: '2025-12-08' },
   { slug: 'karcher-bot', name: 'KÄRCHER-BOT', client: 'Kärcher', ptDesc: 'Personagem robótico e galpão industrial integralmente em CGI 3D.', enDesc: 'Robotic character and industrial warehouse in full 3D CGI.', image: 'media/projects/karcher-bot.jpg', year: '2024' },
   { slug: 'bb-tem-tem-tem', name: 'BB: TEM TEM TEM', client: 'Banco do Brasil', ptDesc: 'VFX, animação 3D, simulação de água e cleanup para Banco do Brasil.', enDesc: 'VFX, 3D animation, water refraction simulation and cleanup for Banco do Brasil.', image: 'media/projects/bb-tem-tem-tem.jpg', year: '2024' },
   { slug: 'subway-sub-insano', name: 'SUB INSANO', client: 'Subway', ptDesc: 'VFX, simulação e animação 3D de produto para Subway.', enDesc: 'VFX, 3D product simulation and animation for Subway.', image: 'media/projects/subway-sub-insano.jpg', year: '2024' },
@@ -223,7 +223,7 @@ function buildPageHtml({ lang, title, desc, image, pageUrl, ptUrl, enUrl, projec
       name: `${projectMeta.client} - ${projectMeta.name}`,
       description: desc,
       thumbnailUrl: imgUrl,
-      uploadDate: `${projectMeta.year}-01-01`,
+      uploadDate: projectMeta.publishedAt || projectMeta.year,
       url: pageUrl,
       creator: { '@type': 'Organization', name: 'Kinelux Studios' },
       ...(projectMeta.vimeoId
@@ -246,7 +246,11 @@ function buildPageHtml({ lang, title, desc, image, pageUrl, ptUrl, enUrl, projec
     ? 'Kinelux Studios, VFX studio Brazil, CGI production São Paulo, 3D animation commercials, 3D packshots, post-production house Brazil, Dolby Atmos, cinema DCP'
     : 'Kinelux Studios, produtora de VFX São Paulo, estúdio CGI Brasil, animação 3D publicidade, packshot 3D, pós-produção audiovisual, Dolby Atmos, DCP cinema';
 
+  const csp =
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; frame-src https://player.vimeo.com https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' https://kinelux-analytics-api.openstrut-relato.workers.dev https://*.kinelux.com.br; object-src 'none'; base-uri 'self'";
+
   const seoExtras = `
+    <meta http-equiv="Content-Security-Policy" content="${escapeHtml(csp)}" />
     <meta name="keywords" content="${escapeHtml(keywords)}" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta property="og:url" content="${escapeHtml(pageUrl)}" />
@@ -362,12 +366,16 @@ const redirectsFile = legacyRedirects
   .join('\n');
 fs.writeFileSync(path.join(distDir, '_redirects'), `${redirectsFile}\n`);
 
-// robots.txt blocking hidden admin console
+// robots.txt blocking hidden admin console (both root and subpath installs)
+const originPath = new URL(`${siteOrigin}/`).pathname.replace(/\/+$/, '');
+const subpathRules = originPath
+  ? `Disallow: ${originPath}/ops-console\nDisallow: ${originPath}/__studio-ops\n`
+  : '';
 const robotsTxt = `User-agent: *
 Allow: /
 Disallow: /ops-console
 Disallow: /__studio-ops
-
+${subpathRules}
 Sitemap: ${siteOrigin}/sitemap.xml
 `;
 fs.writeFileSync(path.join(distDir, 'robots.txt'), robotsTxt);

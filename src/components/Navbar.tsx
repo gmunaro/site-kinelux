@@ -195,12 +195,26 @@ export function Navbar({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed inset-0 z-30 flex flex-col justify-between bg-[#070709]/98 px-6 pt-24 pb-8 backdrop-blur-xl lg:hidden"
+            className="fixed inset-0 z-50 flex flex-col justify-between bg-[#070709]/98 px-6 pb-8 backdrop-blur-xl lg:hidden"
             style={{
-              paddingTop: 'calc(5.5rem + var(--safe-top))',
+              paddingTop: 'calc(1rem + var(--safe-top))',
               paddingBottom: 'calc(2rem + var(--safe-bottom))',
             }}
           >
+            <div className="flex items-center justify-between border-b border-white/10 pb-4">
+              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#F7A828]">
+                KINELUX STUDIOS
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                aria-label={copy.nav.menuClose}
+                className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-[2px] border border-white/15 bg-[#0F1014] text-[#F5F3EE] hover:border-[#F7A828]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
             <nav aria-label="Menu mobile" className="flex flex-col gap-2">
               {[
                 { label: 'Home', path: homePath, active: route.page === 'home' },

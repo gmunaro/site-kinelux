@@ -84,21 +84,29 @@ export function isBriefingValid(data: BriefingFormData): boolean {
   return data.name.trim().length >= 2 && data.contact.trim().length >= 5;
 }
 
+export interface SubmitBriefingResult {
+  ok: boolean;
+  id?: string;
+  notified?: boolean;
+  reason?: 'api_unconfigured' | 'network_error';
+}
+
 export async function submitBriefingLead(
   data: BriefingFormData,
   locale: Locale,
   sourcePath: string,
-): Promise<{ ok: boolean; id?: string; storedLocally?: boolean }> {
+  honeypot = '',
+): Promise<SubmitBriefingResult> {
   if (!ANALYTICS_API_BASE) {
-    return { ok: true, id: `LOCAL-${Date.now().toString(36).toUpperCase()}`, storedLocally: true };
+    return { ok: false, reason: 'api_unconfigured' };
   }
   const res = await fetch(`${ANALYTICS_API_BASE}/api/leads`, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-    body: JSON.stringify({ ...data, locale, sourcePath }),
+    body: JSON.stringify({ ...data, locale, sourcePath, website: honeypot }),
   });
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}`);
   }
-  return (await res.json()) as { ok: boolean; id: string };
+  return (await res.json()) as { ok: boolean; id?: string; notified?: boolean };
 }

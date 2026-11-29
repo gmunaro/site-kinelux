@@ -85,6 +85,8 @@ export function Hero({
               key={activeSlide.vimeoId}
               src={`https://player.vimeo.com/video/${activeSlide.vimeoId}?background=1&autoplay=1&loop=1&muted=1&quality=720p&dnt=1`}
               title={`Ambient preview ${activeSlide.title}`}
+              tabIndex={-1}
+              aria-hidden="true"
               allow="autoplay; fullscreen; picture-in-picture"
               referrerPolicy="strict-origin-when-cross-origin"
               onLoad={() => setIframeLoaded(true)}

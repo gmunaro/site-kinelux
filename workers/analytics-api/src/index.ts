@@ -20,6 +20,10 @@ export interface D1Database {
   prepare(query: string): D1PreparedStatement;
 }
 
+export interface ExecutionContext {
+  waitUntil(promise: Promise<unknown>): void;
+}
+
 export interface Env {
   DB: D1Database;
   ALLOWED_ORIGINS: string;
@@ -28,6 +32,7 @@ export interface Env {
   BLOCKED_TRACKING_PATHS?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  LEAD_WEBHOOK_URL?: string;
   SESSION_SECRET: string;
 }
 
@@ -40,11 +45,12 @@ export interface SessionPayload {
   exp: number;
 }
 
-const SESSION_COOKIE = 'kinelux_ops_session';
+export const SESSION_COOKIE = '__Host-kinelux_ops_session';
 const STATE_COOKIE = 'kinelux_oauth_state';
 const PKCE_COOKIE = 'kinelux_oauth_pkce';
 const RETURN_COOKIE = 'kinelux_oauth_return';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
+const RETENTION_DAYS = 365;
 const MAX_COLLECT_BYTES = 8192;
 const MAX_LEAD_BYTES = 8192;
 const BLOCKED_TRACKING_SEGMENTS = ['/ops-console', '/__studio-ops'];
@@ -187,6 +193,25 @@ function safeJsonParse(raw: string | null): Record<string, unknown> {
   }
 }
 
+async function readBoundedBody(
+  request: Request,
+  maxBytes: number,
+): Promise<{ ok: true; text: string } | { ok: false; status: number }> {
+  const clHeader = request.headers.get('Content-Length');
+  if (clHeader !== null) {
+    const declared = Number(clHeader);
+    if (!Number.isFinite(declared) || declared <= 0 || declared > maxBytes) {
+      return { ok: false, status: 413 };
+    }
+  }
+  const text = await request.text();
+  const byteLength = encoder.encode(text).byteLength;
+  if (byteLength === 0 || byteLength > maxBytes) {
+    return { ok: false, status: 413 };
+  }
+  return { ok: true, text };
+}
+
 function parseCookies(header: string | null): Record<string, string> {
   const out: Record<string, string> = {};
   if (!header) return out;
@@ -276,6 +301,12 @@ function getBlockedTrackingSegments(env: Env): string[] {
   return custom.length > 0 ? custom : BLOCKED_TRACKING_SEGMENTS;
 }
 
+/**
+ * Uses __Host- prefix (Path=/; Secure; no Domain) for cookie-tossing protection.
+ * Uses SameSite=Lax when console and API share the same registrable domain (e.g. kinelux.com.br + api.kinelux.com.br).
+ * Uses SameSite=None (without Partitioned, because CHIPS cookies written on top-level callback navigation on workers.dev
+ * would not be visible to subresource fetches from github.io).
+ */
 function buildSessionCookieHeader(
   value: string,
   maxAge: number,
@@ -284,7 +315,7 @@ function buildSessionCookieHeader(
 ): string {
   const sameSite = isSameSiteDomain(targetConsoleUrl, workerOrigin)
     ? 'SameSite=Lax'
-    : 'SameSite=None; Partitioned';
+    : 'SameSite=None';
   return `${SESSION_COOKIE}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; ${sameSite}; Max-Age=${maxAge}`;
 }
 
@@ -371,6 +402,54 @@ async function logAudit(
     .run();
 }
 
+async function pruneExpiredData(db: D1Database, pruneEvents = false): Promise<void> {
+  const nowSec = Math.floor(Date.now() / 1000);
+  await db.prepare('DELETE FROM revoked_sessions WHERE expires_at < ?').bind(nowSec).run();
+  if (pruneEvents) {
+    const retentionCutoff = new Date(Date.now() - RETENTION_DAYS * 86400000).toISOString();
+    await db
+      .prepare('DELETE FROM analytics_events WHERE timestamp < ?')
+      .bind(retentionCutoff)
+      .run();
+  }
+}
+
+async function notifyLeadWebhook(
+  webhookUrl: string,
+  lead: {
+    id: string;
+    name: string;
+    company: string;
+    contact: string;
+    projectType: string;
+    timeline: string;
+    referenceUrl: string;
+    notes: string;
+    locale: string;
+  },
+): Promise<void> {
+  const summary = [
+    `Novo briefing Kinelux (${lead.id})`,
+    `Nome: ${lead.name}${lead.company ? ` (${lead.company})` : ''}`,
+    `Contato: ${lead.contact}`,
+    `Tipo: ${lead.projectType} | Prazo: ${lead.timeline}`,
+    lead.referenceUrl ? `Referencia: ${lead.referenceUrl}` : '',
+    lead.notes ? `Escopo: ${lead.notes}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  await fetch(webhookUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      text: summary,
+      content: summary,
+      lead,
+    }),
+  });
+}
+
 async function requireAuthenticatedAdmin(
   request: Request,
   env: Env,
@@ -379,7 +458,6 @@ async function requireAuthenticatedAdmin(
   const session = await verifySessionToken(cookies[SESSION_COOKIE], env.SESSION_SECRET);
   if (!session) return null;
 
-  // Check if session was explicitly revoked on logout
   const revoked = await env.DB.prepare('SELECT jti FROM revoked_sessions WHERE jti = ?')
     .bind(session.jti)
     .first<{ jti: string }>();
@@ -397,7 +475,7 @@ async function requireAuthenticatedAdmin(
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const clientIp = getClientIp(request);
 
@@ -412,6 +490,7 @@ export default {
           ok: true,
           service: 'kinelux-analytics-api',
           oauthConfigured: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+          leadWebhookConfigured: Boolean(env.LEAD_WEBHOOK_URL),
           callbackUri: `${url.origin}/api/auth/callback`,
         },
         200,
@@ -420,7 +499,7 @@ export default {
       );
     }
 
-    // 1. Public telemetry collection endpoint (origin-checked, server-generated ID, rate-limited)
+    // 1. Public telemetry collection endpoint (origin-checked, byte-bounded, server-generated ID, rate-limited)
     if (url.pathname === '/api/collect' && request.method === 'POST') {
       const origin = request.headers.get('Origin');
       if (!isOriginAllowed(origin, env)) {
@@ -430,19 +509,16 @@ export default {
         return jsonResponse({ error: 'rate_limited' }, 429, request, env, { 'Retry-After': '60' });
       }
       try {
-        const rawBody = await request.text();
-        if (rawBody.length === 0 || rawBody.length > MAX_COLLECT_BYTES) {
-          return jsonResponse({ error: 'payload_size_invalid' }, 413, request, env);
+        const bounded = await readBoundedBody(request, MAX_COLLECT_BYTES);
+        if (!bounded.ok) {
+          return jsonResponse({ error: 'payload_size_invalid' }, bounded.status, request, env);
         }
-        const body = JSON.parse(rawBody) as Record<string, unknown>;
+        const body = JSON.parse(bounded.text) as Record<string, unknown>;
         const event = String(body.event || '').slice(0, 60);
         const path = String(body.path || '/').slice(0, 240);
         const blockedSegments = getBlockedTrackingSegments(env);
 
-        if (
-          !ALLOWED_EVENTS.has(event) ||
-          blockedSegments.some((seg) => path.includes(seg))
-        ) {
+        if (!ALLOWED_EVENTS.has(event) || blockedSegments.some((seg) => path.includes(seg))) {
           return jsonResponse({ ok: true }, 202, request, env);
         }
 
@@ -483,7 +559,7 @@ export default {
       }
     }
 
-    // 1b. Public server-side lead capture endpoint (so briefings never depend solely on mailto)
+    // 1b. Public server-side lead capture endpoint (honeypot + byte-bounded + optional webhook notification)
     if (url.pathname === '/api/leads' && request.method === 'POST') {
       const origin = request.headers.get('Origin');
       if (!isOriginAllowed(origin, env)) {
@@ -493,40 +569,71 @@ export default {
         return jsonResponse({ error: 'rate_limited' }, 429, request, env, { 'Retry-After': '60' });
       }
       try {
-        const rawBody = await request.text();
-        if (rawBody.length === 0 || rawBody.length > MAX_LEAD_BYTES) {
-          return jsonResponse({ error: 'payload_size_invalid' }, 413, request, env);
+        const bounded = await readBoundedBody(request, MAX_LEAD_BYTES);
+        if (!bounded.ok) {
+          return jsonResponse({ error: 'payload_size_invalid' }, bounded.status, request, env);
         }
-        const body = JSON.parse(rawBody) as Record<string, unknown>;
+        const body = JSON.parse(bounded.text) as Record<string, unknown>;
+
+        // Anti-spam honeypot: bots filling hidden `website` field get silent 202 without polluting D1
+        if (String(body.website || '').trim().length > 0) {
+          return jsonResponse({ ok: true }, 202, request, env);
+        }
+
         const name = String(body.name || '').trim().slice(0, 120);
         const contact = String(body.contact || '').trim().slice(0, 160);
         if (name.length < 2 || contact.length < 5) {
           return jsonResponse({ error: 'invalid_lead_fields' }, 400, request, env);
         }
 
-        const leadId = `KLX-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+        const lead = {
+          id: `KLX-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+          projectType: String(body.projectType || 'commercial-3d').slice(0, 40),
+          timeline: String(body.timeline || 'this-month').slice(0, 40),
+          name,
+          company: String(body.company || '').trim().slice(0, 120),
+          contact,
+          referenceUrl: String(body.referenceUrl || '').trim().slice(0, 300),
+          notes: String(body.notes || '').trim().slice(0, 1500),
+          locale: body.locale === 'en' ? 'en' : 'pt',
+          sourcePath: String(body.sourcePath || '/').slice(0, 200),
+        };
         const now = new Date().toISOString();
+
         await env.DB.prepare(
           `INSERT INTO project_leads
             (id, project_type, timeline, name, company, contact, reference_url, notes, locale, source_path, created_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
           .bind(
-            leadId,
-            String(body.projectType || 'commercial-3d').slice(0, 40),
-            String(body.timeline || 'this-month').slice(0, 40),
-            name,
-            String(body.company || '').trim().slice(0, 120),
-            contact,
-            String(body.referenceUrl || '').trim().slice(0, 300),
-            String(body.notes || '').trim().slice(0, 1500),
-            body.locale === 'en' ? 'en' : 'pt',
-            String(body.sourcePath || '/').slice(0, 200),
+            lead.id,
+            lead.projectType,
+            lead.timeline,
+            lead.name,
+            lead.company,
+            lead.contact,
+            lead.referenceUrl,
+            lead.notes,
+            lead.locale,
+            lead.sourcePath,
             now,
           )
           .run();
 
-        return jsonResponse({ ok: true, id: leadId, createdAt: now }, 201, request, env);
+        let notified = false;
+        if (env.LEAD_WEBHOOK_URL) {
+          notified = true;
+          const notifyTask = notifyLeadWebhook(env.LEAD_WEBHOOK_URL, lead).catch(() => {
+            // non-blocking delivery failure
+          });
+          if (ctx) {
+            ctx.waitUntil(notifyTask);
+          } else {
+            await notifyTask;
+          }
+        }
+
+        return jsonResponse({ ok: true, id: lead.id, createdAt: now, notified }, 201, request, env);
       } catch {
         return jsonResponse({ error: 'invalid_payload' }, 400, request, env);
       }
@@ -682,6 +789,14 @@ export default {
         return redirectError(decision.reason);
       }
 
+      // Opportunistically clean expired revoked sessions and events beyond retention policy
+      const pruneTask = pruneExpiredData(env.DB, true).catch(() => {});
+      if (ctx) {
+        ctx.waitUntil(pruneTask);
+      } else {
+        await pruneTask;
+      }
+
       const sessionToken = await createSessionToken(
         {
           jti: crypto.randomUUID(),
@@ -710,7 +825,7 @@ export default {
       return jsonResponse({ user: admin }, 200, request, env);
     }
 
-    // 5. Logout (CSRF-checked + server-side jti revocation)
+    // 5. Logout (CSRF-checked + server-side jti revocation + expired revocation cleanup)
     if (url.pathname === '/api/auth/logout' && request.method === 'POST') {
       if (!checkCsrfForMutation(request, env, false)) {
         return jsonResponse({ error: 'csrf_blocked' }, 403, request, env);
@@ -724,13 +839,14 @@ export default {
           .bind(session.jti, new Date().toISOString(), session.exp)
           .run();
       }
+      await pruneExpiredData(env.DB, false);
       const clearTarget = request.headers.get('Origin') || env.ADMIN_CONSOLE_URL;
       return jsonResponse({ ok: true }, 200, request, env, {
         'Set-Cookie': buildSessionCookieHeader('', 0, clearTarget, url.origin),
       });
     }
 
-    // 6. Protected Admin Analytics endpoint (recent-first DESC + validated days + leads)
+    // 6. Protected Admin Analytics endpoint (true SQL aggregation, never truncated + paginated leads + viewer PII redaction)
     if (url.pathname === '/api/admin/analytics' && request.method === 'GET') {
       const admin = await requireAuthenticatedAdmin(request, env);
       if (!admin) return jsonResponse({ error: 'unauthorized' }, 401, request, env);
@@ -739,9 +855,94 @@ export default {
       const days = Number.isFinite(rawDays) ? Math.min(90, Math.max(1, Math.trunc(rawDays))) : 30;
       const cutoff = new Date(Date.now() - days * 86400000).toISOString();
 
-      const [{ results: descResults }, { results: leads }] = await Promise.all([
+      const rawLeadsPage = Number(url.searchParams.get('leadsPage') || '1');
+      const leadsPage = Number.isFinite(rawLeadsPage) ? Math.max(1, Math.trunc(rawLeadsPage)) : 1;
+      const rawLeadsLimit = Number(url.searchParams.get('leadsLimit') || '50');
+      const leadsLimit = Number.isFinite(rawLeadsLimit)
+        ? Math.min(100, Math.max(1, Math.trunc(rawLeadsLimit)))
+        : 50;
+      const leadsOffset = (leadsPage - 1) * leadsLimit;
+
+      const canViewLeads = admin.role !== 'viewer';
+
+      const [
+        totalsRow,
+        dailyRows,
+        deviceRows,
+        localeRows,
+        pageRows,
+        referrerRows,
+        projectRows,
+        recentRows,
+        leadsCountRow,
+        leadRows,
+      ] = await Promise.all([
         env.DB.prepare(
-          'SELECT * FROM analytics_events WHERE timestamp >= ? ORDER BY timestamp DESC LIMIT 5000',
+          `SELECT
+            COUNT(DISTINCT visitor_id) AS unique_visitors,
+            COUNT(DISTINCT session_id) AS sessions,
+            COALESCE(SUM(CASE WHEN event = 'page_view' THEN 1 ELSE 0 END), 0) AS page_views,
+            COALESCE(SUM(CASE WHEN event = 'showreel_play' THEN 1 ELSE 0 END), 0) AS showreel_plays,
+            COALESCE(SUM(CASE WHEN event = 'video_play' THEN 1 ELSE 0 END), 0) AS video_plays,
+            COALESCE(SUM(CASE WHEN event = 'briefing_open' THEN 1 ELSE 0 END), 0) AS briefing_opens,
+            COALESCE(SUM(CASE WHEN event IN ('briefing_submit', 'briefing_copy') THEN 1 ELSE 0 END), 0) AS briefing_submits,
+            COALESCE(SUM(CASE WHEN event = 'email_copy' THEN 1 ELSE 0 END), 0) AS email_copies,
+            COALESCE(SUM(CASE WHEN event = 'breakdown_interact' THEN 1 ELSE 0 END), 0) AS breakdown_interactions
+           FROM analytics_events WHERE timestamp >= ?`,
+        )
+          .bind(cutoff)
+          .first<{
+            unique_visitors: number;
+            sessions: number;
+            page_views: number;
+            showreel_plays: number;
+            video_plays: number;
+            briefing_opens: number;
+            briefing_submits: number;
+            email_copies: number;
+            breakdown_interactions: number;
+          }>(),
+        env.DB.prepare(
+          `SELECT
+            substr(timestamp, 1, 10) AS day,
+            COALESCE(SUM(CASE WHEN event = 'page_view' THEN 1 ELSE 0 END), 0) AS views,
+            COALESCE(SUM(CASE WHEN event IN ('briefing_submit', 'briefing_copy', 'email_copy') THEN 1 ELSE 0 END), 0) AS leads
+           FROM analytics_events WHERE timestamp >= ? GROUP BY day`,
+        )
+          .bind(cutoff)
+          .all<{ day: string; views: number; leads: number }>(),
+        env.DB.prepare(
+          `SELECT device, COUNT(*) AS count FROM analytics_events WHERE timestamp >= ? AND event = 'page_view' GROUP BY device`,
+        )
+          .bind(cutoff)
+          .all<{ device: 'mobile' | 'tablet' | 'desktop'; count: number }>(),
+        env.DB.prepare(
+          `SELECT locale, COUNT(*) AS count FROM analytics_events WHERE timestamp >= ? AND event = 'page_view' GROUP BY locale`,
+        )
+          .bind(cutoff)
+          .all<{ locale: 'pt' | 'en'; count: number }>(),
+        env.DB.prepare(
+          `SELECT path, COUNT(*) AS views FROM analytics_events WHERE timestamp >= ? AND event = 'page_view' GROUP BY path ORDER BY views DESC LIMIT 8`,
+        )
+          .bind(cutoff)
+          .all<{ path: string; views: number }>(),
+        env.DB.prepare(
+          `SELECT COALESCE(NULLIF(utm_source, ''), NULLIF(referrer, ''), 'direct') AS source, COUNT(*) AS count
+           FROM analytics_events WHERE timestamp >= ? AND event = 'page_view'
+           GROUP BY source ORDER BY count DESC LIMIT 8`,
+        )
+          .bind(cutoff)
+          .all<{ source: string; count: number }>(),
+        env.DB.prepare(
+          `SELECT event, path, meta_json, COUNT(*) AS count
+           FROM analytics_events
+           WHERE timestamp >= ? AND event IN ('showreel_play', 'video_play', 'project_open')
+           GROUP BY event, path, meta_json`,
+        )
+          .bind(cutoff)
+          .all<{ event: string; path: string; meta_json: string | null; count: number }>(),
+        env.DB.prepare(
+          'SELECT * FROM analytics_events WHERE timestamp >= ? ORDER BY timestamp DESC LIMIT 40',
         )
           .bind(cutoff)
           .all<{
@@ -755,121 +956,99 @@ export default {
             device: 'mobile' | 'tablet' | 'desktop';
             viewport: string;
             referrer: string;
-            utm_source: string | null;
-            utm_medium: string | null;
-            utm_campaign: string | null;
             meta_json: string | null;
           }>(),
-        env.DB.prepare(
-          'SELECT id, project_type, timeline, name, company, contact, reference_url, notes, locale, source_path, created_at FROM project_leads ORDER BY created_at DESC LIMIT 50',
-        ).all<{
-          id: string;
-          project_type: string;
-          timeline: string;
-          name: string;
-          company: string;
-          contact: string;
-          reference_url: string;
-          notes: string;
-          locale: string;
-          source_path: string;
-          created_at: string;
-        }>(),
+        canViewLeads
+          ? env.DB.prepare('SELECT COUNT(*) AS total FROM project_leads').first<{ total: number }>()
+          : Promise.resolve(null),
+        canViewLeads
+          ? env.DB.prepare(
+              'SELECT id, project_type, timeline, name, company, contact, reference_url, notes, locale, source_path, created_at FROM project_leads ORDER BY created_at DESC LIMIT ? OFFSET ?',
+            )
+              .bind(leadsLimit, leadsOffset)
+              .all<{
+                id: string;
+                project_type: string;
+                timeline: string;
+                name: string;
+                company: string;
+                contact: string;
+                reference_url: string;
+                notes: string;
+                locale: string;
+                source_path: string;
+                created_at: string;
+              }>()
+          : Promise.resolve({ results: [] }),
       ]);
 
-      const visitors = new Set<string>();
-      const sessions = new Set<string>();
-      const pageCounts = new Map<string, number>();
-      const projectCounts = new Map<string, number>();
-      const referrerCounts = new Map<string, number>();
       const dailyMap = new Map<string, { views: number; leads: number }>();
-      const devices = { mobile: 0, tablet: 0, desktop: 0 };
-      const locales = { pt: 0, en: 0 };
-      let pageViews = 0;
-      let showreelPlays = 0;
-      let videoPlays = 0;
-      let briefingOpens = 0;
-      let briefingSubmits = 0;
-      let emailCopies = 0;
-      let breakdownInteractions = 0;
-
       const bucketCount = Math.min(days, 14);
       for (let i = bucketCount - 1; i >= 0; i--) {
         const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
         dailyMap.set(d, { views: 0, leads: 0 });
       }
-
-      for (const row of descResults) {
-        visitors.add(row.visitor_id);
-        sessions.add(row.session_id);
-        const dayKey = row.timestamp.slice(0, 10);
-        const bucket = dailyMap.get(dayKey);
-        const meta = safeJsonParse(row.meta_json);
-
-        if (row.event === 'page_view') {
-          pageViews++;
-          if (row.device in devices) devices[row.device]++;
-          if (row.locale in locales) locales[row.locale]++;
-          pageCounts.set(row.path, (pageCounts.get(row.path) || 0) + 1);
-          const src = row.utm_source || row.referrer || 'direct';
-          referrerCounts.set(src, (referrerCounts.get(src) || 0) + 1);
-          if (bucket) bucket.views++;
-        } else if (row.event === 'showreel_play') {
-          showreelPlays++;
-          const title = String(meta.title || 'Showreel 10 Years');
-          projectCounts.set(title, (projectCounts.get(title) || 0) + 1);
-        } else if (row.event === 'video_play' || row.event === 'project_open') {
-          if (row.event === 'video_play') videoPlays++;
-          const title = String(meta.title || meta.slug || row.path);
-          projectCounts.set(title, (projectCounts.get(title) || 0) + 1);
-        } else if (row.event === 'briefing_open') {
-          briefingOpens++;
-        } else if (row.event === 'briefing_submit' || row.event === 'briefing_copy') {
-          briefingSubmits++;
-          if (bucket) bucket.leads++;
-        } else if (row.event === 'email_copy') {
-          emailCopies++;
-          if (bucket) bucket.leads++;
-        } else if (row.event === 'breakdown_interact') {
-          breakdownInteractions++;
+      for (const row of dailyRows.results) {
+        if (dailyMap.has(row.day)) {
+          dailyMap.set(row.day, { views: Number(row.views || 0), leads: Number(row.leads || 0) });
         }
       }
 
+      const devices = { mobile: 0, tablet: 0, desktop: 0 };
+      for (const row of deviceRows.results) {
+        if (row.device in devices) devices[row.device] = Number(row.count || 0);
+      }
+
+      const locales = { pt: 0, en: 0 };
+      for (const row of localeRows.results) {
+        if (row.locale in locales) locales[row.locale] = Number(row.count || 0);
+      }
+
+      const projectCounts = new Map<string, number>();
+      for (const row of projectRows.results) {
+        const meta = safeJsonParse(row.meta_json);
+        const label =
+          row.event === 'showreel_play'
+            ? String(meta.title || 'Showreel 10 Years')
+            : String(meta.title || meta.slug || row.path);
+        projectCounts.set(label, (projectCounts.get(label) || 0) + Number(row.count || 0));
+      }
+
+      const sessionsCount = Number(totalsRow?.sessions || 0);
+      const briefingSubmits = Number(totalsRow?.briefing_submits || 0);
+      const emailCopies = Number(totalsRow?.email_copies || 0);
       const totalLeads = briefingSubmits + emailCopies;
       const conversionRate =
-        sessions.size > 0 ? Number(((totalLeads / sessions.size) * 100).toFixed(1)) : 0;
+        sessionsCount > 0 ? Number(((totalLeads / sessionsCount) * 100).toFixed(1)) : 0;
 
       return jsonResponse(
         {
           rangeDays: days,
           totals: {
-            pageViews,
-            uniqueVisitors: visitors.size,
-            sessions: sessions.size,
-            showreelPlays,
-            videoPlays,
-            briefingOpens,
+            pageViews: Number(totalsRow?.page_views || 0),
+            uniqueVisitors: Number(totalsRow?.unique_visitors || 0),
+            sessions: sessionsCount,
+            showreelPlays: Number(totalsRow?.showreel_plays || 0),
+            videoPlays: Number(totalsRow?.video_plays || 0),
+            briefingOpens: Number(totalsRow?.briefing_opens || 0),
             briefingSubmits,
             emailCopies,
-            breakdownInteractions,
+            breakdownInteractions: Number(totalsRow?.breakdown_interactions || 0),
             conversionRate,
           },
           dailySeries: [...dailyMap.entries()].map(([date, val]) => ({ date, ...val })),
-          topPages: [...pageCounts.entries()]
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 8)
-            .map(([path, views]) => ({ path, views })),
+          topPages: pageRows.results.map((r) => ({ path: r.path, views: Number(r.views || 0) })),
           topProjects: [...projectCounts.entries()]
             .sort((a, b) => b[1] - a[1])
             .slice(0, 8)
             .map(([label, count]) => ({ label, count })),
           devices,
           locales,
-          referrers: [...referrerCounts.entries()]
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 8)
-            .map(([source, count]) => ({ source, count })),
-          recentEvents: descResults.slice(0, 40).map((r) => ({
+          referrers: referrerRows.results.map((r) => ({
+            source: r.source,
+            count: Number(r.count || 0),
+          })),
+          recentEvents: recentRows.results.map((r) => ({
             id: r.id,
             event: r.event,
             timestamp: r.timestamp,
@@ -882,19 +1061,23 @@ export default {
             referrer: r.referrer,
             meta: r.meta_json ? safeJsonParse(r.meta_json) : undefined,
           })),
-          leads: leads.map((l) => ({
-            id: l.id,
-            projectType: l.project_type,
-            timeline: l.timeline,
-            name: l.name,
-            company: l.company,
-            contact: l.contact,
-            referenceUrl: l.reference_url,
-            notes: l.notes,
-            locale: l.locale,
-            sourcePath: l.source_path,
-            createdAt: l.created_at,
-          })),
+          leadsRedacted: !canViewLeads,
+          leadsTotal: canViewLeads ? Number(leadsCountRow?.total || 0) : 0,
+          leads: canViewLeads
+            ? leadRows.results.map((l) => ({
+                id: l.id,
+                projectType: l.project_type,
+                timeline: l.timeline,
+                name: l.name,
+                company: l.company,
+                contact: l.contact,
+                referenceUrl: l.reference_url,
+                notes: l.notes,
+                locale: l.locale,
+                sourcePath: l.source_path,
+                createdAt: l.created_at,
+              }))
+            : [],
         },
         200,
         request,
@@ -974,7 +1157,8 @@ export default {
       const allRecords = await listAllDbWhitelist(env.DB);
       const check = canRemoveWhitelistRecord(targetEmail, admin, allRecords);
       if (!check.ok) {
-        const status = check.error?.includes('Apenas owners') || check.error?.includes('Permissão') ? 403 : 400;
+        const status =
+          check.error?.includes('Apenas owners') || check.error?.includes('Permissão') ? 403 : 400;
         return jsonResponse({ error: check.error }, status, request, env);
       }
 
@@ -983,7 +1167,13 @@ export default {
         .bind(normalizedTarget)
         .run();
 
-      await logAudit(env.DB, normalizedTarget, false, `whitelist_revoked:by_${admin.email}`, 'admin_action');
+      await logAudit(
+        env.DB,
+        normalizedTarget,
+        false,
+        `whitelist_revoked:by_${admin.email}`,
+        'admin_action',
+      );
       const entries = (await listAllDbWhitelist(env.DB)).filter((e) => e.active);
       return jsonResponse({ entries }, 200, request, env);
     }

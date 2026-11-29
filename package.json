@@ -8,8 +8,8 @@
     "dev": "vite",
     "build": "vite build && bun scripts/postbuild.mjs",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
-    "lint": "oxlint src",
+    "typecheck": "tsc --noEmit && tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --lib ES2022,DOM --strict workers/analytics-api/src/index.ts workers/analytics-api/src/whitelist.ts",
+    "lint": "oxlint src workers/analytics-api/src",
     "test": "vitest run"
   },
   "dependencies": {

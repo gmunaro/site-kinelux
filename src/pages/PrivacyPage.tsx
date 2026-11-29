@@ -49,6 +49,11 @@ export default function PrivacyPage({ locale }: PrivacyPageProps) {
             </a>
             .
           </p>
+          <p>
+            {isPt
+              ? 'Terceiros e retenção: o site utiliza Cloudflare Workers e D1 para armazenar métricas agregadas (retidas por até 12 meses) e leads comerciais; vídeos incorporados são servidos por Vimeo e YouTube sob modo de privacidade (dnt=1 / youtube-nocookie); fontes tipográficas são carregadas via Google Fonts.'
+              : 'Third parties & retention: this site uses Cloudflare Workers and D1 to store aggregated metrics (retained up to 12 months) and commercial briefs; embedded reels are served by Vimeo and YouTube in privacy mode (dnt=1 / youtube-nocookie); fonts are loaded via Google Fonts.'}
+          </p>
         </div>
 
         <div className="mt-10 rounded-[2px] border border-white/12 bg-[#0F1014] p-6">

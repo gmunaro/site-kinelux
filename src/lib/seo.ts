@@ -134,7 +134,7 @@ export function buildProjectJsonLd(
     name: `${project.client} - ${project.title}`,
     description: project.summary[locale],
     thumbnailUrl: thumb,
-    uploadDate: `${project.year}-01-01`,
+    uploadDate: project.publishedAt ?? project.year,
     url: pageUrl,
     creator: {
       '@type': 'Organization',

@@ -11,10 +11,13 @@ database_id = "3d78d4ef-a609-4f40-96f2-ef932734f6df"
 # Production HTTPS origins only (never include localhost in production)
 ALLOWED_ORIGINS = "https://gmunaro.github.io,https://kinelux.com.br,https://www.kinelux.com.br"
 ADMIN_CONSOLE_URL = "https://gmunaro.github.io/site-kinelux/ops-console"
-# Emergency recovery owners only (used exclusively if D1 has zero active owners)
-OAUTH_BOOTSTRAP_EMAILS = "gmunaro@gmail.com,midiamunaro@gmail.com"
+# Emergency recovery owners only (used exclusively if D1 has zero active owners).
+# Configure real emails via secret/env at deploy time instead of committing personal emails.
+OAUTH_BOOTSTRAP_EMAILS = ""
 
 # Required secrets:
 # - SESSION_SECRET (set)
 # - GOOGLE_CLIENT_ID (set after creating Google OAuth Client ID)
 # - GOOGLE_CLIENT_SECRET (set after creating Google OAuth Client ID)
+# Optional secrets:
+# - LEAD_WEBHOOK_URL (Slack/Discord/email relay webhook notified on new project briefings)

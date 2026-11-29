@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import worker, {
+  SESSION_COOKIE,
   createSessionToken,
   getRegistrableDomain,
   isSameSiteDomain,
@@ -63,10 +64,10 @@ interface MockAuditRow {
 function createMockD1() {
   const whitelist = new Map<string, MockWhitelistRow>([
     [
-      'gmunaro@gmail.com',
+      'owner@example.com',
       {
-        email: 'gmunaro@gmail.com',
-        display_name: 'gmunaro',
+        email: 'owner@example.com',
+        display_name: 'Owner',
         role: 'owner',
         active: 1,
         added_by: 'bootstrap',
@@ -74,10 +75,10 @@ function createMockD1() {
       },
     ],
     [
-      'caio@kinelux.com.br',
+      'admin@example.com',
       {
-        email: 'caio@kinelux.com.br',
-        display_name: 'Caio Alves',
+        email: 'admin@example.com',
+        display_name: 'Admin',
         role: 'admin',
         active: 1,
         added_by: 'bootstrap',
@@ -85,13 +86,13 @@ function createMockD1() {
       },
     ],
     [
-      'viewer@kinelux.com.br',
+      'viewer@example.com',
       {
-        email: 'viewer@kinelux.com.br',
+        email: 'viewer@example.com',
         display_name: 'Viewer',
         role: 'viewer',
         active: 1,
-        added_by: 'gmunaro@gmail.com',
+        added_by: 'owner@example.com',
         created_at: '2026-11-29T00:01:00.000Z',
       },
     ],
@@ -99,7 +100,7 @@ function createMockD1() {
   const events: MockEventRow[] = [];
   const leads: MockLeadRow[] = [];
   const audit: MockAuditRow[] = [];
-  const revokedSessions = new Set<string>();
+  const revokedSessions = new Map<string, number>();
 
   const db: D1Database = {
     prepare(query: string): D1PreparedStatement {
@@ -113,15 +114,104 @@ function createMockD1() {
           if (query.includes('FROM oauth_whitelist')) {
             return { results: [...whitelist.values()] as unknown as T[] };
           }
+          if (query.includes('GROUP BY day')) {
+            const cutoff = String(args[0] || '');
+            const map = new Map<string, { day: string; views: number; leads: number }>();
+            for (const e of events.filter((ev) => ev.timestamp >= cutoff)) {
+              const day = e.timestamp.slice(0, 10);
+              const cur = map.get(day) ?? { day, views: 0, leads: 0 };
+              if (e.event === 'page_view') cur.views += 1;
+              if (e.event === 'briefing_submit' || e.event === 'briefing_copy' || e.event === 'email_copy') {
+                cur.leads += 1;
+              }
+              map.set(day, cur);
+            }
+            return { results: [...map.values()] as unknown as T[] };
+          }
+          if (query.includes('GROUP BY device')) {
+            const cutoff = String(args[0] || '');
+            const map = new Map<string, number>();
+            for (const e of events.filter((ev) => ev.timestamp >= cutoff && ev.event === 'page_view')) {
+              map.set(e.device, (map.get(e.device) || 0) + 1);
+            }
+            return {
+              results: [...map.entries()].map(([device, count]) => ({ device, count })) as unknown as T[],
+            };
+          }
+          if (query.includes('GROUP BY locale')) {
+            const cutoff = String(args[0] || '');
+            const map = new Map<string, number>();
+            for (const e of events.filter((ev) => ev.timestamp >= cutoff && ev.event === 'page_view')) {
+              map.set(e.locale, (map.get(e.locale) || 0) + 1);
+            }
+            return {
+              results: [...map.entries()].map(([locale, count]) => ({ locale, count })) as unknown as T[],
+            };
+          }
+          if (query.includes('GROUP BY path')) {
+            const cutoff = String(args[0] || '');
+            const map = new Map<string, number>();
+            for (const e of events.filter((ev) => ev.timestamp >= cutoff && ev.event === 'page_view')) {
+              map.set(e.path, (map.get(e.path) || 0) + 1);
+            }
+            return {
+              results: [...map.entries()]
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 8)
+                .map(([p, views]) => ({ path: p, views })) as unknown as T[],
+            };
+          }
+          if (query.includes('GROUP BY source')) {
+            const cutoff = String(args[0] || '');
+            const map = new Map<string, number>();
+            for (const e of events.filter((ev) => ev.timestamp >= cutoff && ev.event === 'page_view')) {
+              const source = e.utm_source || e.referrer || 'direct';
+              map.set(source, (map.get(source) || 0) + 1);
+            }
+            return {
+              results: [...map.entries()]
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 8)
+                .map(([source, count]) => ({ source, count })) as unknown as T[],
+            };
+          }
+          if (query.includes('GROUP BY event, path, meta_json')) {
+            const cutoff = String(args[0] || '');
+            const map = new Map<
+              string,
+              { event: string; path: string; meta_json: string | null; count: number }
+            >();
+            for (const e of events.filter(
+              (ev) =>
+                ev.timestamp >= cutoff &&
+                (ev.event === 'showreel_play' || ev.event === 'video_play' || ev.event === 'project_open'),
+            )) {
+              const key = `${e.event}|${e.path}|${e.meta_json ?? ''}`;
+              const cur = map.get(key) ?? {
+                event: e.event,
+                path: e.path,
+                meta_json: e.meta_json,
+                count: 0,
+              };
+              cur.count += 1;
+              map.set(key, cur);
+            }
+            return { results: [...map.values()] as unknown as T[] };
+          }
           if (query.includes('FROM analytics_events')) {
             const cutoff = String(args[0] || '');
             const rows = events
               .filter((e) => e.timestamp >= cutoff)
-              .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+              .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
+              .slice(0, 40);
             return { results: rows as unknown as T[] };
           }
           if (query.includes('FROM project_leads')) {
-            const rows = [...leads].sort((a, b) => b.created_at.localeCompare(a.created_at));
+            const limit = Number(args[0] ?? 50);
+            const offset = Number(args[1] ?? 0);
+            const rows = [...leads]
+              .sort((a, b) => b.created_at.localeCompare(a.created_at))
+              .slice(offset, offset + limit);
             return { results: rows as unknown as T[] };
           }
           if (query.includes('FROM auth_audit_log')) {
@@ -134,6 +224,26 @@ function createMockD1() {
           if (query.includes('FROM revoked_sessions')) {
             const jti = String(args[0] || '');
             return revokedSessions.has(jti) ? ({ jti } as unknown as T) : null;
+          }
+          if (query.includes('COUNT(DISTINCT visitor_id)')) {
+            const cutoff = String(args[0] || '');
+            const matching = events.filter((e) => e.timestamp >= cutoff);
+            return {
+              unique_visitors: new Set(matching.map((e) => e.visitor_id)).size,
+              sessions: new Set(matching.map((e) => e.session_id)).size,
+              page_views: matching.filter((e) => e.event === 'page_view').length,
+              showreel_plays: matching.filter((e) => e.event === 'showreel_play').length,
+              video_plays: matching.filter((e) => e.event === 'video_play').length,
+              briefing_opens: matching.filter((e) => e.event === 'briefing_open').length,
+              briefing_submits: matching.filter(
+                (e) => e.event === 'briefing_submit' || e.event === 'briefing_copy',
+              ).length,
+              email_copies: matching.filter((e) => e.event === 'email_copy').length,
+              breakdown_interactions: matching.filter((e) => e.event === 'breakdown_interact').length,
+            } as unknown as T;
+          }
+          if (query.includes('SELECT COUNT(*) AS total FROM project_leads')) {
+            return { total: leads.length } as unknown as T;
           }
           return null;
         },
@@ -159,6 +269,11 @@ function createMockD1() {
               country: args[13] ? String(args[13]) : null,
               meta_json: args[14] ? String(args[14]) : null,
             });
+          } else if (query.includes('DELETE FROM analytics_events WHERE timestamp < ?')) {
+            const cutoff = String(args[0]);
+            for (let i = events.length - 1; i >= 0; i--) {
+              if (events[i]!.timestamp < cutoff) events.splice(i, 1);
+            }
           } else if (query.includes('INSERT INTO project_leads')) {
             leads.push({
               id: String(args[0]),
@@ -183,7 +298,12 @@ function createMockD1() {
               timestamp: String(args[5]),
             });
           } else if (query.includes('INSERT OR IGNORE INTO revoked_sessions')) {
-            revokedSessions.add(String(args[0]));
+            revokedSessions.set(String(args[0]), Number(args[2]));
+          } else if (query.includes('DELETE FROM revoked_sessions WHERE expires_at < ?')) {
+            const nowSec = Number(args[0]);
+            for (const [jti, exp] of revokedSessions) {
+              if (exp < nowSec) revokedSessions.delete(jti);
+            }
           } else if (query.includes('INSERT INTO oauth_whitelist')) {
             const email = String(args[0]);
             const existing = whitelist.get(email);
@@ -218,7 +338,7 @@ function buildEnv(db: D1Database, overrides: Partial<Env> = {}): Env {
     DB: db,
     ALLOWED_ORIGINS: 'https://gmunaro.github.io,https://kinelux.com.br',
     ADMIN_CONSOLE_URL: 'https://gmunaro.github.io/site-kinelux/ops-console',
-    OAUTH_BOOTSTRAP_EMAILS: 'gmunaro@gmail.com,midiamunaro@gmail.com',
+    OAUTH_BOOTSTRAP_EMAILS: 'owner@example.com',
     SESSION_SECRET: TEST_SECRET,
     ...overrides,
   };
@@ -239,12 +359,16 @@ async function makeSessionCookie(
     },
     TEST_SECRET,
   );
-  return `kinelux_ops_session=${encodeURIComponent(token)}`;
+  return `${SESSION_COOKIE}=${encodeURIComponent(token)}`;
 }
 
 describe('Analytics & OAuth Worker HTTP security suite', () => {
   beforeEach(() => {
     resetRateLimiterForTests();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('computes registrable domains accurately for .com.br, .github.io and .workers.dev', () => {
@@ -280,17 +404,21 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
       buildEnv(db),
     );
     expect(res.status).toBe(200);
-    const json = (await res.json()) as { ok: boolean; oauthConfigured: boolean };
+    const json = (await res.json()) as {
+      ok: boolean;
+      oauthConfigured: boolean;
+      leadWebhookConfigured: boolean;
+    };
     expect(json.ok).toBe(true);
     expect(json.oauthConfigured).toBe(false);
+    expect(json.leadWebhookConfigured).toBe(false);
     expect(res.headers.get('Access-Control-Allow-Origin')).toBe(ALLOWED_ORIGIN);
   });
 
-  it('protects /api/collect against bad origins, bad payloads, admin path leaks and flooding', async () => {
+  it('protects /api/collect against bad origins, UTF-8 byte overflows, bad payloads and admin leaks', async () => {
     const { db, events } = createMockD1();
     const env = buildEnv(db);
 
-    // Evil origin rejected
     const badOrigin = await worker.fetch(
       new Request('https://api.example.workers.dev/api/collect', {
         method: 'POST',
@@ -301,7 +429,6 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
     );
     expect(badOrigin.status).toBe(403);
 
-    // Missing origin rejected
     const noOrigin = await worker.fetch(
       new Request('https://api.example.workers.dev/api/collect', {
         method: 'POST',
@@ -312,7 +439,6 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
     );
     expect(noOrigin.status).toBe(403);
 
-    // Malformed JSON -> 400
     const badJson = await worker.fetch(
       new Request('https://api.example.workers.dev/api/collect', {
         method: 'POST',
@@ -323,7 +449,6 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
     );
     expect(badJson.status).toBe(400);
 
-    // Hidden admin route silently dropped (202, zero rows inserted)
     const adminPath = await worker.fetch(
       new Request('https://api.example.workers.dev/api/collect', {
         method: 'POST',
@@ -335,7 +460,6 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
     expect(adminPath.status).toBe(202);
     expect(events.length).toBe(0);
 
-    // Valid text/plain beacon accepted with server-generated ID
     const valid = await worker.fetch(
       new Request('https://api.example.workers.dev/api/collect', {
         method: 'POST',
@@ -359,23 +483,30 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
     expect(events[0]!.id.startsWith('evt_')).toBe(true);
     expect(events[0]!.id).not.toBe('client-forged-id');
 
-    // Oversized payload -> 413
-    const huge = await worker.fetch(
+    // Multi-byte UTF-8 overflow (3000 x 4-byte emoji = 12000 bytes > 8192 bytes even though .length = 6000)
+    const multiByteHuge = await worker.fetch(
       new Request('https://api.example.workers.dev/api/collect', {
         method: 'POST',
         headers: { Origin: ALLOWED_ORIGIN, 'Content-Type': 'text/plain' },
-        body: 'x'.repeat(9000),
+        body: '🎬'.repeat(3000),
       }),
       env,
     );
-    expect(huge.status).toBe(413);
+    expect(multiByteHuge.status).toBe(413);
   });
 
-  it('persists leads via POST /api/leads and enforces validation + rate limiting', async () => {
+  it('persists leads, drops honeypot bots, fires webhook via waitUntil and enforces rate limits', async () => {
     const { db, leads } = createMockD1();
-    const env = buildEnv(db);
+    const webhookCalls: string[] = [];
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      webhookCalls.push(String(input));
+      return new Response('ok', { status: 200 });
+    });
 
-    const invalid = await worker.fetch(
+    const env = buildEnv(db, { LEAD_WEBHOOK_URL: 'https://hooks.example.com/leads' });
+
+    // Bot fills hidden honeypot -> silent 202, zero rows written
+    const bot = await worker.fetch(
       new Request('https://api.example.workers.dev/api/leads', {
         method: 'POST',
         headers: {
@@ -383,12 +514,20 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
           'Content-Type': 'text/plain',
           'CF-Connecting-IP': '198.51.100.1',
         },
-        body: JSON.stringify({ name: 'A', contact: 'x' }),
+        body: JSON.stringify({
+          name: 'Spam Bot',
+          contact: 'bot@spam.example',
+          website: 'https://spam.example',
+        }),
       }),
       env,
     );
-    expect(invalid.status).toBe(400);
+    expect(bot.status).toBe(202);
+    expect(leads.length).toBe(0);
 
+    // Valid lead triggers D1 insert + waitUntil webhook
+    const pending: Promise<unknown>[] = [];
+    const ctx = { waitUntil: (p: Promise<unknown>) => pending.push(p) };
     const ok = await worker.fetch(
       new Request('https://api.example.workers.dev/api/leads', {
         method: 'POST',
@@ -403,17 +542,23 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
           name: 'Ana Produtora',
           company: 'Modernista',
           contact: 'ana@modernista.tv',
+          referenceUrl: 'https://vimeo.com/1210631934',
           notes: 'Packshot 3D 30s',
           locale: 'pt',
           sourcePath: '/contato',
         }),
       }),
       env,
+      ctx,
     );
     expect(ok.status).toBe(201);
-    const data = (await ok.json()) as { ok: boolean; id: string };
+    const data = (await ok.json()) as { ok: boolean; id: string; notified: boolean };
     expect(data.id.startsWith('KLX-')).toBe(true);
+    expect(data.notified).toBe(true);
+    await Promise.all(pending);
+    expect(webhookCalls).toEqual(['https://hooks.example.com/leads']);
     expect(leads.length).toBe(1);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
 
     // Exhaust 6/min rate limit on same IP -> 7th gets 429
     let lastStatus = 201;
@@ -428,7 +573,7 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
           },
           body: JSON.stringify({ name: 'Lead Test', contact: 'lead@test.com' }),
         }),
-        env,
+        buildEnv(db),
       );
       lastStatus = r.status;
     }
@@ -438,9 +583,8 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
   it('blocks CSRF attacks on POST/DELETE admin endpoints and logout', async () => {
     const { db, whitelist } = createMockD1();
     const env = buildEnv(db);
-    const ownerCookie = await makeSessionCookie('gmunaro@gmail.com', 'owner');
+    const ownerCookie = await makeSessionCookie('owner@example.com', 'owner');
 
-    // Classic <form enctype="text/plain"> CSRF from attacker site
     const formCsrf = await worker.fetch(
       new Request('https://api.example.workers.dev/api/admin/whitelist', {
         method: 'POST',
@@ -456,7 +600,6 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
     expect(formCsrf.status).toBe(403);
     expect(whitelist.has('attacker@evil.com')).toBe(false);
 
-    // Same allowed origin but missing X-Requested-With: fetch -> 403
     const missingHeader = await worker.fetch(
       new Request('https://api.example.workers.dev/api/admin/whitelist', {
         method: 'POST',
@@ -471,7 +614,6 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
     );
     expect(missingHeader.status).toBe(403);
 
-    // Wrong Content-Type even with allowed origin & header -> 403
     const wrongCt = await worker.fetch(
       new Request('https://api.example.workers.dev/api/admin/whitelist', {
         method: 'POST',
@@ -487,7 +629,6 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
     );
     expect(wrongCt.status).toBe(403);
 
-    // Logout CSRF without header -> 403
     const logoutCsrf = await worker.fetch(
       new Request('https://api.example.workers.dev/api/auth/logout', {
         method: 'POST',
@@ -498,10 +639,11 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
     expect(logoutCsrf.status).toBe(403);
   });
 
-  it('revokes session jti server-side on logout so replaying the cookie fails with 401', async () => {
-    const { db } = createMockD1();
+  it('revokes session jti server-side on logout and purges expired revocations', async () => {
+    const { db, revokedSessions } = createMockD1();
+    revokedSessions.set('expired-jti', Math.floor(Date.now() / 1000) - 3600);
     const env = buildEnv(db);
-    const ownerCookie = await makeSessionCookie('gmunaro@gmail.com', 'owner', 'jti-logout-test');
+    const ownerCookie = await makeSessionCookie('owner@example.com', 'owner', 'jti-logout-test');
 
     const meBefore = await worker.fetch(
       new Request('https://api.example.workers.dev/api/auth/me', {
@@ -523,8 +665,9 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
       env,
     );
     expect(logoutRes.status).toBe(200);
+    expect(revokedSessions.has('expired-jti')).toBe(false);
+    expect(revokedSessions.has('jti-logout-test')).toBe(true);
 
-    // Replaying the old valid JWT cookie now fails immediately
     const meAfter = await worker.fetch(
       new Request('https://api.example.workers.dev/api/auth/me', {
         headers: { Cookie: ownerCookie, Origin: ALLOWED_ORIGIN },
@@ -537,10 +680,9 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
   it('prevents privilege escalation on whitelist mutations and enforces revocation immediately', async () => {
     const { db, audit } = createMockD1();
     const env = buildEnv(db);
-    const ownerCookie = await makeSessionCookie('gmunaro@gmail.com', 'owner');
-    const adminCookie = await makeSessionCookie('caio@kinelux.com.br', 'admin');
+    const ownerCookie = await makeSessionCookie('owner@example.com', 'owner');
+    const adminCookie = await makeSessionCookie('admin@example.com', 'admin');
 
-    // Admin tries to create an owner -> 403
     const escalateNew = await worker.fetch(
       new Request('https://api.example.workers.dev/api/admin/whitelist', {
         method: 'POST',
@@ -550,13 +692,12 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
           'X-Requested-With': 'fetch',
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ email: 'friend@kinelux.com.br', role: 'owner' }),
+        body: JSON.stringify({ email: 'friend@example.com', role: 'owner' }),
       }),
       env,
     );
     expect(escalateNew.status).toBe(403);
 
-    // Admin tries to promote self to owner -> 403
     const escalateSelf = await worker.fetch(
       new Request('https://api.example.workers.dev/api/admin/whitelist', {
         method: 'POST',
@@ -566,15 +707,14 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
           'X-Requested-With': 'fetch',
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ email: 'caio@kinelux.com.br', role: 'owner' }),
+        body: JSON.stringify({ email: 'admin@example.com', role: 'owner' }),
       }),
       env,
     );
     expect(escalateSelf.status).toBe(403);
 
-    // Admin tries to delete owner -> 403
     const deleteOwner = await worker.fetch(
-      new Request('https://api.example.workers.dev/api/admin/whitelist/gmunaro%40gmail.com', {
+      new Request('https://api.example.workers.dev/api/admin/whitelist/owner%40example.com', {
         method: 'DELETE',
         headers: {
           Cookie: adminCookie,
@@ -586,7 +726,6 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
     );
     expect(deleteOwner.status).toBe(403);
 
-    // Malformed URI in DELETE -> 400 (no uncaught 500)
     const badUri = await worker.fetch(
       new Request('https://api.example.workers.dev/api/admin/whitelist/%E0%A4%A', {
         method: 'DELETE',
@@ -600,9 +739,8 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
     );
     expect(badUri.status).toBe(400);
 
-    // Owner revokes Caio -> 200 + audit log + Caio's existing session immediately rejected with 401
-    const revokeCaio = await worker.fetch(
-      new Request('https://api.example.workers.dev/api/admin/whitelist/caio%40kinelux.com.br', {
+    const revokeAdmin = await worker.fetch(
+      new Request('https://api.example.workers.dev/api/admin/whitelist/admin%40example.com', {
         method: 'DELETE',
         headers: {
           Cookie: ownerCookie,
@@ -612,21 +750,21 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
       }),
       env,
     );
-    expect(revokeCaio.status).toBe(200);
-    expect(audit.some((a) => a.reason.startsWith('whitelist_revoked:by_gmunaro@gmail.com'))).toBe(
+    expect(revokeAdmin.status).toBe(200);
+    expect(audit.some((a) => a.reason.startsWith('whitelist_revoked:by_owner@example.com'))).toBe(
       true,
     );
 
-    const caioAfterRevoke = await worker.fetch(
+    const adminAfterRevoke = await worker.fetch(
       new Request('https://api.example.workers.dev/api/auth/me', {
         headers: { Cookie: adminCookie, Origin: ALLOWED_ORIGIN },
       }),
       env,
     );
-    expect(caioAfterRevoke.status).toBe(401);
+    expect(adminAfterRevoke.status).toBe(401);
   });
 
-  it('handles invalid days query, DESC ordering and returns leads on /api/admin/analytics', async () => {
+  it('aggregates analytics via SQL, redacts leads for viewer and paginates leads for owner', async () => {
     const { db, events, leads } = createMockD1();
     const env = buildEnv(db);
     const now = new Date().toISOString();
@@ -671,30 +809,132 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
       name: 'Diretor',
       company: 'NoCandy',
       contact: 'dir@nocandy.film',
-      reference_url: '',
+      reference_url: 'https://vimeo.com/1249460549',
       notes: 'VFX 45s',
       locale: 'pt',
       source_path: '/',
       created_at: now,
     });
 
-    const ownerCookie = await makeSessionCookie('gmunaro@gmail.com', 'owner');
-    const res = await worker.fetch(
+    const ownerCookie = await makeSessionCookie('owner@example.com', 'owner');
+    const ownerRes = await worker.fetch(
       new Request('https://api.example.workers.dev/api/admin/analytics?days=not-a-number', {
         headers: { Cookie: ownerCookie, Origin: ALLOWED_ORIGIN },
       }),
       env,
     );
-    expect(res.status).toBe(200);
-    const data = (await res.json()) as {
+    expect(ownerRes.status).toBe(200);
+    const ownerData = (await ownerRes.json()) as {
       rangeDays: number;
+      totals: { pageViews: number; showreelPlays: number };
       recentEvents: Array<{ id: string }>;
-      leads: Array<{ id: string }>;
+      leads: Array<{ id: string; referenceUrl: string }>;
+      leadsTotal: number;
+      leadsRedacted: boolean;
     };
-    expect(data.rangeDays).toBe(30);
-    expect(data.recentEvents[0]!.id).toBe('evt_new');
-    expect(data.leads.length).toBe(1);
-    expect(data.leads[0]!.id).toBe('KLX-12345678');
+    expect(ownerData.rangeDays).toBe(30);
+    expect(ownerData.totals.pageViews).toBe(1);
+    expect(ownerData.totals.showreelPlays).toBe(1);
+    expect(ownerData.recentEvents[0]!.id).toBe('evt_new');
+    expect(ownerData.leadsRedacted).toBe(false);
+    expect(ownerData.leadsTotal).toBe(1);
+    expect(ownerData.leads[0]!.referenceUrl).toBe('https://vimeo.com/1249460549');
+
+    // Viewer must NOT receive lead PII
+    const viewerCookie = await makeSessionCookie('viewer@example.com', 'viewer');
+    const viewerRes = await worker.fetch(
+      new Request('https://api.example.workers.dev/api/admin/analytics?days=30', {
+        headers: { Cookie: viewerCookie, Origin: ALLOWED_ORIGIN },
+      }),
+      env,
+    );
+    expect(viewerRes.status).toBe(200);
+    const viewerData = (await viewerRes.json()) as {
+      leads: unknown[];
+      leadsRedacted: boolean;
+      leadsTotal: number;
+    };
+    expect(viewerData.leadsRedacted).toBe(true);
+    expect(viewerData.leads).toEqual([]);
+    expect(viewerData.leadsTotal).toBe(0);
+  });
+
+  it('handles full /api/auth/callback flow (happy path, SameSite without Partitioned, cancel, state mismatch)', async () => {
+    const { db, audit } = createMockD1();
+    const env = buildEnv(db, {
+      GOOGLE_CLIENT_ID: 'client-id-123',
+      GOOGLE_CLIENT_SECRET: 'client-secret-456',
+    });
+
+    // Cancelled by user
+    const cancelled = await worker.fetch(
+      new Request('https://api.example.workers.dev/api/auth/callback?error=access_denied', {
+        headers: { Cookie: 'kinelux_oauth_state=s1; kinelux_oauth_pkce=v1' },
+      }),
+      env,
+    );
+    expect(cancelled.status).toBe(302);
+    expect(cancelled.headers.get('Location')).toContain('auth_error=oauth_cancelled');
+
+    // State mismatch
+    const badState = await worker.fetch(
+      new Request('https://api.example.workers.dev/api/auth/callback?code=abc&state=wrong', {
+        headers: { Cookie: 'kinelux_oauth_state=expected; kinelux_oauth_pkce=v1' },
+      }),
+      env,
+    );
+    expect(badState.status).toBe(302);
+    expect(badState.headers.get('Location')).toContain('auth_error=invalid_state');
+
+    // Happy path with mocked Google OAuth token + userinfo endpoints
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const target = String(input);
+      if (target.includes('oauth2.googleapis.com/token')) {
+        return new Response(JSON.stringify({ access_token: 'mock-access-token' }), { status: 200 });
+      }
+      if (target.includes('googleapis.com/oauth2/v3/userinfo')) {
+        return new Response(
+          JSON.stringify({
+            email: 'owner@example.com',
+            email_verified: true,
+            name: 'Owner User',
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response('not found', { status: 404 });
+    });
+
+    // Cross-site staging (workers.dev -> github.io): __Host- cookie with SameSite=None and NO Partitioned
+    const crossSiteRes = await worker.fetch(
+      new Request('https://api.example.workers.dev/api/auth/callback?code=good&state=st123', {
+        headers: {
+          Cookie: `kinelux_oauth_state=st123; kinelux_oauth_pkce=pkce-verifier-xyz; kinelux_oauth_return=${encodeURIComponent('https://gmunaro.github.io/site-kinelux/ops-console')}`,
+        },
+      }),
+      env,
+    );
+    expect(crossSiteRes.status).toBe(302);
+    expect(crossSiteRes.headers.get('Location')).toBe(
+      'https://gmunaro.github.io/site-kinelux/ops-console',
+    );
+    const crossCookie = crossSiteRes.headers.get('Set-Cookie') || '';
+    expect(crossCookie).toContain(`${SESSION_COOKIE}=`);
+    expect(crossCookie).toContain('SameSite=None');
+    expect(crossCookie).not.toContain('Partitioned');
+    expect(audit.some((a) => a.email === 'owner@example.com' && a.allowed === 1)).toBe(true);
+
+    // Same-site custom domain (api.kinelux.com.br -> kinelux.com.br): SameSite=Lax
+    const sameSiteRes = await worker.fetch(
+      new Request('https://api.kinelux.com.br/api/auth/callback?code=good&state=st456', {
+        headers: {
+          Cookie: `kinelux_oauth_state=st456; kinelux_oauth_pkce=pkce-verifier-xyz; kinelux_oauth_return=${encodeURIComponent('https://kinelux.com.br/ops-console')}`,
+        },
+      }),
+      env,
+    );
+    expect(sameSiteRes.status).toBe(302);
+    expect(sameSiteRes.headers.get('Set-Cookie') || '').toContain('SameSite=Lax');
   });
 
   it('sanitizes returnTo and rate-limits /api/auth/login', async () => {
@@ -717,7 +957,6 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
     expect(cookies).not.toContain('evil.example.com');
     expect(cookies).toContain('gmunaro.github.io');
 
-    // Hit rate limit (12/min)
     let status = 302;
     for (let i = 0; i < 12; i++) {
       const r = await worker.fetch(

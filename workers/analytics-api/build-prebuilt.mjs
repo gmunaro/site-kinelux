@@ -16,6 +16,8 @@ execSync(
 );
 
 const includeGoogleSecrets = process.env.INCLUDE_GOOGLE_OAUTH_SECRETS === '1';
+const includeLeadWebhook = process.env.INCLUDE_LEAD_WEBHOOK === '1';
+const bootstrapEmails = (process.env.OAUTH_BOOTSTRAP_EMAILS || '').trim();
 
 const rootConfig = {
   buildContext: {
@@ -39,7 +41,7 @@ const envBindings = {
   },
   OAUTH_BOOTSTRAP_EMAILS: {
     type: 'text',
-    value: 'gmunaro@gmail.com,midiamunaro@gmail.com',
+    value: bootstrapEmails,
   },
   SESSION_SECRET: {
     type: 'secret',
@@ -50,6 +52,7 @@ const envBindings = {
         GOOGLE_CLIENT_SECRET: { type: 'secret' },
       }
     : {}),
+  ...(includeLeadWebhook ? { LEAD_WEBHOOK_URL: { type: 'secret' } } : {}),
 };
 
 const workerConfig = {

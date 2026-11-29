@@ -312,9 +312,15 @@ export default function AdminConsolePage({ onExit }: AdminConsolePageProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-[2px] border border-white/12 bg-[#0F1014] p-0.5 font-mono text-[11px]">
+            <div
+              role="tablist"
+              aria-label="Seções do console"
+              className="flex rounded-[2px] border border-white/12 bg-[#0F1014] p-0.5 font-mono text-[11px]"
+            >
               <button
                 type="button"
+                role="tab"
+                aria-selected={tab === 'analytics'}
                 onClick={() => setTab('analytics')}
                 className={`min-h-[34px] cursor-pointer rounded-[2px] px-3 uppercase tracking-[0.1em] ${
                   tab === 'analytics'
@@ -326,6 +332,8 @@ export default function AdminConsolePage({ onExit }: AdminConsolePageProps) {
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={tab === 'leads'}
                 onClick={() => setTab('leads')}
                 className={`min-h-[34px] cursor-pointer rounded-[2px] px-3 uppercase tracking-[0.1em] ${
                   tab === 'leads'
@@ -333,10 +341,12 @@ export default function AdminConsolePage({ onExit }: AdminConsolePageProps) {
                     : 'text-[#B8B5AD] hover:text-[#F5F3EE]'
                 }`}
               >
-                Leads ({leadsList.length})
+                Leads ({summary?.leadsTotal ?? leadsList.length})
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={tab === 'whitelist'}
                 onClick={() => setTab('whitelist')}
                 className={`min-h-[34px] cursor-pointer rounded-[2px] px-3 uppercase tracking-[0.1em] ${
                   tab === 'whitelist'
@@ -696,7 +706,11 @@ export default function AdminConsolePage({ onExit }: AdminConsolePageProps) {
               quando o visitante não tem cliente de email configurado.
             </p>
 
-            {leadsList.length === 0 ? (
+            {summary?.leadsRedacted || user.role === 'viewer' ? (
+              <p className="mt-6 font-mono text-xs text-[#9B978F]">
+                O perfil viewer não tem permissão para visualizar dados de contato dos leads.
+              </p>
+            ) : leadsList.length === 0 ? (
               <p className="mt-6 font-mono text-xs text-[#9B978F]">
                 Nenhum briefing recebido ainda.
               </p>
@@ -720,6 +734,23 @@ export default function AdminConsolePage({ onExit }: AdminConsolePageProps) {
                     <p className="mt-1.5 font-mono text-[#E2DFD7]">
                       {lead.contact} · {lead.projectType} · {lead.timeline}
                     </p>
+                    {lead.referenceUrl && (
+                      <p className="mt-1.5 break-all font-mono text-[11px] text-[#B8B5AD]">
+                        Referência:{' '}
+                        {/^https?:\/\//i.test(lead.referenceUrl) ? (
+                          <a
+                            href={lead.referenceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[#F7A828] underline"
+                          >
+                            {lead.referenceUrl}
+                          </a>
+                        ) : (
+                          <span>{lead.referenceUrl}</span>
+                        )}
+                      </p>
+                    )}
                     {lead.notes && <p className="mt-2 text-[#B8B5AD]">{lead.notes}</p>}
                   </div>
                 ))}
@@ -816,6 +847,7 @@ export default function AdminConsolePage({ onExit }: AdminConsolePageProps) {
                     <input
                       type="email"
                       required
+                      aria-label="Email para whitelist OAuth"
                       value={newEmail}
                       onChange={(e) => setNewEmail(e.target.value)}
                       placeholder="usuario@empresa.com.br"
@@ -823,12 +855,14 @@ export default function AdminConsolePage({ onExit }: AdminConsolePageProps) {
                     />
                     <input
                       type="text"
+                      aria-label="Nome de exibição"
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}
                       placeholder="Nome de exibição"
                       className="min-h-[42px] rounded-[2px] border border-white/15 bg-[#16181F] px-3 text-sm text-[#F5F3EE] placeholder:text-[#9B978F] focus:border-[#F7A828] focus:outline-none"
                     />
                     <select
+                      aria-label="Papel de permissão"
                       value={newRole}
                       onChange={(e) => setNewRole(e.target.value as WhitelistRole)}
                       className="min-h-[42px] rounded-[2px] border border-white/15 bg-[#16181F] px-3 text-sm text-[#F5F3EE] focus:border-[#F7A828] focus:outline-none"

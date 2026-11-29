@@ -56,6 +56,7 @@ export function App() {
   const [briefingType, setBriefingType] = useState<ProjectTypeOption>('commercial-3d');
   const [briefingContext, setBriefingContext] = useState('');
   const scrollDepthTracked = useRef<Set<number>>(new Set());
+  const skipNextPageViewRef = useRef(false);
   const localeRef = useRef<Locale>(locale);
   localeRef.current = locale;
 
@@ -120,6 +121,10 @@ export function App() {
 
   // Record page_view ONLY on route/path navigation (never double-count on locale toggle)
   useEffect(() => {
+    if (skipNextPageViewRef.current) {
+      skipNextPageViewRef.current = false;
+      return;
+    }
     trackEvent('page_view', {
       path: currentPath,
       locale: localeRef.current,
@@ -151,21 +156,23 @@ export function App() {
 
   const handleLocaleChange = (next: Locale) => {
     if (next === locale) return;
+    let nextPath = currentPath;
+    if (route.page !== 'admin' && route.page !== 'not-found') {
+      nextPath = localizePath(route, next);
+      const nextHref = buildHref(nextPath);
+      if (window.location.pathname !== nextHref) {
+        skipNextPageViewRef.current = true;
+        window.history.replaceState({}, '', nextHref);
+      }
+    }
     setLocale(next);
     try {
       window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
     } catch {
       // ignore
     }
-    if (route.page !== 'admin' && route.page !== 'not-found') {
-      const nextPath = localizePath(route, next);
-      const nextHref = buildHref(nextPath);
-      if (window.location.pathname !== nextHref) {
-        window.history.replaceState({}, '', nextHref);
-      }
-    }
     trackEvent('locale_change', {
-      path: currentPath,
+      path: nextPath,
       locale: next,
       meta: { to: next },
     });

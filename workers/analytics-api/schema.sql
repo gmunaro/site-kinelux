@@ -64,9 +64,6 @@ CREATE TABLE IF NOT EXISTS project_leads (
 
 CREATE INDEX IF NOT EXISTS idx_leads_created ON project_leads(created_at);
 
--- Initial OAuth Whitelist seed (gmunaro owners + Caio admin)
-INSERT OR IGNORE INTO oauth_whitelist (email, display_name, role, active, added_by, created_at)
-VALUES
-  ('gmunaro@gmail.com', 'gmunaro', 'owner', 1, 'bootstrap', datetime('now')),
-  ('midiamunaro@gmail.com', 'gmunaro (Midia)', 'owner', 1, 'bootstrap', datetime('now')),
-  ('caio@kinelux.com.br', 'Caio Alves (COO Kinelux)', 'admin', 1, 'bootstrap', datetime('now'));
+-- Seed your initial OAuth Whitelist in D1 manually after creating the database, e.g.:
+-- INSERT OR IGNORE INTO oauth_whitelist (email, display_name, role, active, added_by, created_at)
+-- VALUES ('owner@example.com', 'Owner', 'owner', 1, 'bootstrap', datetime('now'));
