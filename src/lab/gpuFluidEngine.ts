@@ -53,6 +53,7 @@ interface WgpuSampler {}
 interface WgpuShaderModule {}
 interface WgpuBindGroup {}
 interface WgpuBindGroupLayout {}
+interface WgpuPipelineLayout {}
 interface WgpuRenderPipeline {
   getBindGroupLayout(index: number): WgpuBindGroupLayout;
 }
@@ -91,6 +92,8 @@ interface WgpuDevice {
     addressModeU: 'clamp-to-edge';
     addressModeV: 'clamp-to-edge';
   }): WgpuSampler;
+  createBindGroupLayout(desc: { entries: Array<Record<string, unknown>> }): WgpuBindGroupLayout;
+  createPipelineLayout(desc: { bindGroupLayouts: WgpuBindGroupLayout[] }): WgpuPipelineLayout;
   createRenderPipeline(desc: Record<string, unknown>): WgpuRenderPipeline;
   createBindGroup(desc: {
     layout: WgpuBindGroupLayout;
@@ -263,9 +266,12 @@ fn fs_display(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
   let vel = textureSample(velTex, samp, uv).xy;
   let dye = textureSample(dyeTex, samp, uv).rg;
   let baseUv = coverUv(uv, d.videoAspect, d.canvasAspect);
-  let disp = vel * d.warpStrength;
+  // Cap refraction so strong fluid reads as glass, not a smear across the frame
+  let rawDisp = vel * d.warpStrength;
+  let disp = rawDisp * min(1.0, 0.04 / max(length(rawDisp), 0.00001));
   let speed = clamp(length(vel) * 0.22, 0.0, 1.0);
-  let chroma = (disp * 0.45 + vec2<f32>(0.0022, 0.0) * (speed + dye.r * 0.4)) * d.chromaStrength;
+  let rawChroma = (disp * 0.45 + vec2<f32>(0.0022, 0.0) * (speed + dye.r * 0.4)) * d.chromaStrength;
+  let chroma = rawChroma * min(1.0, 0.006 / max(length(rawChroma), 0.00001));
 
   let uvR = clamp(baseUv + disp + chroma, vec2<f32>(0.001), vec2<f32>(0.999));
   let uvG = clamp(baseUv + disp, vec2<f32>(0.001), vec2<f32>(0.999));
@@ -339,7 +345,9 @@ fn fs_display_dual(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
   let vel = textureSample(velTex, samp, uv).xy;
   let dye = textureSample(dyeTex, samp, uv).r;
   let baseUv = coverUv(uv, d.videoAspect, d.canvasAspect);
-  let disp = vel * d.warpStrength;
+  // Cap refraction so strong fluid reads as glass, not a smear across the frame
+  let rawDisp = vel * d.warpStrength;
+  let disp = rawDisp * min(1.0, 0.04 / max(length(rawDisp), 0.00001));
 
   let uvFinal = clamp(baseUv + disp * 0.85, vec2<f32>(0.001), vec2<f32>(0.999));
   let uvClay = clamp(baseUv + disp * 0.35, vec2<f32>(0.001), vec2<f32>(0.999));
@@ -517,7 +525,8 @@ void main() {
   vec2 vel = texture(uVel, vUv).xy;
   vec2 dye = texture(uDye, vUv).rg;
   vec2 baseUv = coverUv(uvTop, uVideoAspect, uCanvasAspect);
-  vec2 disp = vec2(vel.x, -vel.y) * uWarp;
+  vec2 rawDisp = vec2(vel.x, -vel.y) * uWarp;
+  vec2 disp = rawDisp * min(1.0, 0.04 / max(length(rawDisp), 0.00001));
 
   if (uHasDual > 0.5) {
     vec3 colFinal = texture(uVideoA, clamp(baseUv + disp * 0.85, vec2(0.001), vec2(0.999))).rgb;
@@ -542,7 +551,8 @@ void main() {
   }
 
   float speed = clamp(length(vel) * 0.22, 0.0, 1.0);
-  vec2 chroma = (disp * 0.45 + vec2(0.0022, 0.0) * (speed + dye.r * 0.4)) * uChroma;
+  vec2 rawChroma = (disp * 0.45 + vec2(0.0022, 0.0) * (speed + dye.r * 0.4)) * uChroma;
+  vec2 chroma = rawChroma * min(1.0, 0.006 / max(length(rawChroma), 0.00001));
   float r = texture(uVideoA, clamp(baseUv + disp + chroma, vec2(0.001), vec2(0.999))).r;
   float g = texture(uVideoA, clamp(baseUv + disp, vec2(0.001), vec2(0.999))).g;
   float b = texture(uVideoA, clamp(baseUv + disp - chroma, vec2(0.001), vec2(0.999))).b;
@@ -818,9 +828,22 @@ export function createGpuFluidEngine(
       const dispSingleMod = device.createShaderModule({ code: DISPLAY_SINGLE_WGSL });
       const dispDualMod = device.createShaderModule({ code: DISPLAY_DUAL_WGSL });
 
+      // Explicit layout: with 'auto', entry points that skip texB (splat, divergence)
+      // drop binding 3 and every bind group in the frame becomes invalid.
+      const FRAGMENT_STAGE = 0x2;
+      const simBindLayout = device.createBindGroupLayout({
+        entries: [
+          { binding: 0, visibility: FRAGMENT_STAGE, buffer: { type: 'uniform' } },
+          { binding: 1, visibility: FRAGMENT_STAGE, sampler: { type: 'filtering' } },
+          { binding: 2, visibility: FRAGMENT_STAGE, texture: { sampleType: 'float' } },
+          { binding: 3, visibility: FRAGMENT_STAGE, texture: { sampleType: 'float' } },
+        ],
+      });
+      const simPipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [simBindLayout] });
+
       const makeSimPipeline = (entryPoint: string) =>
         device.createRenderPipeline({
-          layout: 'auto',
+          layout: simPipelineLayout,
           vertex: { module: simMod, entryPoint: 'vs_main' },
           fragment: {
             module: simMod,
@@ -941,7 +964,7 @@ export function createGpuFluidEngine(
         target: WgpuTextureView,
       ) => {
         const bg = device.createBindGroup({
-          layout: pipe.getBindGroupLayout(0),
+          layout: simBindLayout,
           entries: [
             { binding: 0, resource: { buffer: buf } },
             { binding: 1, resource: sampler },
@@ -1027,7 +1050,8 @@ export function createGpuFluidEngine(
 
         // Navier-Stokes step: Divergence -> Jacobi Pressure -> Gradient Subtract -> Advect Vel & Dye
         writeSimUniform(uDiv, dt, 1, 0, 0, 0, 0, 0.005, aspect, 0, 0);
-        runSimPass(encoder, divPipe, uDiv, velocity.read.view, divergence.view, divergence.view);
+        // texB is unused here; it must not be the render target (read/write hazard)
+        runSimPass(encoder, divPipe, uDiv, velocity.read.view, pressure.read.view, divergence.view);
 
         writeSimUniform(uJacobi, dt, 1, 0, 0, 0, 0, 0.005, aspect, 0, 0);
         for (let i = 0; i < 12; i++) {
