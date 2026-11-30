@@ -26,6 +26,12 @@ export function useFocusTrap(
     const focusFirst = () => {
       const el = containerRef.current;
       if (!el) return;
+      // An element marked data-autofocus wins over the first focusable (e.g. a player's Play button)
+      const preferred = el.querySelector<HTMLElement>('[data-autofocus]');
+      if (preferred) {
+        preferred.focus();
+        return;
+      }
       const focusables = [...el.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
         (node) => node.offsetParent !== null,
       );

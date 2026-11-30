@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight, ExternalLink, Play } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Play } from 'lucide-react';
 import { motion } from 'motion/react';
 import type { Locale, ProjectItem, ProjectTypeOption } from '../types';
 import { getCopy } from '../data/i18n';
@@ -26,19 +26,8 @@ export default function ProjectDetailPage({
   const currentIndex = PROJECTS.findIndex((p) => p.slug === project.slug);
   const nextProject = PROJECTS[(currentIndex + 1) % PROJECTS.length] ?? PROJECTS[0]!;
 
-  const embedUrl =
-    project.video.kind === 'vimeo'
-      ? `https://player.vimeo.com/video/${project.video.id}?title=0&byline=0&portrait=0&dnt=1`
-      : project.video.kind === 'youtube'
-        ? `https://www.youtube-nocookie.com/embed/${project.video.id}?rel=0`
-        : null;
-
-  const externalUrl =
-    project.video.kind === 'vimeo'
-      ? `https://vimeo.com/${project.video.id}`
-      : project.video.kind === 'youtube'
-        ? `https://www.youtube.com/watch?v=${project.video.id}`
-        : null;
+  const hasVideo = project.video.kind !== 'still-only' && Boolean(onVideoPlay);
+  const frameLabel = `${project.client} - ${project.title}`;
 
   const recommendedBriefType: ProjectTypeOption =
     project.category === 'inhouse' ? 'vfx-film' : 'commercial-3d';
@@ -86,22 +75,15 @@ export default function ProjectDetailPage({
             </h1>
           </div>
 
-          {externalUrl && (
-            <a
-              href={externalUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+          {hasVideo && (
+            <button
+              type="button"
               onClick={() => onVideoPlay?.(project)}
-              className="inline-flex min-h-[44px] w-fit items-center gap-2 rounded-[2px] border border-white/18 bg-[#0F1014] px-4 font-mono text-[11px] uppercase tracking-[0.14em] text-[#F5F3EE] transition-colors hover:border-[#F7A828] hover:text-[#F7A828]"
+              className="inline-flex min-h-[44px] w-fit cursor-pointer items-center gap-2 rounded-[2px] border border-white/18 bg-[#0F1014] px-4 font-mono text-[11px] uppercase tracking-[0.14em] text-[#F5F3EE] transition-colors hover:border-[#F7A828] hover:text-[#F7A828]"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
-              <span>
-                {project.video.kind === 'vimeo'
-                  ? copy.work.openOnVimeo
-                  : copy.work.openOnYoutube}
-              </span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
+              <span>{copy.work.watchFilm}</span>
+            </button>
           )}
         </div>
 
@@ -112,21 +94,21 @@ export default function ProjectDetailPage({
             aspectRatio: project.aspectRatio === '2.35/1' ? '2.35 / 1' : '16 / 9',
           }}
         >
-          {embedUrl ? (
-            <iframe
-              src={embedUrl}
-              title={`${project.client} - ${project.title}`}
-              allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
-              allowFullScreen
-              referrerPolicy="strict-origin-when-cross-origin"
-              className="h-full w-full border-0"
-            />
+          {hasVideo ? (
+            <button
+              type="button"
+              onClick={() => onVideoPlay?.(project)}
+              aria-label={`${copy.work.watchFilm}: ${frameLabel}`}
+              className="group relative block h-full w-full cursor-pointer"
+            >
+              <img src={assetUrl(project.thumbnail)} alt="" className="h-full w-full object-cover" />
+              <span className="absolute inset-0 bg-[#070709]/25 transition-colors group-hover:bg-[#070709]/10" />
+              <span className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#F7A828] text-[#070709] transition-transform group-hover:scale-105 sm:h-20 sm:w-20">
+                <Play className="ml-1 h-6 w-6 fill-current sm:h-7 sm:w-7" />
+              </span>
+            </button>
           ) : (
-            <img
-              src={assetUrl(project.thumbnail)}
-              alt={`${project.client} - ${project.title}`}
-              className="h-full w-full object-cover"
-            />
+            <img src={assetUrl(project.thumbnail)} alt={frameLabel} className="h-full w-full object-cover" />
           )}
         </div>
 

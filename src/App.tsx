@@ -14,7 +14,8 @@ import { applyRouteSeo } from './lib/seo';
 import { trackEvent } from './lib/analytics';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
-import { VideoLightbox, type ActiveVideoModal } from './components/VideoLightbox';
+import { FilmPlayer, type FilmPlayerItem } from './components/FilmPlayer';
+import { buildFilmItem } from './data/films';
 import { BriefingDrawer } from './components/BriefingDrawer';
 import { HomePage } from './pages/HomePage';
 
@@ -52,7 +53,7 @@ export function App() {
   const [route, setRoute] = useState<RouteView>(() =>
     typeof window !== 'undefined' ? parseRoute(window.location.pathname) : { page: 'home' },
   );
-  const [videoModal, setVideoModal] = useState<ActiveVideoModal | null>(null);
+  const [activeFilm, setActiveFilm] = useState<FilmPlayerItem | null>(null);
   const [briefingOpen, setBriefingOpen] = useState(false);
   const [briefingType, setBriefingType] = useState<ProjectTypeOption>('commercial-3d');
   const [briefingContext, setBriefingContext] = useState('');
@@ -191,12 +192,14 @@ export function App() {
   };
 
   const handlePlayShowreel = (vimeoId = SHOWREEL.id, title = SHOWREEL.title) => {
-    setVideoModal({
-      title,
-      subtitle: 'KINELUX STUDIOS · 2026',
-      video: { kind: 'vimeo', id: vimeoId },
-      aspectRatio: vimeoId === '1249460549' ? '2.35/1' : '16/9',
-    });
+    setActiveFilm(
+      buildFilmItem(
+        { kind: 'vimeo', id: vimeoId },
+        title,
+        'KINELUX STUDIOS · 2026',
+        vimeoId === '1249460549' ? '2.35/1' : '16/9',
+      ),
+    );
     trackEvent('showreel_play', {
       path: currentPath,
       locale,
@@ -209,12 +212,14 @@ export function App() {
       navigate(localizePath({ page: 'project', slug: project.slug }, locale));
       return;
     }
-    setVideoModal({
-      title: project.title,
-      subtitle: `${project.client}${project.productionCompany ? ` · ${project.productionCompany}` : ''}`,
-      video: project.video,
-      aspectRatio: project.aspectRatio,
-    });
+    setActiveFilm(
+      buildFilmItem(
+        project.video,
+        project.title,
+        `${project.client}${project.productionCompany ? ` · ${project.productionCompany}` : ''}`,
+        project.aspectRatio,
+      ),
+    );
     trackEvent('video_play', {
       path: currentPath,
       locale,
@@ -224,12 +229,14 @@ export function App() {
 
   const handlePlayArbitraryVideo = (title: string, subtitle: string, video: VideoSource) => {
     if (video.kind === 'still-only') return;
-    setVideoModal({
-      title,
-      subtitle,
-      video,
-      aspectRatio: video.kind === 'vimeo' && video.id === '1249460549' ? '2.35/1' : '16/9',
-    });
+    setActiveFilm(
+      buildFilmItem(
+        video,
+        title,
+        subtitle,
+        video.kind === 'vimeo' && video.id === '1249460549' ? '2.35/1' : '16/9',
+      ),
+    );
     trackEvent('video_play', {
       path: currentPath,
       locale,
@@ -318,13 +325,7 @@ export function App() {
                   locale={locale}
                   onNavigate={navigate}
                   onOpenBriefing={(type, note) => handleOpenBriefing(type, note)}
-                  onVideoPlay={(proj) =>
-                    trackEvent('video_play', {
-                      path: currentPath,
-                      locale,
-                      meta: { slug: proj.slug, title: `${proj.client} - ${proj.title}` },
-                    })
-                  }
+                  onVideoPlay={handlePlayProjectVideo}
                 />
               ) : (
                 <NotFoundPage locale={locale} onNavigate={navigate} />
@@ -371,7 +372,7 @@ export function App() {
           }
         />
 
-        <VideoLightbox modal={videoModal} locale={locale} onClose={() => setVideoModal(null)} />
+        <FilmPlayer film={activeFilm} locale={locale} onClose={() => setActiveFilm(null)} />
 
         <BriefingDrawer
           open={briefingOpen}

@@ -238,6 +238,9 @@ export function HomePage({
           <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
             {INHOUSE_PROJECTS.map((item) => {
               const hasPlayableVideo = Boolean(item.video && item.video.kind !== 'still-only');
+              const playableProject = hasPlayableVideo
+                ? PROJECTS.find((p) => p.slug === item.slug && p.video.kind !== 'still-only')
+                : undefined;
               return (
                 <div
                   key={item.id}
@@ -278,7 +281,20 @@ export function HomePage({
                       </p>
                     </div>
 
-                    {item.slug && (
+                    {playableProject ? (
+                      <button
+                        type="button"
+                        onClick={() => onPlayVideo(playableProject)}
+                        className="mt-4 inline-flex min-h-[38px] w-fit cursor-pointer items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[#F7A828] hover:underline"
+                      >
+                        <Play className="h-3.5 w-3.5 fill-current" />
+                        <span>
+                          {item.video?.kind === 'youtube'
+                            ? copy.originals.watchOnYoutube
+                            : copy.originals.watchOnVimeo}
+                        </span>
+                      </button>
+                    ) : item.slug && (
                       <AppLink
                         to={localizePath({ page: 'project', slug: item.slug }, locale)}
                         onNavigate={onNavigate}

@@ -16,7 +16,7 @@ import {
 import { LAB_MEDIA, type LabFilmItem } from '../lab/labMedia';
 import { GpuVideoCanvas, type GpuVideoCanvasHandle } from '../lab/GpuVideoCanvas';
 import type { FluidIntensity, GpuEngineStatus } from '../lab/gpuFluidEngine';
-import { StudioVideoPlayer } from '../lab/StudioVideoPlayer';
+import { FilmPlayer, type FilmPlayerItem } from '../components/FilmPlayer';
 import { CaioVotingDrawer } from '../lab/CaioVotingDrawer';
 import { OrbitStage } from '../lab/OrbitStage';
 
@@ -47,6 +47,20 @@ function backendLabel(status: GpuEngineStatus): string {
   }
 }
 
+
+/** Lab clips loop like dailies in a review room. */
+function labFilmToPlayer(film: LabFilmItem): FilmPlayerItem {
+  return {
+    title: film.title,
+    subtitle: film.client,
+    src: film.videoSrc,
+    poster: film.posterSrc,
+    secondarySrc: film.secondarySrc,
+    secondaryLabel: film.secondaryLabel,
+    pipeline: film.pipeline,
+    loop: true,
+  };
+}
 export default function CreativeLabPage({ onExit }: CreativeLabPageProps) {
   const [direction, setDirection] = useState<DirectionId>('A');
   const [fluidIntensity, setFluidIntensity] = useState<FluidIntensity>('subtle');
@@ -1060,7 +1074,12 @@ export default function CreativeLabPage({ onExit }: CreativeLabPageProps) {
       )}
 
       {/* Fullscreen Custom DI 24fps Video Player */}
-      <StudioVideoPlayer film={playerFilm} onClose={() => setPlayerFilm(null)} />
+      <FilmPlayer
+        film={playerFilm ? labFilmToPlayer(playerFilm) : null}
+        locale="pt"
+        onClose={() => setPlayerFilm(null)}
+        showLoadMetric
+      />
 
       {/* Caio's Interactive Artistic Direction Voting Drawer */}
       <CaioVotingDrawer
