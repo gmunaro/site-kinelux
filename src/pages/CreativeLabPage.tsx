@@ -18,6 +18,7 @@ import { GpuVideoCanvas, type GpuVideoCanvasHandle } from '../lab/GpuVideoCanvas
 import type { FluidIntensity, GpuEngineStatus } from '../lab/gpuFluidEngine';
 import { StudioVideoPlayer } from '../lab/StudioVideoPlayer';
 import { CaioVotingDrawer } from '../lab/CaioVotingDrawer';
+import { OrbitStage } from '../lab/OrbitStage';
 
 type DirectionId = 'A' | 'B' | 'C';
 type PaletteMode = 'mono' | 'amber' | 'paper';
@@ -25,6 +26,12 @@ type HeroSourceMode = 'logo360' | 'showreel';
 
 interface CreativeLabPageProps {
   onExit: () => void;
+}
+
+/** Resolves an orbit card's filmId to the item the DI player can open. */
+function findFilm(filmId: string): LabFilmItem | undefined {
+  const all: LabFilmItem[] = [LAB_MEDIA.showreelMaster, LAB_MEDIA.hboBreakdownPair, ...LAB_MEDIA.reelItems];
+  return all.find((f) => f.id === filmId);
 }
 
 function backendLabel(status: GpuEngineStatus): string {
@@ -729,6 +736,33 @@ export default function CreativeLabPage({ onExit }: CreativeLabPageProps) {
                 </div>
               </div>
             </div>
+          </section>
+
+          {/* B.1b Orbit: 8 real clips playing at once around the 3D emblem */}
+          <section className="relative border-b border-white/10">
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between px-6 pt-8 sm:px-12 sm:pt-12">
+              <div>
+                <p className={`font-mono text-[10px] uppercase tracking-[0.26em] ${accentText}`}>
+                  ORBITA · 8 FILMES AO VIVO · WEBGPU
+                </p>
+                <h2 className="mt-2 font-display text-4xl leading-[0.9] font-semibold uppercase tracking-tight text-white sm:text-6xl">
+                  O emblema e o trabalho
+                </h2>
+              </div>
+              <p className="hidden max-w-xs text-right font-mono text-[10px] uppercase tracking-[0.18em] text-white/50 sm:block">
+                Arraste para girar · clique num filme para abrir o player 24fps
+              </p>
+            </div>
+            <OrbitStage
+              atlasSrcs={LAB_MEDIA.orbit.atlasSrcs}
+              tiles={LAB_MEDIA.orbit.tiles}
+              posterSrc={LAB_MEDIA.orbit.posterSrc}
+              onOpenFilm={(filmId) => {
+                const film = findFilm(filmId);
+                if (film) setPlayerFilm(film);
+              }}
+              className="h-[calc(100svh-3rem)] min-h-[560px] w-full"
+            />
           </section>
 
           {/* B.2 3D Scroll-Driven Cinema Timeline (10 Years Storytelling in Motion) */}

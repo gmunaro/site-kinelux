@@ -26,7 +26,33 @@ export interface TimelineChapter {
   metrics: string;
 }
 
+/** One clip inside a 2x2 video atlas; col/row 0 is the top-left tile. */
+export interface OrbitTile {
+  atlas: 0 | 1;
+  col: 0 | 1;
+  row: 0 | 1;
+  client: string;
+  title: string;
+  /** Film opened in the DI player on click; absent when there is no standalone master. */
+  filmId?: string;
+}
+
 export const LAB_MEDIA = {
+  orbit: {
+    // Two 1280x720 atlases = 8 clips with only 2 video decoders (phones choke on 8)
+    atlasSrcs: [assetUrl('media/lab/orbit-atlas-a.mp4'), assetUrl('media/lab/orbit-atlas-b.mp4')],
+    posterSrc: assetUrl('media/lab/poster-orbit.jpg'),
+    tiles: [
+      { atlas: 0, col: 0, row: 0, client: 'KINELUX', title: '10 YEARS SHOWREEL', filmId: 'showreel-10y' },
+      { atlas: 0, col: 1, row: 0, client: 'HBO', title: 'GOBLIN GAME', filmId: 'hbo-goblin-pair' },
+      { atlas: 0, col: 0, row: 1, client: 'JEEP', title: 'BLACKHAWK · FX', filmId: 'jeep-fx' },
+      { atlas: 0, col: 1, row: 1, client: 'SHELL', title: 'V-POWER · 3D', filmId: 'shell-3d' },
+      { atlas: 1, col: 0, row: 0, client: 'BAUDUCCO', title: 'SHIPPA · CGI', filmId: 'bauducco-witcher' },
+      { atlas: 1, col: 1, row: 0, client: 'ESPORTES DA SORTE', title: 'CORINTHIANS', filmId: 'esportes-sorte' },
+      { atlas: 1, col: 0, row: 1, client: 'ORIGINAL KINELUX', title: 'ISABEL · TRAILER' },
+      { atlas: 1, col: 1, row: 1, client: 'CINEMAIS', title: 'KRONOS · ANIMAÇÃO' },
+    ] satisfies OrbitTile[],
+  },
   logo360: {
     videoSrc: assetUrl('media/lab/kinelux-logo-360.mp4'),
     posterSrc: assetUrl('media/lab/poster-logo-360.jpg'),

@@ -35,6 +35,7 @@ const EFFECT_OPTIONS: Array<{ id: string; label: string }> = [
   { id: 'hero-fluid', label: 'Fluido Navier-Stokes reativo sobre o vídeo no Hero' },
   { id: 'fluid-brush-breakdown', label: 'Pincel fluido de Breakdown (Final CGI vs Clay/Plate)' },
   { id: 'timeline-3d-videos', label: 'Timeline 3D com vídeos em movimento (história de 10 anos)' },
+  { id: 'orbit-3d-reel', label: 'Órbita 3D: 8 filmes tocando juntos em volta do emblema' },
   { id: 'logo-360-opening', label: 'Logo 3D 360 da Kinelux na abertura' },
   { id: 'optical-grain-chroma', label: 'Grão 35mm + aberração cromática ótica' },
   { id: 'custom-3d-glb', label: 'Objeto 3D (.glb) autoral do estúdio interativo' },
