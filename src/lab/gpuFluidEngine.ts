@@ -29,6 +29,8 @@ export interface GpuFluidController {
   setVideos: (primary: HTMLVideoElement | null, secondary?: HTMLVideoElement | null) => void;
   splash: (nx: number, ny: number, dx: number, dy: number, radius?: number) => void;
   clearDye: () => void;
+  /** Pause/resume the render loop (e.g. when the canvas scrolls off screen). */
+  setActive: (active: boolean) => void;
   destroy: () => void;
 }
 
@@ -705,6 +707,13 @@ export function createGpuFluidEngine(
   let secondaryVideo: HTMLVideoElement | null = null;
   let destroyed = false;
   let rafId = 0;
+  // Off-screen canvases stop their loop entirely so mobile scroll keeps the GPU to itself
+  let active = true;
+  let loop: FrameRequestCallback | null = null;
+  const schedule = (fn: FrameRequestCallback) => {
+    loop = fn;
+    if (active && !destroyed) rafId = requestAnimationFrame(fn);
+  };
   let activeCleanup: (() => void) | null = null;
   let clearDyeRequested = false;
 
@@ -988,7 +997,7 @@ export function createGpuFluidEngine(
 
       const frame = (now: number) => {
         if (destroyed) return;
-        rafId = requestAnimationFrame(frame);
+        schedule(frame);
         const dt = Math.min(0.033, Math.max(0.008, (now - lastTime) / 1000));
         lastTime = now;
         const timeSec = now / 1000;
@@ -1138,7 +1147,7 @@ export function createGpuFluidEngine(
         reportFps('webgpu', `${simSize}²`);
       };
 
-      rafId = requestAnimationFrame(frame);
+      schedule(frame);
       activeCleanup = () => {
         velocity.read.tex.destroy();
         velocity.write.tex.destroy();
@@ -1257,7 +1266,7 @@ export function createGpuFluidEngine(
 
           const frame = (now: number) => {
             if (destroyed) return;
-            rafId = requestAnimationFrame(frame);
+            schedule(frame);
             const dt = Math.min(0.033, Math.max(0.008, (now - lastTime) / 1000));
             lastTime = now;
             const timeSec = now / 1000;
@@ -1400,7 +1409,7 @@ export function createGpuFluidEngine(
             reportFps('webgl2-fluid', `${simSize}²`);
           };
 
-          rafId = requestAnimationFrame(frame);
+          schedule(frame);
           activeCleanup = () => {
             [vel.read, vel.write, dye.read, dye.write, pres.read, pres.write, div].forEach((f) => {
               gl.deleteFramebuffer(f.fbo);
@@ -1427,7 +1436,7 @@ export function createGpuFluidEngine(
 
     const frame = (now: number) => {
       if (destroyed) return;
-      rafId = requestAnimationFrame(frame);
+      schedule(frame);
       const dt = Math.min(0.05, Math.max(0.008, (now - lastTime) / 1000));
       lastTime = now;
       const timeSec = now / 1000;
@@ -1494,7 +1503,7 @@ export function createGpuFluidEngine(
       reportFps('webgl2-ripple', 'analytic');
     };
 
-    rafId = requestAnimationFrame(frame);
+    schedule(frame);
     activeCleanup = () => {
       gl.deleteTexture(videoTexA);
       gl.deleteTexture(videoTexB);
@@ -1511,13 +1520,13 @@ export function createGpuFluidEngine(
     onStatus?.({ backend: 'canvas2d', fps: 30, simResolution: '2D' });
     const draw = () => {
       if (destroyed) return;
-      rafId = requestAnimationFrame(draw);
+      schedule(draw);
       if (primaryVideo && primaryVideo.readyState >= 2) {
         ctx2d.drawImage(primaryVideo, 0, 0, canvas.width, canvas.height);
       }
       reportFps('canvas2d', '2D');
     };
-    rafId = requestAnimationFrame(draw);
+    schedule(draw);
   }
 
   // Boot pipeline asynchronously: WebGPU first -> WebGL2 Navier-Stokes -> WebGL2 Ripple -> Canvas2D
@@ -1549,6 +1558,12 @@ export function createGpuFluidEngine(
     },
     clearDye() {
       clearDyeRequested = true;
+    },
+    setActive(next) {
+      if (next === active) return;
+      active = next;
+      cancelAnimationFrame(rafId);
+      if (active && loop && !destroyed) rafId = requestAnimationFrame(loop);
     },
     destroy() {
       destroyed = true;

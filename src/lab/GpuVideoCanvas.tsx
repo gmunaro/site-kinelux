@@ -54,6 +54,7 @@ export const GpuVideoCanvas = forwardRef<GpuVideoCanvasHandle, GpuVideoCanvasPro
     },
     ref,
   ) {
+    const wrapperRef = useRef<HTMLDivElement | null>(null);
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const primaryVideoRef = useRef<HTMLVideoElement | null>(null);
     const secondaryVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -62,6 +63,23 @@ export const GpuVideoCanvas = forwardRef<GpuVideoCanvasHandle, GpuVideoCanvasPro
     onStatusRef.current = onStatus;
 
     const [videoReady, setVideoReady] = useState(false);
+    const [onScreen, setOnScreen] = useState(true);
+    // Off-screen canvases neither decode video nor run the fluid sim
+    const idle = paused || !onScreen;
+
+    useEffect(() => {
+      const el = wrapperRef.current;
+      if (!el || typeof IntersectionObserver === 'undefined') return;
+      const io = new IntersectionObserver(([entry]) => setOnScreen(entry?.isIntersecting ?? true), {
+        rootMargin: '120px 0px',
+      });
+      io.observe(el);
+      return () => io.disconnect();
+    }, []);
+
+    useEffect(() => {
+      engineRef.current?.setActive(onScreen);
+    }, [onScreen]);
 
     useImperativeHandle(ref, () => ({
       splash(nx, ny, dx, dy, radius) {
@@ -124,28 +142,19 @@ export const GpuVideoCanvas = forwardRef<GpuVideoCanvasHandle, GpuVideoCanvasPro
       });
     }, [mode, fluidIntensity, opticalGrain, chromaticStrength, ambientPulse, brushPersist, splitWipe]);
 
-    // Sync video sources & play state
+    // Hand new sources to the engine; poster shows until the first frame decodes
     useEffect(() => {
       setVideoReady(false);
       const v1 = primaryVideoRef.current;
       const v2 = secondaryVideoRef.current;
       engineRef.current?.setVideos(v1, secondarySrc ? v2 : null);
+    }, [primarySrc, secondarySrc]);
 
-      const startPlayback = () => {
-        if (paused) return;
-        void v1?.play().catch(() => {});
-        if (secondarySrc) {
-          void v2?.play().catch(() => {});
-        }
-      };
-      startPlayback();
-    }, [primarySrc, secondarySrc, paused]);
-
-    // Handle pause toggle cleanly
+    // Play only while visible and not paused by the page
     useEffect(() => {
       const v1 = primaryVideoRef.current;
       const v2 = secondaryVideoRef.current;
-      if (paused) {
+      if (idle) {
         v1?.pause();
         v2?.pause();
       } else {
@@ -154,7 +163,7 @@ export const GpuVideoCanvas = forwardRef<GpuVideoCanvasHandle, GpuVideoCanvasPro
           void v2?.play().catch(() => {});
         }
       }
-    }, [paused, secondarySrc]);
+    }, [idle, secondarySrc]);
 
     // Keep dual Final + Clay videos frame-locked within 45ms
     useEffect(() => {
@@ -172,7 +181,7 @@ export const GpuVideoCanvas = forwardRef<GpuVideoCanvasHandle, GpuVideoCanvasPro
     }, [secondarySrc]);
 
     return (
-      <div className={`relative overflow-hidden bg-black ${className}`}>
+      <div ref={wrapperRef} className={`relative overflow-hidden bg-black ${className}`}>
         {/* Instant poster underneath until decoded video frame arrives */}
         {posterSrc && !videoReady && (
           <img
@@ -187,7 +196,7 @@ export const GpuVideoCanvas = forwardRef<GpuVideoCanvasHandle, GpuVideoCanvasPro
         <video
           ref={primaryVideoRef}
           src={primarySrc}
-          autoPlay={!paused}
+          autoPlay={!idle}
           loop
           muted
           playsInline
@@ -201,7 +210,7 @@ export const GpuVideoCanvas = forwardRef<GpuVideoCanvasHandle, GpuVideoCanvasPro
           <video
             ref={secondaryVideoRef}
             src={secondarySrc}
-            autoPlay={!paused}
+            autoPlay={!idle}
             loop
             muted
             playsInline
@@ -214,7 +223,7 @@ export const GpuVideoCanvas = forwardRef<GpuVideoCanvasHandle, GpuVideoCanvasPro
         {/* Live WebGPU / WebGL2 Surface */}
         <canvas
           ref={canvasRef}
-          className="block h-full w-full touch-none select-none"
+          className="block h-full w-full touch-pan-y select-none"
         />
       </div>
     );
