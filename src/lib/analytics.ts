@@ -166,7 +166,11 @@ export function trackEvent(
 ): void {
   if (typeof window === 'undefined') return;
   if (isAnalyticsOptedOut()) return;
-  if (options.path.includes(HIDDEN_ADMIN_PATH) || options.path.includes('__studio-ops')) {
+  if (
+    options.path.includes(HIDDEN_ADMIN_PATH) ||
+    options.path.includes('__studio-ops') ||
+    options.path.includes('/lab')
+  ) {
     return;
   }
 

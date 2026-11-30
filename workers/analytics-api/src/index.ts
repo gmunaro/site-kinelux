@@ -53,7 +53,7 @@ const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 const RETENTION_DAYS = 365;
 const MAX_COLLECT_BYTES = 8192;
 const MAX_LEAD_BYTES = 8192;
-const BLOCKED_TRACKING_SEGMENTS = ['/ops-console', '/__studio-ops'];
+const BLOCKED_TRACKING_SEGMENTS = ['/ops-console', '/__studio-ops', '/lab'];
 
 const ALLOWED_EVENTS = new Set([
   'page_view',
@@ -674,6 +674,119 @@ export default {
       } catch {
         return jsonResponse({ error: 'invalid_payload' }, 400, request, env);
       }
+    }
+
+    // 1c. Creative Direction Lab voting endpoint (origin-checked, byte-bounded, rate-limited)
+    if (url.pathname === '/api/lab/votes' && request.method === 'POST') {
+      const origin = request.headers.get('Origin');
+      if (!isOriginAllowed(origin, env)) {
+        return jsonResponse({ error: 'origin_not_allowed' }, 403, request, env);
+      }
+      if (!checkRateLimit(`lab_votes:${clientIp}`, 10, 60_000)) {
+        return jsonResponse({ error: 'rate_limited' }, 429, request, env, { 'Retry-After': '60' });
+      }
+      try {
+        const bounded = await readBoundedBody(request, MAX_LEAD_BYTES);
+        if (!bounded.ok) {
+          return jsonResponse({ error: 'payload_size_invalid' }, bounded.status, request, env);
+        }
+        const body = JSON.parse(bounded.text) as Record<string, unknown>;
+        const voterName = String(body.voterName || 'Caio Alves').trim().slice(0, 80) || 'Caio Alves';
+        const rawDir = String(body.favoriteDirection || '').trim();
+        const favoriteDirection =
+          rawDir === 'A' || rawDir === 'B' || rawDir === 'C' || rawDir === 'hybrid' ? rawDir : '';
+        if (!favoriteDirection) {
+          return jsonResponse({ error: 'invalid_direction' }, 400, request, env);
+        }
+        const ratings =
+          body.ratings && typeof body.ratings === 'object'
+            ? JSON.stringify(body.ratings).slice(0, 200)
+            : '{}';
+        const selectedEffects = Array.isArray(body.selectedEffects)
+          ? JSON.stringify(body.selectedEffects.map((item) => String(item).slice(0, 60)).slice(0, 12))
+          : '[]';
+        const playerPreference = String(body.playerPreference || 'custom-r2').slice(0, 60);
+        const palettePreference = String(body.palettePreference || 'mono-black').slice(0, 60);
+        const removeNotes = String(body.removeNotes || '').trim().slice(0, 1000);
+        const referencesNotes = String(body.referencesNotes || '').trim().slice(0, 1000);
+        const generalNotes = String(body.generalNotes || '').trim().slice(0, 1500);
+
+        const id = `LAB-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+        const now = new Date().toISOString();
+
+        await env.DB.prepare(
+          `INSERT INTO lab_votes
+            (id, voter_name, favorite_direction, ratings_json, selected_effects_json, player_preference, palette_preference, remove_notes, references_notes, general_notes, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+          .bind(
+            id,
+            voterName,
+            favoriteDirection,
+            ratings,
+            selectedEffects,
+            playerPreference,
+            palettePreference,
+            removeNotes,
+            referencesNotes,
+            generalNotes,
+            now,
+          )
+          .run();
+
+        return jsonResponse({ ok: true, id, createdAt: now }, 201, request, env);
+      } catch {
+        return jsonResponse({ error: 'invalid_payload' }, 400, request, env);
+      }
+    }
+
+    // 1d. Protected Admin Lab Votes listing
+    if (url.pathname === '/api/admin/lab-votes' && request.method === 'GET') {
+      const admin = await requireAuthenticatedAdmin(request, env);
+      if (!admin) return jsonResponse({ error: 'unauthorized' }, 401, request, env);
+      const { results } = await env.DB.prepare(
+        `SELECT id, voter_name, favorite_direction, ratings_json, selected_effects_json, player_preference, palette_preference, remove_notes, references_notes, general_notes, created_at
+         FROM lab_votes ORDER BY created_at DESC LIMIT 50`,
+      ).all<{
+        id: string;
+        voter_name: string;
+        favorite_direction: string;
+        ratings_json: string;
+        selected_effects_json: string;
+        player_preference: string;
+        palette_preference: string;
+        remove_notes: string;
+        references_notes: string;
+        general_notes: string;
+        created_at: string;
+      }>();
+      return jsonResponse(
+        {
+          votes: results.map((r) => ({
+            id: r.id,
+            voterName: r.voter_name,
+            favoriteDirection: r.favorite_direction,
+            ratings: safeJsonParse(r.ratings_json),
+            selectedEffects: (() => {
+              try {
+                const parsed: unknown = JSON.parse(r.selected_effects_json);
+                return Array.isArray(parsed) ? parsed : [];
+              } catch {
+                return [];
+              }
+            })(),
+            playerPreference: r.player_preference,
+            palettePreference: r.palette_preference,
+            removeNotes: r.remove_notes,
+            referencesNotes: r.references_notes,
+            generalNotes: r.general_notes,
+            createdAt: r.created_at,
+          })),
+        },
+        200,
+        request,
+        env,
+      );
     }
 
     // 2. Start Google OAuth 2.0 + PKCE flow

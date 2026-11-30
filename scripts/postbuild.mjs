@@ -183,7 +183,8 @@ const CSP_POLICY = [
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
-  "img-src 'self' data: https:",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
   'frame-src https://player.vimeo.com https://www.youtube.com https://www.youtube-nocookie.com',
   `connect-src ${[...new Set(connectSources)].join(' ')}`,
   "object-src 'none'",
@@ -380,6 +381,17 @@ const adminHtml = baseHtml
   );
 fs.writeFileSync(path.join(adminDir, 'index.html'), adminHtml);
 
+// Hidden Creative Direction Lab route shell with explicit noindex + CSP
+const labDir = path.join(distDir, 'lab');
+fs.mkdirSync(labDir, { recursive: true });
+const labHtml = baseHtml
+  .replace(/<title>[\s\S]*?<\/title>/i, '<title>Kinelux · Direction Lab v1</title>')
+  .replace(
+    '</head>',
+    `  <meta http-equiv="Content-Security-Policy" content="${escapeHtml(CSP_POLICY)}" />\n  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />\n  </head>`,
+  );
+fs.writeFileSync(path.join(labDir, 'index.html'), labHtml);
+
 // 404.html with explicit noindex + CSP (never pretends to be the Home canonical)
 const notFoundHtml = baseHtml
   .replace(/<title>[\s\S]*?<\/title>/i, '<title>Página não encontrada | Kinelux Studios</title>')
@@ -399,12 +411,13 @@ fs.writeFileSync(path.join(distDir, '_redirects'), `${redirectsFile}\n`);
 // robots.txt blocking hidden admin console (both root and subpath installs)
 const originPath = new URL(`${siteOrigin}/`).pathname.replace(/\/+$/, '');
 const subpathRules = originPath
-  ? `Disallow: ${originPath}/ops-console\nDisallow: ${originPath}/__studio-ops\n`
+  ? `Disallow: ${originPath}/ops-console\nDisallow: ${originPath}/__studio-ops\nDisallow: ${originPath}/lab\n`
   : '';
 const robotsTxt = `User-agent: *
 Allow: /
 Disallow: /ops-console
 Disallow: /__studio-ops
+Disallow: /lab
 ${subpathRules}
 Sitemap: ${siteOrigin}/sitemap.xml
 `;

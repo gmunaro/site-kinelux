@@ -99,6 +99,7 @@ function createMockD1() {
   ]);
   const events: MockEventRow[] = [];
   const leads: MockLeadRow[] = [];
+  const labVotes: Array<Record<string, unknown>> = [];
   const audit: MockAuditRow[] = [];
   const revokedSessions = new Map<string, number>();
 
@@ -218,6 +219,9 @@ function createMockD1() {
             const rows = [...audit].sort((a, b) => b.timestamp.localeCompare(a.timestamp));
             return { results: rows as unknown as T[] };
           }
+          if (query.includes('FROM lab_votes')) {
+            return { results: [...labVotes].reverse() as unknown as T[] };
+          }
           return { results: [] };
         },
         async first<T = Record<string, unknown>>() {
@@ -288,6 +292,20 @@ function createMockD1() {
               source_path: String(args[9]),
               created_at: String(args[10]),
             });
+          } else if (query.includes('INSERT INTO lab_votes')) {
+            labVotes.push({
+              id: String(args[0]),
+              voter_name: String(args[1]),
+              favorite_direction: String(args[2]),
+              ratings_json: String(args[3]),
+              selected_effects_json: String(args[4]),
+              player_preference: String(args[5]),
+              palette_preference: String(args[6]),
+              remove_notes: String(args[7]),
+              references_notes: String(args[8]),
+              general_notes: String(args[9]),
+              created_at: String(args[10]),
+            });
           } else if (query.includes('INSERT INTO auth_audit_log')) {
             audit.push({
               id: String(args[0]),
@@ -327,7 +345,7 @@ function createMockD1() {
     },
   };
 
-  return { db, whitelist, events, leads, audit, revokedSessions };
+  return { db, whitelist, events, leads, labVotes, audit, revokedSessions };
 }
 
 const TEST_SECRET = 'super-secret-signing-key-32chars-minimum';
@@ -980,5 +998,79 @@ describe('Analytics & OAuth Worker HTTP security suite', () => {
       status = r.status;
     }
     expect(status).toBe(429);
+  });
+
+  it('persists creative direction lab votes and restricts reading votes to authenticated admins', async () => {
+    const { db, labVotes } = createMockD1();
+    const env = buildEnv(db);
+
+    const badOrigin = await worker.fetch(
+      new Request('https://api.example.workers.dev/api/lab/votes', {
+        method: 'POST',
+        headers: { Origin: 'https://evil.example.com', 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ favoriteDirection: 'A' }),
+      }),
+      env,
+    );
+    expect(badOrigin.status).toBe(403);
+
+    const badDir = await worker.fetch(
+      new Request('https://api.example.workers.dev/api/lab/votes', {
+        method: 'POST',
+        headers: { Origin: ALLOWED_ORIGIN, 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ favoriteDirection: 'Z' }),
+      }),
+      env,
+    );
+    expect(badDir.status).toBe(400);
+
+    const ok = await worker.fetch(
+      new Request('https://api.example.workers.dev/api/lab/votes', {
+        method: 'POST',
+        headers: {
+          Origin: ALLOWED_ORIGIN,
+          'Content-Type': 'text/plain;charset=UTF-8',
+          'CF-Connecting-IP': '198.51.100.77',
+        },
+        body: JSON.stringify({
+          voterName: 'Caio Alves',
+          favoriteDirection: 'B',
+          ratings: { A: 4, B: 5, C: 3 },
+          selectedEffects: ['hero-fluid', 'fluid-brush-breakdown'],
+          playerPreference: 'custom-r2',
+          palettePreference: 'mono-black',
+          removeNotes: 'Tirar badges amarelas',
+        }),
+      }),
+      env,
+    );
+    expect(ok.status).toBe(201);
+    const created = (await ok.json()) as { ok: boolean; id: string };
+    expect(created.ok).toBe(true);
+    expect(created.id.startsWith('LAB-')).toBe(true);
+    expect(labVotes.length).toBe(1);
+
+    const unauthRead = await worker.fetch(
+      new Request('https://api.example.workers.dev/api/admin/lab-votes', {
+        headers: { Origin: ALLOWED_ORIGIN },
+      }),
+      env,
+    );
+    expect(unauthRead.status).toBe(401);
+
+    const ownerCookie = await makeSessionCookie('owner@example.com', 'owner');
+    const authRead = await worker.fetch(
+      new Request('https://api.example.workers.dev/api/admin/lab-votes', {
+        headers: { Cookie: ownerCookie, Origin: ALLOWED_ORIGIN },
+      }),
+      env,
+    );
+    expect(authRead.status).toBe(200);
+    const list = (await authRead.json()) as {
+      votes: Array<{ id: string; voterName: string; favoriteDirection: string }>;
+    };
+    expect(list.votes.length).toBe(1);
+    expect(list.votes[0]!.voterName).toBe('Caio Alves');
+    expect(list.votes[0]!.favoriteDirection).toBe('B');
   });
 });

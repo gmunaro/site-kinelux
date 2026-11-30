@@ -171,10 +171,17 @@ export function applyRouteSeo(route: RouteView, locale: Locale): void {
 
   const origin = window.location.origin;
 
-  if (route.page === 'admin') {
-    document.title = 'Kinelux Ops Console';
+  if (route.page === 'admin' || route.page === 'lab') {
+    document.title =
+      route.page === 'admin' ? 'Kinelux Ops Console' : 'Kinelux · Direction Lab v1';
     upsertMeta('name', 'robots', 'noindex, nofollow, noarchive, nosnippet');
-    upsertMeta('name', 'description', 'Restricted console.');
+    upsertMeta(
+      'name',
+      'description',
+      route.page === 'admin'
+        ? 'Restricted console.'
+        : 'Laboratório interativo de direção artística e protótipos WebGPU da Kinelux Studios.',
+    );
     removeHeadSelectors([
       'link[rel="canonical"]',
       'link[rel="alternate"][hreflang]',

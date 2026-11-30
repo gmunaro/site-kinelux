@@ -53,6 +53,7 @@ describe('Router, bilingual paths and legacy Wix redirects', () => {
     expect(parseRoute('/site-kinelux/privacidade', '/site-kinelux')).toEqual({ page: 'privacy' });
     expect(parseRoute('/site-kinelux/en/privacy', '/site-kinelux')).toEqual({ page: 'privacy' });
     expect(parseRoute('/site-kinelux/ops-console', '/site-kinelux')).toEqual({ page: 'admin' });
+    expect(parseRoute('/site-kinelux/lab', '/site-kinelux')).toEqual({ page: 'lab' });
     expect(parseRoute('/site-kinelux/pagina-inexistente', '/site-kinelux')).toEqual({
       page: 'not-found',
       requestedPath: '/pagina-inexistente',

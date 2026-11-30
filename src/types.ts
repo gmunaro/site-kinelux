@@ -109,4 +109,5 @@ export type RouteView =
   | { page: 'careers' }
   | { page: 'privacy' }
   | { page: 'admin' }
+  | { page: 'lab' }
   | { page: 'not-found'; requestedPath: string };

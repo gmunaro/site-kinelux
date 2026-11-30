@@ -27,6 +27,7 @@ const CareersPage = lazy(() => import('./pages/CareersPage'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const AdminConsolePage = lazy(() => import('./pages/AdminConsolePage'));
+const CreativeLabPage = lazy(() => import('./pages/CreativeLabPage'));
 
 const LOCALE_STORAGE_KEY = 'kinelux_locale_v1';
 
@@ -134,7 +135,7 @@ export function App() {
 
   // Track scroll depth milestones (25, 50, 75, 90%)
   useEffect(() => {
-    if (route.page === 'admin') return;
+    if (route.page === 'admin' || route.page === 'lab') return;
     const onScroll = () => {
       const docHeight = document.documentElement.scrollHeight - window.innerHeight;
       if (docHeight <= 0) return;
@@ -247,6 +248,16 @@ export function App() {
       <MotionConfig reducedMotion="user">
         <Suspense fallback={pageFallback}>
           <AdminConsolePage onExit={() => navigate('/')} />
+        </Suspense>
+      </MotionConfig>
+    );
+  }
+
+  if (route.page === 'lab') {
+    return (
+      <MotionConfig reducedMotion="user">
+        <Suspense fallback={pageFallback}>
+          <CreativeLabPage onExit={() => navigate('/')} />
         </Suspense>
       </MotionConfig>
     );

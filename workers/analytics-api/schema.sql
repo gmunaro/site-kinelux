@@ -64,6 +64,22 @@ CREATE TABLE IF NOT EXISTS project_leads (
 
 CREATE INDEX IF NOT EXISTS idx_leads_created ON project_leads(created_at);
 
+CREATE TABLE IF NOT EXISTS lab_votes (
+  id TEXT PRIMARY KEY,
+  voter_name TEXT NOT NULL,
+  favorite_direction TEXT NOT NULL,
+  ratings_json TEXT NOT NULL,
+  selected_effects_json TEXT NOT NULL,
+  player_preference TEXT NOT NULL,
+  palette_preference TEXT NOT NULL,
+  remove_notes TEXT NOT NULL DEFAULT '',
+  references_notes TEXT NOT NULL DEFAULT '',
+  general_notes TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_lab_votes_created ON lab_votes(created_at);
+
 -- Seed your initial OAuth Whitelist in D1 manually after creating the database, e.g.:
 -- INSERT OR IGNORE INTO oauth_whitelist (email, display_name, role, active, added_by, created_at)
 -- VALUES ('owner@example.com', 'Owner', 'owner', 1, 'bootstrap', datetime('now'));
