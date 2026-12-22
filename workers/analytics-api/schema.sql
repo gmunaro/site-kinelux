@@ -15,12 +15,42 @@ CREATE TABLE IF NOT EXISTS analytics_events (
   utm_medium TEXT,
   utm_campaign TEXT,
   country TEXT,
-  meta_json TEXT
+  meta_json TEXT,
+  ip TEXT,
+  city TEXT,
+  region TEXT,
+  timezone TEXT,
+  provider TEXT,
+  browser TEXT,
+  os TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_events_timestamp ON analytics_events(timestamp);
 CREATE INDEX IF NOT EXISTS idx_events_event_ts ON analytics_events(event, timestamp);
 CREATE INDEX IF NOT EXISTS idx_events_path ON analytics_events(path);
+CREATE INDEX IF NOT EXISTS idx_events_visitor_ts ON analytics_events(visitor_id, timestamp);
+CREATE INDEX IF NOT EXISTS idx_events_session_ts ON analytics_events(session_id, timestamp);
+
+CREATE TABLE IF NOT EXISTS visit_replays (
+  session_id TEXT NOT NULL,
+  seq INTEGER NOT NULL,
+  visitor_id TEXT NOT NULL,
+  data TEXT NOT NULL,
+  bytes INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (session_id, seq)
+);
+
+CREATE INDEX IF NOT EXISTS idx_replays_created ON visit_replays(created_at);
+CREATE INDEX IF NOT EXISTS idx_replays_visitor ON visit_replays(visitor_id);
+
+-- Replay bytes per UTC day, in total ('all') and per IP ('ip:...'). Old days are deleted by the prune
+CREATE TABLE IF NOT EXISTS replay_usage (
+  day TEXT NOT NULL,
+  scope TEXT NOT NULL,
+  bytes INTEGER NOT NULL,
+  PRIMARY KEY (day, scope)
+) WITHOUT ROWID;
 
 CREATE TABLE IF NOT EXISTS oauth_whitelist (
   email TEXT PRIMARY KEY,
