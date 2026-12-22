@@ -27,7 +27,7 @@ import {
   PROJECTS,
   TEAM_MEMBERS,
 } from '../../data/kinelux';
-import { BREAKDOWNS, filmPreviewPath, HERO_SHOTS } from '../../data/films';
+import { BREAKDOWNS, filmPreviewLargePath, filmPreviewPath, HERO_SHOTS } from '../../data/films';
 import { ROUTE_SEO } from '../../data/seoCopy';
 import {
   canRemoveWhitelistRecord,
@@ -381,6 +381,7 @@ describe('Catalog media asset integrity', () => {
       ...TEAM_MEMBERS.map((t) => t.photo),
       ...BREAKDOWNS.flatMap((b) => [b.src, b.poster, b.loop]),
       ...PROJECTS.flatMap((p) => filmPreviewPath(p.slug) ?? []),
+      ...PROJECTS.flatMap((p) => filmPreviewLargePath(p.slug) ?? []),
       ...Object.values(ROUTE_SEO).map((r) => r.image),
       ...['hero-wide.mp4', 'hero-tall.mp4', 'hero-wide.jpg', 'hero-tall.jpg'].map(
         (file) => `media/loops/${file}`,

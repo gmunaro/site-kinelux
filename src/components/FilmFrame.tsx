@@ -1,5 +1,5 @@
 import { assetUrl } from '../lib/assets';
-import { filmPreviewPath } from '../data/films';
+import { filmPreviewLargePath, filmPreviewPath } from '../data/films';
 import { LoopVideo } from './LoopVideo';
 
 interface FilmFrameProps {
@@ -22,6 +22,7 @@ export function FilmFrame({
   className = 'aspect-video',
 }: FilmFrameProps) {
   const preview = filmPreviewPath(slug);
+  const large = filmPreviewLargePath(slug);
   return (
     <div data-film-frame={slug} className={`relative overflow-hidden bg-surface ${className}`}>
       <img
@@ -32,7 +33,9 @@ export function FilmFrame({
         fetchPriority={priority ? 'high' : undefined}
         className="absolute inset-0 h-full w-full object-cover"
       />
-      {preview && <LoopVideo src={assetUrl(preview)} />}
+      {preview && (
+        <LoopVideo src={assetUrl(preview)} largeSrc={large ? assetUrl(large) : undefined} />
+      )}
     </div>
   );
 }

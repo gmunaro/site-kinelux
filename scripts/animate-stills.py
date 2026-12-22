@@ -92,7 +92,7 @@ def render(session, name):
     source = cv2.imread(str(MEDIA / image))
     # The packshots of the strip carry letterbox bars; the page frames them at 2.35:1
     h, w = source.shape[:2]
-    out_w = 960
+    out_w = w // 2 * 2
     out_h = round(out_w * h / w / 2) * 2
     source = cv2.resize(source, (out_w, out_h), interpolation=cv2.INTER_AREA)
     near = depth_of(session, source)

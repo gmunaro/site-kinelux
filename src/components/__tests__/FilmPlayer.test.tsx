@@ -4,7 +4,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FilmPlayer, formatSmpte } from '../FilmPlayer';
-import { buildFilmItem, FILM_MASTERS, filmMasterPath } from '../../data/films';
+import { buildFilmItem, FILM_MASTERS, FILM_MASTERS_LARGE, filmMasterPath } from '../../data/films';
 import { INHOUSE_PROJECTS, PROJECTS } from '../../data/kinelux';
 import { embedUrlFor } from '../../lib/videoUrls';
 
@@ -12,7 +12,7 @@ import { embedUrlFor } from '../../lib/videoUrls';
 
 describe('Self-hosted film masters', () => {
   it('ships every mapped master as a faststart mp4 under public/', () => {
-    for (const rel of Object.values(FILM_MASTERS)) {
+    for (const rel of [...Object.values(FILM_MASTERS), ...Object.values(FILM_MASTERS_LARGE)]) {
       if (!rel) continue;
       const full = path.join(path.resolve('public'), rel);
       expect(fs.existsSync(full), `Missing film master: ${rel}`).toBe(true);
@@ -118,6 +118,19 @@ describe('FilmPlayer dialog', () => {
     expect(host.querySelector('iframe')?.getAttribute('src')).toContain('player.vimeo.com/video/1144668042');
     expect(host.querySelector('[aria-label="Fechar player"]')).not.toBeNull();
     expect(host.querySelector('a[href="https://vimeo.com/1144668042"]')?.textContent).toContain('Abrir no Vimeo');
+  });
+
+  it('plays the 4K master on a large screen and drops to 1080p when it fails', () => {
+    vi.spyOn(window.screen, 'width', 'get').mockReturnValue(3840);
+    vi.spyOn(window.screen, 'height', 'get').mockReturnValue(2160);
+    const film = buildFilmItem({ kind: 'vimeo', id: '1204338678' }, 'CORINTHIANS', 'Esportes da Sorte');
+    act(() => root.render(<FilmPlayer film={film} locale="pt" onClose={() => {}} />));
+    expect(host.querySelector('video')?.getAttribute('src')).toContain('corinthians-4k.mp4');
+    act(() => {
+      host.querySelector('video')?.dispatchEvent(new Event('error'));
+    });
+    expect(host.querySelector('video')?.getAttribute('src')).toContain('corinthians.mp4');
+    expect(host.querySelector('iframe')).toBeNull();
   });
 
   it('switches to the embed when the master fails to load', () => {
