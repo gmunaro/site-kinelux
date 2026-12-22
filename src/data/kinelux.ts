@@ -347,7 +347,8 @@ export const PROJECTS: ProjectItem[] = [
     client: 'Expocine',
     productionCompany: 'Kinelux Studios',
     year: '2023',
-    aspectRatio: '16/9',
+    duration: '01:17',
+    aspectRatio: '2.35/1',
     category: 'inhouse',
     disciplines: [
       { pt: 'Filme de abertura', en: 'Opening film' },
@@ -363,7 +364,7 @@ export const PROJECTS: ProjectItem[] = [
       en: 'Animatic, 3D animation, Dolby Atmos mix and DCP master.',
     },
     thumbnail: 'media/projects/expocine-23.jpg',
-    video: { kind: 'still-only' },
+    video: { kind: 'own', id: 'pietro' },
   },
   {
     slug: 'helga',
@@ -372,8 +373,8 @@ export const PROJECTS: ProjectItem[] = [
     productionCompany: 'Kinelux Studios',
     year: '2023',
     publishedAt: '2023-05-10',
-    duration: '20:04',
-    aspectRatio: '16/9',
+    duration: '20:20',
+    aspectRatio: '2.35/1',
     category: 'inhouse',
     disciplines: [
       { pt: 'Curta-metragem', en: 'Short film' },
@@ -534,6 +535,7 @@ export const INHOUSE_PROJECTS: InhouseProject[] = [
       en: '3D character animation made for the big screen, mixed in Dolby Atmos.',
     },
     image: 'media/projects/expocine-23.jpg',
+    video: { kind: 'own', id: 'pietro' },
   },
 ];
 

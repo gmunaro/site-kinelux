@@ -1,4 +1,5 @@
 import type { Locale, ProjectItem, RouteView } from '../types';
+import { filmMasterPath } from '../data/films';
 import { PROJECTS, SHOWREEL, SOCIAL_LINKS } from '../data/kinelux';
 import { ROUTE_SEO } from '../data/seoCopy';
 import { STUDIO_EMAIL } from './briefing';
@@ -153,6 +154,9 @@ export function buildProjectJsonLd(
   } else if (project.video.kind === 'youtube') {
     base.embedUrl = `https://www.youtube.com/embed/${project.video.id}`;
     base.contentUrl = `https://www.youtube.com/watch?v=${project.video.id}`;
+  } else {
+    const master = filmMasterPath(project.video);
+    if (master) base.contentUrl = buildAbsoluteUrl(assetUrl(master), origin);
   }
   return base;
 }

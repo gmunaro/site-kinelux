@@ -3,8 +3,11 @@ import type { FilmPlayerItem } from '../components/FilmPlayer';
 import { assetUrl } from '../lib/assets';
 import { PROJECTS, SHOWREEL } from './kinelux';
 
+/** Serves the long films, which do not fit GitHub Pages: 100 MB per file, 1 GB per site (workers/media). */
+const MEDIA_WORKER = 'https://kinelux-media.openstrut-relato.workers.dev';
+
 /**
- * Self-hosted web masters (1080p H.264 + AAC, faststart) under `public/media/films/`,
+ * Self-hosted web masters (1080p H.264 + AAC, faststart) under `public/media/films/` or on the media Worker,
  * keyed by the published `kind:id`. Films missing here play through the Vimeo/YouTube
  * embed inside the same player. Encode once with fixed settings before committing:
  * every re-encode stays in git history forever.
@@ -18,15 +21,19 @@ export const FILM_MASTERS: Partial<Record<string, string>> = {
   'vimeo:1152034327': 'media/films/alongue-se-blackthorn.mp4',
   'vimeo:1204338678': 'media/films/esportes-da-sorte-corinthians.mp4',
   'vimeo:1204337593': 'media/films/esportes-da-sorte-casa-do-chapeu.mp4',
+  'own:pietro': `${MEDIA_WORKER}/pietro.mp4`,
+  'youtube:QWZNMsBeMEA': `${MEDIA_WORKER}/helga.mp4`,
 };
 
 /** Masters above 1080p, by the path of their 1080p version. Only films finished above it have one. */
 export const FILM_MASTERS_LARGE: Partial<Record<string, string>> = {
   'media/films/esportes-da-sorte-corinthians.mp4': 'media/films/esportes-da-sorte-corinthians-4k.mp4',
   'media/films/mujira.mp4': 'media/films/mujira-2350.mp4',
+  [`${MEDIA_WORKER}/pietro.mp4`]: `${MEDIA_WORKER}/pietro-2390.mp4`,
+  [`${MEDIA_WORKER}/helga.mp4`]: `${MEDIA_WORKER}/helga-2350.mp4`,
 };
 
-/** Relative path of the self-hosted master for a video source, or null when it only exists as an embed. */
+/** Path under `public/`, or URL on the media Worker, of the self-hosted master for a video source, or null when it only exists as an embed. */
 export function filmMasterPath(video: VideoSource): string | null {
   if (video.kind === 'still-only') return null;
   return FILM_MASTERS[`${video.kind}:${video.id}`] ?? null;
@@ -87,6 +94,7 @@ const PREVIEW_SLUGS = new Set([
   'subway-sub-insano',
   'bb-tem-tem-tem',
   'helga',
+  'expocine-23',
   'shell-v-power',
   'bauducco-shippa',
   'hbo-champions',
@@ -101,6 +109,7 @@ export function filmPreviewPath(slug: string): string | null {
 
 export interface FilmBreakdown {
   slug: string;
+  /** Path under `public/`, or URL on the media Worker. */
   src: string;
   poster: string;
   /** Short muted cut that plays on the card. */
@@ -108,7 +117,7 @@ export interface FilmBreakdown {
   note: LocalizedText;
 }
 
-/** Real breakdown reels per film. HBO Champions has the storyboard/final pair instead (GoblinCompare). */
+/** Real breakdown reels per film. HBO Champions also has the storyboard/final pair (GoblinCompare). */
 export const BREAKDOWNS: FilmBreakdown[] = [
   {
     slug: 'bauducco-shippa',
@@ -148,6 +157,26 @@ export const BREAKDOWNS: FilmBreakdown[] = [
     note: {
       pt: 'O raio sobre a estátua e as marcas nos uniformes.',
       en: 'The lightning over the statue and the logos on the shirts.',
+    },
+  },
+  {
+    slug: 'hbo-champions',
+    src: 'media/films/breakdown-hbo-champions.mp4',
+    poster: 'media/loops/breakdown-hbo-champions.jpg',
+    loop: 'media/loops/breakdown-hbo-champions.mp4',
+    note: {
+      pt: 'O storyboard, o mundo do jogo montado em camadas e o goblin pronto.',
+      en: 'The storyboard, the game world built layer by layer and the finished goblin.',
+    },
+  },
+  {
+    slug: 'expocine-23',
+    src: `${MEDIA_WORKER}/breakdown-expocine-23.mp4`,
+    poster: 'media/loops/breakdown-expocine-23.jpg',
+    loop: 'media/loops/breakdown-expocine-23.mp4',
+    note: {
+      pt: 'O salto do elefante, do storyboard ao final, e a gravação em fundo verde.',
+      en: 'The elephant’s jump, from storyboard to final, and the green screen shoot.',
     },
   },
 ];

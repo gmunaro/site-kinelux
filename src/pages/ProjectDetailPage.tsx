@@ -114,14 +114,13 @@ export default function ProjectDetailPage({
         </dl>
       </div>
 
-      {(breakdown || project.slug === GOBLIN_PAIR_SLUG) && (
+      {breakdown && (
         <section className="mt-[clamp(4rem,8vw,7rem)]">
           <h2 className="display display-lg mb-6">{copy.work.breakdownTitle}</h2>
-          {breakdown ? (
-            <BreakdownCard breakdown={breakdown} locale={locale} onPlay={onPlayBreakdown} />
-          ) : (
-            <GoblinCompare locale={locale} onInteract={onCompare} />
-          )}
+          <div className="space-y-10">
+            {project.slug === GOBLIN_PAIR_SLUG && <GoblinCompare locale={locale} onInteract={onCompare} />}
+            {breakdown && <BreakdownCard breakdown={breakdown} locale={locale} onPlay={onPlayBreakdown} />}
+          </div>
         </section>
       )}
 

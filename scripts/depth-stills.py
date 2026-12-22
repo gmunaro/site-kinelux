@@ -27,7 +27,6 @@ STILLS = {
     **{f"p{n}": f"packshots/packshot-0{n}.jpg" for n in range(1, 9)},
     "karcher-bot": "projects/karcher-bot.jpg",
     "dicas-bradesco": "projects/dicas-bradesco.jpg",
-    "expocine-23": "projects/expocine-23.jpg",
 }
 
 # Subjects over a plain background are cut out at this nearness. Keep in step with `cutout` in

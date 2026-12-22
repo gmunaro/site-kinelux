@@ -22,7 +22,6 @@ export const STILLS = {
   p8: { travel: [0.014, 0.012], light: 0.5, tint: [0.8, 0.95, 1] },
   'karcher-bot': { travel: [0.032, 0.016], light: 0.7, tint: [1, 0.88, 0.8] },
   'dicas-bradesco': { travel: [0.028, 0.014], light: 0.5, tint: [1, 0.9, 0.75] },
-  'expocine-23': { travel: [0.032, 0.02], light: 0.9, tint: [1, 0.9, 0.85] },
 } satisfies Record<string, StillMotion>;
 
 export type StillId = keyof typeof STILLS;

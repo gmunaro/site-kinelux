@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { filmMasterPath } from '../src/data/films.ts';
 import { PROJECTS } from '../src/data/kinelux.ts';
 import { ROUTE_SEO } from '../src/data/seoCopy.ts';
 
@@ -184,6 +185,7 @@ function buildPageHtml({ lang, title, desc, image, pageUrl, ptUrl, enUrl, projec
             contentUrl: `https://www.youtube.com/watch?v=${video.id}`,
           }
         : {}),
+      ...(video.kind === 'own' ? { contentUrl: new URL(filmMasterPath(video), `${siteOrigin}/`).href } : {}),
     };
   }
 

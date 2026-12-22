@@ -370,7 +370,8 @@ export function App() {
         video,
         title,
         subtitle,
-        video.kind === 'vimeo' && video.id === '1249460549' ? '2.35/1' : '16/9',
+        // Every original is finished in 2.35
+        '2.35/1',
       ),
     );
     trackEvent('video_play', {

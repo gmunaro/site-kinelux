@@ -122,15 +122,25 @@ describe('SEO URL, JSON-LD and postbuild parity', () => {
     expect(videoLd.embedUrl).toBe('https://player.vimeo.com/video/1249460549');
     expect(videoLd.thumbnailUrl).toBe('https://kinelux.com.br/media/projects/vimeo-1249460549.jpg');
 
-    const expocine = PROJECTS.find((p) => p.slug === 'expocine-23')!;
-    const stillLd = buildProjectJsonLd(
-      expocine,
+    const pietro = PROJECTS.find((p) => p.slug === 'expocine-23')!;
+    const ownLd = buildProjectJsonLd(
+      pietro,
       'pt',
       'https://kinelux.com.br/projeto/expocine-23/',
       'https://kinelux.com.br',
     );
+    expect(ownLd['@type']).toBe('VideoObject');
+    expect(ownLd.contentUrl).toMatch(/^https:\/\/[^/]+\/pietro\.mp4$/);
+
+    const bradesco = PROJECTS.find((p) => p.slug === 'dicas-bradesco')!;
+    const stillLd = buildProjectJsonLd(
+      bradesco,
+      'pt',
+      'https://kinelux.com.br/projeto/dicas-bradesco/',
+      'https://kinelux.com.br',
+    );
     expect(stillLd['@type']).toBe('CreativeWork');
-    expect(stillLd.dateCreated).toBe('2023');
+    expect(stillLd.dateCreated).toBe('2024');
   });
 
   it('builds postbuild pages from the app catalog and keeps its legacy redirects in sync', () => {
@@ -400,7 +410,7 @@ describe('Catalog media asset integrity', () => {
     ];
 
     for (const rel of paths) {
-      if (rel === null) continue;
+      if (rel === null || rel.startsWith('https://')) continue;
       const full = path.join(publicDir, rel);
       expect(fs.existsSync(full), `Missing media asset: ${rel}`).toBe(true);
     }

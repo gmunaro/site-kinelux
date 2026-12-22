@@ -115,7 +115,7 @@ export function HomePage({
           <GoblinCompare locale={locale} onInteract={onCompare} />
 
           <h3 className="display display-md mt-16">{copy.breakdown.moreTitle}</h3>
-          <div className="mt-6 grid gap-x-6 gap-y-9 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-6 grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
             {BREAKDOWNS.map((breakdown) => {
               const project = projectBySlug(breakdown.slug);
               return (

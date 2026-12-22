@@ -6,7 +6,8 @@
 #   media/loops/breakdown-<slug>{,-hd}.mp4      idem, para os breakdowns
 #   media/loops/goblin-pair{,-hd}.mp4           clay em cima, final embaixo, no mesmo frame
 #   media/films/breakdown-<slug>.mp4            breakdown inteiro em 1080p, para o player
-# Uso: bash scripts/encode-loops.sh <pasta 03_Projects_Backup_2026 do NAS> [hero|clips|breakdowns ...]
+# Uso: bash scripts/encode-loops.sh <pasta 03_Projects_Backup_2026 do NAS> [hero|clips|breakdowns|goblin|pietro|helga ...]
+# pietro e helga gravam os filmes inteiros em $MEDIA_OUT, a pasta que workers/media/build-prebuilt.mjs publica.
 # Só regrave quando a edição mudar: cada versão fica no git.
 set -euo pipefail
 NAS=$1
@@ -33,6 +34,13 @@ BAUDUCCO_FX="$NAS/Bauducco_Breakdown/Breakdown/Breakdown_Bauducco_2_Site.mp4"
 ESPORTES_FX="$NAS/Corinthians/Breakdowns/FINAL/ES_Break_1_Site.mp4"
 UBER="$BREAK/Uber/UB_Uber_Breakdown_Screens.mp4"
 HELGA="$REEL/Helga_25_Vimeo.mp4"
+PIETRO_DIR="$NAS/../../1_Gabriel/DePietro/Renders/Final_Renders"
+PIETRO="$PIETRO_DIR/Depietro_kinelux.mp4"
+PIETRO_JUMP="$PIETRO_DIR/Instagram/KIN_Kinelux2023_VFX_JumpBreakdown_v02.mov"
+PIETRO_SET="$PIETRO_DIR/Instagram/DePietro_MakingOf_1.mov"
+GOBLIN_CLAY="$NAS/HBO_Breakdown/HBO_SIte2.mp4"
+GOBLIN_3D="$NAS/HBO_Breakdown/HBO_SIte1.mp4"
+GOBLIN_GAME="$BREAK/HBO/HBO_GoblinGame_Breakdown_Game_Completo.mov"
 
 seconds() { awk "BEGIN{print $2-$1}"; }
 
@@ -80,6 +88,11 @@ reel() { # slug arquivo: breakdown inteiro
   # shellcheck disable=SC2086
   ffmpeg -i "$2" -map 0:v:0 -vf scale=1920:-2:flags=lanczos $X264 $LARGE "../films/breakdown-$1.mp4"
 }
+film() { # entrada largura altura saida qualidade(crf) teto(Mb/s): filme inteiro com som, para o player
+  # shellcheck disable=SC2086
+  ffmpeg -i "$1" -map 0:v:0 -map 0:a:0 -vf "scale=$2:$3:flags=lanczos,setsar=1" ${X264/-an /} -c:a aac -b:a 256k \
+    -crf "$5" -maxrate "$6M" -bufsize "$(($6 * 3 / 2))M" "$4"
+}
 
 run_hero() {
   hero hero-wide 1920 1080 "-crf 22 -maxrate 8M -bufsize 12M" &
@@ -123,6 +136,32 @@ run_breakdowns() {
     -filter_complex "[0:v][1:v]vstack,split[a][b];[b]scale=1280:1440:flags=lanczos[s]" \
     -map "[a]" $X264 -crf 21 -maxrate 16M -bufsize 22M goblin-pair-hd.mp4 \
     -map "[s]" $X264 -crf 22 -maxrate 8M -bufsize 11M goblin-pair.mp4 &
+  wait
+}
+run_pietro() {
+  film "$PIETRO" 1920 804 "$MEDIA_OUT/pietro.mp4" 20 6 &
+  film "$PIETRO" 2390 1000 "$MEDIA_OUT/pietro-2390.mp4" 19 9 &
+  montage expocine-23 804 "$PIETRO" 14.34 16.2 - "$PIETRO" 24.88 26.8 - "$PIETRO" 26.88 28.9 - "$PIETRO" 29 31.05 - &
+  wait
+  montage breakdown-expocine-23 1080 "$PIETRO_JUMP" 2.05 3 - "$PIETRO_JUMP" 4.3 6 - "$PIETRO_JUMP" 6.2 9.2 - &
+  # Do storyboard ao salto final e, em seguida, a gravação em fundo verde
+  # shellcheck disable=SC2086
+  ffmpeg -t 9.3 -i "$PIETRO_JUMP" -i "$PIETRO_SET" -filter_complex \
+    "[0:v]scale=1920:1080,setsar=1,fps=24[a];[1:v]scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080,setsar=1,fps=24[b];[0:a]afade=t=out:st=8.9:d=0.4[c];[a][c][b][1:a]concat=n=2:v=1:a=1[v][s]" \
+    -map "[v]" -map "[s]" ${X264/-an /} -c:a aac -b:a 192k $LARGE "$MEDIA_OUT/breakdown-expocine-23.mp4" &
+  wait
+}
+run_goblin() {
+  montage breakdown-hbo-champions 1080 "$GOBLIN_3D" 1.4 7 - &
+  # shellcheck disable=SC2086
+  ffmpeg -i "$GOBLIN_CLAY" -i "$GOBLIN_3D" -t 7.1 -i "$GOBLIN_GAME" -filter_complex \
+    "[0:v]fps=24,setsar=1[a];[1:v]fps=24,setsar=1[b];[2:v]fps=24,setsar=1[c];[a][b][c]concat=n=3:v=1[v]" \
+    -map "[v]" $X264 $LARGE ../films/breakdown-hbo-champions.mp4 &
+  wait
+}
+run_helga() {
+  film "$HELGA" 1920 816 "$MEDIA_OUT/helga.mp4" 20 6 &
+  film "$HELGA" 2350 1000 "$MEDIA_OUT/helga-2350.mp4" 19 8 & # até 1,3 GB: limite de workers/media
   wait
 }
 

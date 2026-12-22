@@ -11,6 +11,8 @@ export type ProjectCategory = 'commercial' | 'vfx3d' | 'inhouse';
 export type VideoSource =
   | { kind: 'vimeo'; id: string }
   | { kind: 'youtube'; id: string }
+  /** Only on this site, as the master listed in src/data/films.ts. */
+  | { kind: 'own'; id: string }
   | { kind: 'still-only' };
 
 export interface ProjectItem {

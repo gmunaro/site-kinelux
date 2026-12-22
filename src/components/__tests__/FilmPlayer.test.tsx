@@ -13,7 +13,8 @@ import { embedUrlFor } from '../../lib/videoUrls';
 describe('Self-hosted film masters', () => {
   it('ships every mapped master as a faststart mp4 under public/', () => {
     for (const rel of [...Object.values(FILM_MASTERS), ...Object.values(FILM_MASTERS_LARGE)]) {
-      if (!rel) continue;
+      // The ones on the media Worker are checked by its own tests and after each deploy
+      if (!rel || rel.startsWith('https://')) continue;
       const full = path.join(path.resolve('public'), rel);
       expect(fs.existsSync(full), `Missing film master: ${rel}`).toBe(true);
       // moov before mdat lets the player start before the whole file downloads
@@ -43,10 +44,16 @@ describe('Self-hosted film masters', () => {
     expect(withMaster.poster).toBe(`${import.meta.env.BASE_URL}media/projects/vimeo-1194135287.jpg`);
     expect(withMaster.embed).toEqual({ kind: 'vimeo', id: '1194135287' });
 
-    const embedOnly = buildFilmItem({ kind: 'youtube', id: 'QWZNMsBeMEA' }, 'HELGA');
-    expect(filmMasterPath({ kind: 'youtube', id: 'QWZNMsBeMEA' })).toBeNull();
+    const embedOnly = buildFilmItem({ kind: 'vimeo', id: '1144668042' }, 'BLACKHAWK');
+    expect(filmMasterPath({ kind: 'vimeo', id: '1144668042' })).toBeNull();
     expect(embedOnly.src).toBeUndefined();
-    expect(embedOnly.embed).toEqual({ kind: 'youtube', id: 'QWZNMsBeMEA' });
+    expect(embedOnly.embed).toEqual({ kind: 'vimeo', id: '1144668042' });
+
+    // On the media Worker: the URL must not get the site's base in front of it
+    const helga = buildFilmItem({ kind: 'youtube', id: 'QWZNMsBeMEA' }, 'HELGA');
+    expect(helga.src).toMatch(/^https:\/\/[^/]+\/helga\.mp4$/);
+    expect(helga.largeSrc).toMatch(/^https:\/\/[^/]+\/helga-2350\.mp4$/);
+    expect(helga.embed).toEqual({ kind: 'youtube', id: 'QWZNMsBeMEA' });
   });
 
   it('formats 24fps SMPTE timecode and embed autoplay flags', () => {
