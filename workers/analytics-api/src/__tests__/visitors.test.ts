@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import worker, {
   SESSION_COOKIE,
   createSessionToken,
@@ -10,9 +10,15 @@ import worker, {
   type D1Database,
   type D1PreparedStatement,
   type Env,
+  type ExecutionContext,
 } from '../index';
 import { REPLAY_MAX_CHUNK_BYTES } from '../../../../src/lib/replay';
-import { pruneReplays } from '../replays';
+import {
+  pruneReplays,
+  quotaScope,
+  REPLAY_DAILY_BYTES,
+  REPLAY_DAILY_BYTES_PER_IP,
+} from '../replays';
 import { describeUserAgent, maskIp } from '../visitors';
 
 const ORIGIN = 'https://gmunaro.github.io';
@@ -73,19 +79,23 @@ beforeEach(() => {
   };
 });
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 interface Visit {
   visitor: string;
   session: string;
   event?: string;
   path?: string;
-  meta?: Record<string, string>;
+  meta?: unknown;
   ip?: string;
   city?: string;
   referrer?: string;
 }
 
 /** Sends an event the way the site does, with the data Cloudflare adds at the edge. */
-async function collect(visit: Visit) {
+async function collect(visit: Visit, ctx?: ExecutionContext) {
   const request = new Request(`${API}/api/collect`, {
     method: 'POST',
     headers: {
@@ -119,7 +129,7 @@ async function collect(visit: Visit) {
       longitude: '-46.6',
     },
   });
-  const response = await worker.fetch(request, env);
+  const response = await worker.fetch(request, env, ctx);
   expect(response.status).toBe(202);
 }
 
@@ -309,11 +319,11 @@ describe('visitor data', () => {
       )
       .run(new Date().toISOString());
     migrated.exec(migrationSql);
-    for (const table of ['analytics_events', 'visit_replays']) {
+    for (const table of ['analytics_events', 'visit_replays', 'replay_usage']) {
       expect(columns(migrated, table)).toEqual(columns(sqlite, table));
     }
 
-    sqlite.exec('DROP TABLE analytics_events; DROP TABLE visit_replays');
+    sqlite.exec('DROP TABLE analytics_events; DROP TABLE visit_replays; DROP TABLE replay_usage');
     migrated.exec(schemaSql);
     migrated.exec(
       "INSERT INTO oauth_whitelist VALUES ('owner@example.com','o','owner',1,'b','2026-11-29')",
@@ -322,6 +332,45 @@ describe('visitor data', () => {
     expect((await listVisitors()).visitors[0]).toMatchObject({ id: 'vis_old', ip: null, city: null });
     expect((await adminGet('visitors/vis_old', 'owner')).status).toBe(200);
     expect((await adminGet('analytics', 'owner')).status).toBe(200);
+  });
+
+  it('keeps only plain values in the event details, so a hostile event cannot break the console', async () => {
+    const poison = { toString: 1, valueOf: 1 };
+    await collect({
+      visitor: 'vis_a',
+      session: 'ses_a1',
+      event: 'video_play',
+      meta: { title: poison, slug: 'shell', list: [1], none: null, ok: true, percent: 50 },
+    });
+    await collect({ visitor: 'vis_a', session: 'ses_a1', meta: [poison] });
+    const saved = sqlite.prepare('SELECT meta_json FROM analytics_events ORDER BY event').all();
+    expect(saved.map((row) => row.meta_json)).toEqual([
+      null,
+      '{"slug":"shell","ok":true,"percent":50}',
+    ]);
+
+    const vote = await worker.fetch(
+      new Request(`${API}/api/lab/votes`, {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ favoriteDirection: 'A', ratings: { A: poison, B: 5 } }),
+      }),
+      env,
+    );
+    expect(vote.status).toBe(201);
+    expect(sqlite.prepare('SELECT ratings_json FROM lab_votes').get()?.ratings_json).toBe('{"B":5}');
+
+    // The same data, recorded before the check existed
+    sqlite
+      .prepare("UPDATE analytics_events SET meta_json = ? WHERE event = 'video_play'")
+      .run(JSON.stringify({ title: poison, slug: poison }));
+    sqlite.prepare('UPDATE lab_votes SET ratings_json = ?').run(JSON.stringify({ A: poison, B: 5 }));
+    for (const route of ['analytics', 'visitors', 'visitors/vis_a', 'lab-votes']) {
+      const { status, text } = await adminGet(route, 'owner');
+      expect([route, status]).toEqual([route, 200]);
+      expect(text).not.toContain('valueOf');
+    }
+    expect((await adminGet('lab-votes', 'owner')).text).toContain('"ratings":{"B":5}');
   });
 
   it('names browsers and systems', () => {
@@ -349,12 +398,12 @@ describe('visit replay', () => {
       ],
       ...over,
     });
-  const post = async (body: string, origin = ORIGIN) =>
+  const post = async (body: string, origin = ORIGIN, ip = '189.45.12.7') =>
     (
       await worker.fetch(
         new Request(`${API}/api/replay`, {
           method: 'POST',
-          headers: { Origin: origin, 'Content-Type': 'text/plain' },
+          headers: { Origin: origin, 'Content-Type': 'text/plain', 'CF-Connecting-IP': ip },
           body,
         }),
         env,
@@ -435,7 +484,101 @@ describe('visit replay', () => {
     sqlite
       .prepare('UPDATE visit_replays SET created_at = ? WHERE seq = 0')
       .run(new Date(Date.now() - 91 * 86400000).toISOString());
+    sqlite.exec("INSERT INTO replay_usage VALUES ('2020-01-01', 'all', 5)");
     await pruneReplays(env.DB);
     expect(stored()).toBe(1);
+    const days = sqlite.prepare('SELECT DISTINCT day FROM replay_usage').all();
+    expect(days.map((row) => row.day)).toEqual([new Date().toISOString().slice(0, 10)]);
+  });
+
+  const usage = () =>
+    Object.fromEntries(
+      sqlite
+        .prepare('SELECT scope, bytes FROM replay_usage')
+        .all()
+        .map((row) => [row.scope, row.bytes]),
+    );
+  const setUsage = (scope: string, bytes: number) =>
+    sqlite
+      .prepare('INSERT OR REPLACE INTO replay_usage VALUES (?, ?, ?)')
+      .run(new Date().toISOString().slice(0, 10), scope, bytes);
+
+  it('stops at the daily limit of the IP, whatever the session id, and other IPs go on', async () => {
+    expect(await post(chunk())).toBe(202);
+    expect(usage()).toEqual({ all: 1000, 'ip:189.45.12.7': 1000 });
+    setUsage('ip:189.45.12.7', REPLAY_DAILY_BYTES_PER_IP - 1000);
+    expect(await post(chunk({ sessionId: 'ses_new1' }))).toBe(202);
+    expect(await post(chunk({ sessionId: 'ses_new2' }))).toBe(429);
+    expect(usage()).toEqual({ all: 2000, 'ip:189.45.12.7': REPLAY_DAILY_BYTES_PER_IP });
+    expect(await post(chunk({ sessionId: 'ses_new3' }), ORIGIN, '177.8.9.10')).toBe(202);
+    expect(stored()).toBe(3);
+  });
+
+  it('stops at the daily limit of the whole site without touching events or quote requests', async () => {
+    setUsage('all', REPLAY_DAILY_BYTES - 999);
+    expect(await post(chunk())).toBe(429);
+    expect(usage()).toEqual({ all: REPLAY_DAILY_BYTES - 999 });
+    expect(stored()).toBe(0);
+    await collect({ visitor: 'vis_a', session: 'ses_a1' });
+    const lead = await worker.fetch(
+      new Request(`${API}/api/leads`, {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Ana', contact: 'ana@example.com' }),
+      }),
+      env,
+    );
+    expect(lead.status).toBe(201);
+  });
+
+  it('counts a whole IPv6 network as one address', () => {
+    expect(quotaScope('2804:14c:1:2::3')).toBe('ip:2804:14c:1:2');
+    expect(quotaScope('2804:14C:1:2:aaaa:b:c:d')).toBe('ip:2804:14c:1:2');
+    expect(quotaScope('2804:14c::1')).toBe(quotaScope('2804:14c::2'));
+    expect(quotaScope('2804:14c::1')).toBe('ip:2804:14c:0:0');
+  });
+
+  it('answers with an error, not a crash, when the tables do not exist yet', async () => {
+    sqlite.exec('DROP TABLE visit_replays; DROP TABLE replay_usage');
+    expect(await post(chunk())).toBe(503);
+    await collect({ visitor: 'vis_a', session: 'ses_a1' });
+  });
+
+  it('deletes expired recordings from a drawn event and from a login', async () => {
+    const pending: Promise<unknown>[] = [];
+    const ctx = { waitUntil: (task: Promise<unknown>) => void pending.push(task) };
+    const expire = async () => {
+      sqlite.exec('DELETE FROM visit_replays');
+      await post(chunk());
+      sqlite.exec("UPDATE visit_replays SET created_at = '2020-01-01T00:00:00.000Z'");
+    };
+    await expire();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.02);
+    await collect({ visitor: 'vis_a', session: 'ses_a1' }, ctx);
+    await Promise.all(pending);
+    expect(stored()).toBe(1);
+    random.mockReturnValue(0.019);
+    await collect({ visitor: 'vis_a', session: 'ses_a1' }, ctx);
+    await Promise.all(pending);
+    expect(stored()).toBe(0);
+
+    await expire();
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+      Response.json(
+        String(input).includes('/token')
+          ? { access_token: 'token' }
+          : { email: 'owner@example.com', email_verified: true, name: 'Owner' },
+      ),
+    );
+    const login = await worker.fetch(
+      new Request(`${API}/api/auth/callback?code=good&state=st1`, {
+        headers: { Cookie: 'kinelux_oauth_state=st1; kinelux_oauth_pkce=verifier' },
+      }),
+      { ...env, GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: 'secret' },
+      ctx,
+    );
+    expect(login.headers.get('Set-Cookie')).toContain(SESSION_COOKIE);
+    await Promise.all(pending);
+    expect(stored()).toBe(0);
   });
 });

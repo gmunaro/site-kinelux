@@ -1,4 +1,5 @@
 import { fetchLabVotes } from '../../lib/adminApi';
+import { cleanMeta } from '../../lib/eventMeta';
 import { dateTime } from './format';
 import { AsyncView, Empty, useAsync } from './ui';
 
@@ -40,7 +41,7 @@ export function LabVotesTab({ refreshKey }: { refreshKey: number }) {
                         [
                           'Notas',
                           ['A', 'B', 'C']
-                            .map((key) => `${key} ${String(vote.ratings[key] ?? '-')}`)
+                            .map((key) => `${key} ${String(cleanMeta(vote.ratings)[key] ?? '-')}`)
                             .join(', '),
                         ],
                         ['Efeitos', vote.selectedEffects.map(String).join(', ')],

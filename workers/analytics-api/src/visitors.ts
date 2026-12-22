@@ -1,3 +1,4 @@
+import { parseMeta } from '../../../src/lib/eventMeta';
 import type { D1Database } from './index';
 
 export interface VisitorOrigin {
@@ -342,15 +343,6 @@ export async function readVisitor(db: D1Database, visitorId: string, fullIp: boo
       visits: Number(row.visits),
     })),
   };
-}
-
-function parseMeta(raw: string | null): Record<string, unknown> {
-  try {
-    const parsed: unknown = raw ? JSON.parse(raw) : null;
-    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
 }
 
 /** New (one visit) against returning (more than one) among the visitors active since `cutoff`. */

@@ -8,6 +8,7 @@ import {
   type WhitelistRecord,
   type WhitelistRole,
 } from './whitelist';
+import { cleanMeta, parseMeta } from '../../../src/lib/eventMeta';
 import { REPLAY_MAX_CHUNK_BYTES } from '../../../src/lib/replay';
 import { pruneReplays, readReplay, saveReplayChunk } from './replays';
 import {
@@ -190,16 +191,6 @@ export async function verifySessionToken(
     return parsed;
   } catch {
     return null;
-  }
-}
-
-function safeJsonParse(raw: string | null): Record<string, unknown> {
-  if (!raw) return {};
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
-  } catch {
-    return {};
   }
 }
 
@@ -592,6 +583,7 @@ export default {
             ? body.device
             : 'desktop';
         const visitor = readVisitorOrigin(request);
+        const meta = cleanMeta(body.meta);
 
         await env.DB.prepare(
           `INSERT INTO analytics_events
@@ -613,7 +605,7 @@ export default {
             body.utmMedium ? String(body.utmMedium).slice(0, 80) : null,
             body.utmCampaign ? String(body.utmCampaign).slice(0, 80) : null,
             visitor.country,
-            body.meta ? JSON.stringify(body.meta).slice(0, 1000) : null,
+            Object.keys(meta).length ? JSON.stringify(meta) : null,
             visitor.ip,
             visitor.city,
             visitor.region,
@@ -646,9 +638,19 @@ export default {
       if (!bounded.ok) {
         return jsonResponse({ error: 'payload_size_invalid' }, bounded.status, request, env);
       }
-      return (await saveReplayChunk(env.DB, bounded.text))
-        ? jsonResponse({ ok: true }, 202, request, env)
-        : jsonResponse({ error: 'invalid_payload' }, 400, request, env);
+      try {
+        const result = await saveReplayChunk(env.DB, bounded.text, clientIp);
+        if (result === 'invalid') {
+          return jsonResponse({ error: 'invalid_payload' }, 400, request, env);
+        }
+        if (result === 'over_quota') {
+          return jsonResponse({ error: 'replay_quota_reached' }, 429, request, env);
+        }
+        return jsonResponse({ ok: true }, 202, request, env);
+      } catch {
+        // For example, the migration that creates the tables was not applied yet
+        return jsonResponse({ error: 'replay_unavailable' }, 503, request, env);
+      }
     }
 
     // 1b. Public server-side lead capture endpoint (honeypot + byte-bounded + optional webhook notification)
@@ -745,10 +747,7 @@ export default {
         if (!favoriteDirection) {
           return jsonResponse({ error: 'invalid_direction' }, 400, request, env);
         }
-        const ratings =
-          body.ratings && typeof body.ratings === 'object'
-            ? JSON.stringify(body.ratings).slice(0, 200)
-            : '{}';
+        const ratings = JSON.stringify(cleanMeta(body.ratings, 200));
         const selectedEffects = Array.isArray(body.selectedEffects)
           ? JSON.stringify(body.selectedEffects.map((item) => String(item).slice(0, 60)).slice(0, 12))
           : '[]';
@@ -813,7 +812,7 @@ export default {
             id: r.id,
             voterName: r.voter_name,
             favoriteDirection: r.favorite_direction,
-            ratings: safeJsonParse(r.ratings_json),
+            ratings: parseMeta(r.ratings_json),
             selectedEffects: (() => {
               try {
                 const parsed: unknown = JSON.parse(r.selected_effects_json);
@@ -1240,7 +1239,7 @@ export default {
       const filmCounts = new Map<string, number>();
       const caseCounts = new Map<string, number>();
       for (const row of projectRows.results) {
-        const meta = safeJsonParse(row.meta_json);
+        const meta = parseMeta(row.meta_json);
         const label =
           row.event === 'showreel_play'
             ? String(meta.title || 'Showreel 10 Years')
@@ -1302,7 +1301,7 @@ export default {
             device: r.device,
             viewport: r.viewport,
             referrer: r.referrer,
-            meta: r.meta_json ? safeJsonParse(r.meta_json) : undefined,
+            meta: r.meta_json ? parseMeta(r.meta_json) : undefined,
           })),
           leadsRedacted: !canViewLeads,
           leadsTotal: canViewLeads ? Number(leadsCountRow?.total || 0) : 0,

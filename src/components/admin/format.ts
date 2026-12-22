@@ -1,4 +1,5 @@
 import type { VisitorOrigin } from '../../lib/adminApi';
+import { cleanMeta } from '../../lib/eventMeta';
 
 const countries = new Intl.DisplayNames(['pt-BR'], { type: 'region' });
 
@@ -84,7 +85,8 @@ export function eventLabel(
   path: string,
   meta: Record<string, unknown> | undefined,
 ): string {
-  const detail = (key: string) => String(meta?.[key] ?? '');
+  const safe = cleanMeta(meta);
+  const detail = (key: string) => String(safe[key] ?? '');
   switch (event) {
     case 'page_view':
       return `Abriu ${path}`;

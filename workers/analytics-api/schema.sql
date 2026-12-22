@@ -44,6 +44,14 @@ CREATE TABLE IF NOT EXISTS visit_replays (
 CREATE INDEX IF NOT EXISTS idx_replays_created ON visit_replays(created_at);
 CREATE INDEX IF NOT EXISTS idx_replays_visitor ON visit_replays(visitor_id);
 
+-- Replay bytes per UTC day, in total ('all') and per IP ('ip:...'). Old days are deleted by the prune
+CREATE TABLE IF NOT EXISTS replay_usage (
+  day TEXT NOT NULL,
+  scope TEXT NOT NULL,
+  bytes INTEGER NOT NULL,
+  PRIMARY KEY (day, scope)
+) WITHOUT ROWID;
+
 CREATE TABLE IF NOT EXISTS oauth_whitelist (
   email TEXT PRIMARY KEY,
   display_name TEXT NOT NULL,

@@ -13,11 +13,15 @@ const TEXT = {
     sections: [
       [
         'Navegação',
-        'Guardamos o endereço IP, a cidade aproximada, o provedor de internet, o navegador, o sistema, o idioma, o tipo de tela, a origem do acesso, as páginas e os filmes vistos. Um código aleatório liga as visitas feitas no mesmo navegador, e assim vemos o histórico delas. Usamos isso para entender a audiência do site, por até 12 meses. Não há anúncios nem venda de dados.',
+        'Guardamos o endereço IP, a cidade aproximada, a região, o país, o fuso horário, o provedor de internet, o navegador, o sistema, o idioma, o tipo e o tamanho da tela e a origem do acesso. Um código aleatório liga as visitas feitas no mesmo navegador, e assim vemos o histórico delas. Usamos isso para entender a audiência do site, por até 12 meses. Não há anúncios nem venda de dados.',
+      ],
+      [
+        'O que você faz no site',
+        'Junto com esses dados, registramos as páginas abertas e até onde você rolou, os filmes e projetos vistos, as comparações de cena, os filtros usados, a troca de idioma, os cliques em links externos e a cópia do nosso email. No pedido de orçamento, registramos quando ele é aberto, enviado ou copiado, por qual botão e o tipo de projeto escolhido. Esses registros também ficam por até 12 meses.',
       ],
       [
         'Reconstituição da visita',
-        'Também gravamos a navegação, a rolagem, o movimento do cursor e os cliques, para rever como a visita aconteceu. Essa gravação fica guardada por 90 dias. Ela nunca inclui o que você digita.',
+        'Também gravamos a navegação, a rolagem, o movimento do cursor, os cliques e o uso do player de filmes, para rever como a visita aconteceu. Do pedido de orçamento, a gravação mostra só que ele foi aberto, fechado, enviado ou copiado: o cursor e os cliques dentro do formulário ficam de fora, e nada do que você digita é gravado. Ela fica guardada por 90 dias.',
       ],
       [
         'Pedidos de orçamento',
@@ -42,11 +46,15 @@ const TEXT = {
     sections: [
       [
         'Browsing',
-        'We store the IP address, approximate city, internet provider, browser, operating system, language, screen type, where the visit came from, and the pages and films viewed. A random code links the visits made from the same browser, which gives us their history. We use this to understand our audience, for up to 12 months. There are no ads and no sale of data.',
+        'We store the IP address, approximate city, region, country, time zone, internet provider, browser, operating system, language, screen type and size, and where the visit came from. A random code links the visits made from the same browser, which gives us their history. We use this to understand our audience, for up to 12 months. There are no ads and no sale of data.',
+      ],
+      [
+        'What you do on the site',
+        'Along with that data, we record the pages opened and how far you scrolled, the films and projects viewed, scene comparisons, filters used, language changes, clicks on external links and copies of our email address. For the quote request, we record when it is opened, sent or copied, with which button, and the project type chosen. These records are also kept for up to 12 months.',
       ],
       [
         'Visit replay',
-        'We also record navigation, scrolling, cursor movement and clicks, so we can review how a visit went. This recording is kept for 90 days. It never includes what you type.',
+        'We also record navigation, scrolling, cursor movement, clicks and use of the film player, so we can review how a visit went. For the quote request, the recording only shows that it was opened, closed, sent or copied: the cursor and clicks inside the form are left out, and nothing you type is recorded. It is kept for 90 days.',
       ],
       [
         'Quote requests',
