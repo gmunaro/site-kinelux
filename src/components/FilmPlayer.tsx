@@ -5,6 +5,7 @@ import {
   ExternalLink,
   Layers,
   Maximize2,
+  Minimize2,
   Pause,
   Play,
   Volume2,
@@ -15,6 +16,7 @@ import { useReducedMotion } from 'motion/react';
 import type { Locale, VideoSource } from '../types';
 import { getCopy } from '../data/i18n';
 import { useFocusTrap } from '../lib/useFocusTrap';
+import { useMediaQuery } from '../lib/useAmbientVideo';
 import { embedUrlFor, externalUrlFor } from '../lib/videoUrls';
 
 /** What the player shows. `src` plays natively; without it (or if it fails to load) `embed` is used. */
@@ -47,6 +49,7 @@ type MatteGuide = 'off' | '2.35:1' | '1.85:1';
 
 const FPS = 24;
 const SEEK_SECONDS = 5;
+const CONTROLS_IDLE_MS = 2800;
 
 /** HH:MM:SS:FF at 24fps. */
 export function formatSmpte(seconds: number): string {
@@ -103,10 +106,16 @@ function FilmPlayerDialog({
   const [firstFrameMs, setFirstFrameMs] = useState<number | null>(null);
   const [matte, setMatte] = useState<MatteGuide>('off');
   const [useSecondary, setUseSecondary] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [idle, setIdle] = useState(false);
+  const touch = useMediaQuery('(pointer: coarse)');
+  const phoneOnItsSide = useMediaQuery('(orientation: landscape) and (max-height: 500px)');
 
   useFocusTrap(containerRef, true, onClose);
 
   const native = Boolean(film.src) && !nativeFailed;
+  // The film takes the whole screen and the controls float over it
+  const immersive = native && (fullscreen || phoneOnItsSide);
   const activeSrc = useSecondary && film.secondarySrc ? film.secondarySrc : (film.src ?? '');
   const embedUrl = !native && film.embed ? embedUrlFor(film.embed, !reducedMotion) : null;
   const externalUrl = film.embed ? externalUrlFor(film.embed) : null;
@@ -173,12 +182,48 @@ function FilmPlayerDialog({
     if (document.fullscreenElement) {
       void document.exitFullscreen().catch(() => {});
     } else if (el.requestFullscreen) {
-      void el.requestFullscreen().catch(() => {});
+      void el
+        .requestFullscreen()
+        .then(() =>
+          // Android turns the film sideways; elsewhere the lock is refused and the visitor turns the phone
+          (screen.orientation as ScreenOrientation & { lock?: (to: 'landscape') => Promise<void> }).lock?.('landscape'),
+        )
+        .catch(() => {});
     } else {
       // iPhone Safari only allows fullscreen on the video element itself
       (videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null)?.webkitEnterFullscreen?.();
     }
   }, []);
+
+  useEffect(() => {
+    const onChange = () => setFullscreen(document.fullscreenElement === containerRef.current);
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
+
+  // Over the film, the controls leave while it plays and come back on any input
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || !immersive || !playing) {
+      setIdle(false);
+      return;
+    }
+    let timer = 0;
+    const wake = (event?: Event) => {
+      // A finger wakes them on click, after the tap, so it never presses a button it could not see
+      if (event instanceof PointerEvent && event.type === 'pointermove' && event.pointerType !== 'mouse') return;
+      setIdle(false);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setIdle(true), CONTROLS_IDLE_MS);
+    };
+    wake();
+    const inputs = ['pointermove', 'click', 'keydown', 'input'] as const;
+    for (const type of inputs) el.addEventListener(type, wake);
+    return () => {
+      window.clearTimeout(timer);
+      for (const type of inputs) el.removeEventListener(type, wake);
+    };
+  }, [immersive, playing]);
 
   // NLE shortcuts; Escape and Tab belong to useFocusTrap
   useEffect(() => {
@@ -257,9 +302,14 @@ function FilmPlayerDialog({
   // Largest frame of the film's aspect that fits the viewport area (container query units)
   const ratio = aspectValue(film.aspectRatio);
   const frameStyle = {
-    width: `min(100cqw, 72rem, 100cqh * ${ratio})`,
+    width: immersive ? `min(100cqw, 100cqh * ${ratio})` : `min(100cqw, 72rem, 100cqh * ${ratio})`,
     aspectRatio: ratio.replace(/[()]/g, ''),
   };
+
+  const sidePadding = immersive
+    ? { paddingLeft: 'max(1rem, var(--safe-left))', paddingRight: 'max(1rem, var(--safe-right))' }
+    : {};
+  const floating = `absolute inset-x-0 z-10 transition-opacity duration-300 ${idle ? 'pointer-events-none opacity-0' : ''}`;
 
   return (
     <div
@@ -270,8 +320,10 @@ function FilmPlayerDialog({
       className="fixed inset-0 z-50 flex flex-col bg-black text-[#F5F3EE]"
     >
       <div
-        className="flex items-center justify-between gap-3 border-b border-white/10 px-4 pb-3 sm:px-6"
-        style={{ paddingTop: 'calc(0.75rem + var(--safe-top))' }}
+        className={`flex items-center justify-between gap-3 px-4 pb-3 sm:px-6 ${
+          immersive ? `${floating} top-0 bg-gradient-to-b from-black/80 to-transparent` : 'border-b border-white/10'
+        }`}
+        style={{ paddingTop: 'calc(0.75rem + var(--safe-top))', ...sidePadding }}
       >
         <div className="flex min-w-0 items-center gap-3">
           <span className="hidden font-mono text-[10px] uppercase tracking-[0.22em] text-white/50 sm:inline">
@@ -322,7 +374,9 @@ function FilmPlayerDialog({
       </div>
 
       <div
-        className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-black px-2 py-4 sm:px-8"
+        className={`flex items-center justify-center overflow-hidden bg-black ${
+          immersive ? 'absolute inset-0' : 'relative min-h-0 flex-1 px-2 py-4 sm:px-8'
+        }`}
         style={{ containerType: 'size' }}
       >
         {native ? (
@@ -350,8 +404,11 @@ function FilmPlayerDialog({
               onError={() => {
                 if (film.embed) setNativeFailed(true);
               }}
-              onClick={togglePlay}
-              className="h-full w-full cursor-pointer object-contain"
+              onClick={() => {
+                // Over the film a tap only brings the controls back
+                if (!(immersive && touch)) togglePlay();
+              }}
+              className={`h-full w-full object-contain ${idle ? 'cursor-none' : 'cursor-pointer'}`}
             />
 
             {matte !== 'off' && (
@@ -379,8 +436,10 @@ function FilmPlayerDialog({
 
       {native ? (
         <div
-          className="border-t border-white/10 bg-[#050506] px-4 pt-3 sm:px-6"
-          style={{ paddingBottom: 'calc(0.75rem + var(--safe-bottom))' }}
+          className={`px-4 pt-3 sm:px-6 ${
+            immersive ? `${floating} bottom-0 bg-gradient-to-t from-black/85 to-transparent` : 'border-t border-white/10 bg-[#050506]'
+          }`}
+          style={{ paddingBottom: 'calc(0.75rem + var(--safe-bottom))', ...sidePadding }}
         >
           <div className="mb-3 flex items-center gap-3">
             <span className="w-[5.5rem] shrink-0 font-mono text-[11px] tabular-nums text-white sm:w-24 sm:text-xs">
@@ -484,15 +543,15 @@ function FilmPlayerDialog({
               <button
                 type="button"
                 onClick={toggleFullscreen}
-                aria-label={copy.fullscreen}
+                aria-label={fullscreen ? copy.exitFullscreen : copy.fullscreen}
                 className="inline-flex h-11 w-11 items-center justify-center border border-white/15 text-white/80 hover:border-white/50"
               >
-                <Maximize2 className="h-4 w-4" />
+                {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
               </button>
             </div>
           </div>
 
-          <p className="mt-2 hidden font-mono text-[10px] uppercase tracking-[0.12em] text-white/40 sm:block">
+          <p className={`mt-2 hidden font-mono text-[10px] uppercase tracking-[0.12em] text-white/40 ${immersive ? '' : 'sm:block'}`}>
             {copy.shortcuts}
             {film.pipeline ? ` · ${film.pipeline}` : ''}
           </p>
