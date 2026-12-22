@@ -3,6 +3,7 @@ import type { Locale } from '../types';
 import type { FilmBreakdown } from '../data/films';
 import { getCopy } from '../data/i18n';
 import { assetUrl } from '../lib/assets';
+import { LoopVideo } from './LoopVideo';
 
 interface BreakdownCardProps {
   breakdown: FilmBreakdown;
@@ -29,6 +30,7 @@ export function BreakdownCard({ breakdown, title, locale, onPlay }: BreakdownCar
           loading="lazy"
           className="absolute inset-0 h-full w-full object-cover"
         />
+        <LoopVideo src={assetUrl(breakdown.loop)} />
         <span
           aria-hidden="true"
           className="absolute bottom-3 left-3 flex h-11 w-11 items-center justify-center rounded-full bg-canvas/80 text-ink transition-colors group-hover:bg-ink group-hover:text-canvas"

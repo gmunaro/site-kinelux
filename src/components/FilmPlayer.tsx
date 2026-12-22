@@ -12,11 +12,10 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { useReducedMotion } from 'motion/react';
 import type { Locale, VideoSource } from '../types';
 import { getCopy } from '../data/i18n';
 import { useFocusTrap } from '../lib/useFocusTrap';
-import { useMediaQuery } from '../lib/useAmbientVideo';
+import { useMediaQuery } from '../lib/ambientVideo';
 import { embedUrlFor, externalUrlFor } from '../lib/videoUrls';
 
 /** What the player shows. `src` plays natively; without it (or if it fails to load) `embed` is used. */
@@ -92,7 +91,6 @@ function FilmPlayerDialog({
   showLoadMetric,
 }: FilmPlayerProps & { film: FilmPlayerItem }) {
   const copy = getCopy(locale).player;
-  const reducedMotion = Boolean(useReducedMotion());
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const openedAtRef = useRef<number>(performance.now());
@@ -117,16 +115,16 @@ function FilmPlayerDialog({
   // The film takes the whole screen and the controls float over it
   const immersive = native && (fullscreen || phoneOnItsSide);
   const activeSrc = useSecondary && film.secondarySrc ? film.secondarySrc : (film.src ?? '');
-  const embedUrl = !native && film.embed ? embedUrlFor(film.embed, !reducedMotion) : null;
+  const embedUrl = !native && film.embed ? embedUrlFor(film.embed) : null;
   const externalUrl = film.embed ? externalUrlFor(film.embed) : null;
   const externalLabel = film.embed?.kind === 'youtube' ? getCopy(locale).work.openOnYoutube : getCopy(locale).work.openOnVimeo;
 
-  // Opening the player is the user's play gesture; reduced motion opens paused on the poster
+  // Opening the player is the user's play gesture
   useEffect(() => {
     const v = videoRef.current;
-    if (!native || !v || reducedMotion) return;
+    if (!native || !v) return;
     void v.play().catch(() => setPlaying(false));
-  }, [native, reducedMotion]);
+  }, [native]);
 
   const togglePlay = useCallback(() => {
     const v = videoRef.current;

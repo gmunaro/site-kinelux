@@ -14,13 +14,10 @@ function visibleFrame(slug: string): HTMLElement | null {
  * Runs a state change as a page transition. `settle` runs once the new page is in the DOM, before
  * it is painted (scroll position, focus). With a `slug`, the on-screen frame of that film
  * (`data-film-frame`) morphs into its frame on the next page. Browsers without View Transitions
- * and visitors with reduced motion get the plain change.
+ * get the plain change.
  */
 export function runTransition(commit: () => void, settle?: () => void, slug?: string): void {
-  if (
-    typeof document.startViewTransition !== 'function' ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  ) {
+  if (typeof document.startViewTransition !== 'function') {
     flushSync(commit);
     settle?.();
     return;

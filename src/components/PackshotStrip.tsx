@@ -6,6 +6,7 @@ import { getCopy } from '../data/i18n';
 import { PACKSHOTS } from '../data/kinelux';
 import { assetUrl } from '../lib/assets';
 import { useFocusTrap } from '../lib/useFocusTrap';
+import { LoopVideo } from './LoopVideo';
 
 interface PackshotStripProps {
   locale: Locale;
@@ -55,7 +56,7 @@ export function PackshotStrip({ locale, onOpen }: PackshotStripProps) {
 
       <ul
         ref={stripRef}
-        className="no-scrollbar mt-8 flex snap-x gap-3 overflow-x-auto scroll-smooth motion-reduce:scroll-auto sm:gap-5"
+        className="no-scrollbar mt-8 flex snap-x gap-3 overflow-x-auto scroll-smooth sm:gap-5"
         style={{
           paddingInline: 'max(var(--gutter), calc((100vw - 1760px) / 2 + var(--gutter)))',
           scrollPaddingInline: 'max(var(--gutter), calc((100vw - 1760px) / 2 + var(--gutter)))',
@@ -72,14 +73,15 @@ export function PackshotStrip({ locale, onOpen }: PackshotStripProps) {
               aria-label={`${copy.breakdown.enlarge}: ${shot.title[locale]}`}
               className="block w-full cursor-zoom-in text-left focus-visible:outline-offset-[-3px]"
             >
-              <img
-                src={assetUrl(shot.image)}
-                alt=""
-                loading="lazy"
-                width={1080}
-                height={607}
-                className="aspect-[2.35/1] w-full object-cover"
-              />
+              <span className="relative block aspect-[2.35/1] overflow-hidden bg-surface">
+                <img
+                  src={assetUrl(shot.image)}
+                  alt=""
+                  loading="lazy"
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+                <LoopVideo src={assetUrl(shot.loop)} />
+              </span>
               <span className="mt-3 block text-body">{shot.title[locale]}</span>
             </button>
           </li>
@@ -109,12 +111,17 @@ export function PackshotStrip({ locale, onOpen }: PackshotStripProps) {
             >
               <X className="h-6 w-6" />
             </button>
-            <img
-              src={assetUrl(active.image)}
-              alt={active.title[locale]}
+            <div
               onClick={(e) => e.stopPropagation()}
-              className="max-h-[80svh] w-full max-w-[1400px] object-contain"
-            />
+              className="relative aspect-video w-full max-w-[min(1400px,calc(80svh*16/9))]"
+            >
+              <img
+                src={assetUrl(active.image)}
+                alt={active.title[locale]}
+                className="absolute inset-0 h-full w-full object-contain"
+              />
+              <LoopVideo src={assetUrl(active.loop)} />
+            </div>
             <p className="mt-4 text-ink">{active.title[locale]}</p>
           </motion.div>
         )}

@@ -1,11 +1,36 @@
 import { useEffect, useState, type RefObject } from 'react';
-import { useReducedMotion } from 'motion/react';
 
-/** Whether muted decorative video may play on its own (no reduced motion, no data saver). */
-export function useAmbientVideo(): boolean {
-  const reducedMotion = useReducedMotion();
-  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
-  return !reducedMotion && !connection?.saveData;
+/**
+ * Keeps a muted decorative video playing until the returned cleanup runs, which pauses it.
+ * It starts again when the browser stops it on its own (screen lock, tab switch, end of a loop
+ * in WebKit) and, when the browser refuses to start (iPhone in Low Power Mode), on the visitor's
+ * next touch or key.
+ */
+export function playMuted(video: HTMLVideoElement): () => void {
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  let timer = 0;
+  const play = () => {
+    if (video.paused && !document.hidden) video.play().catch(() => {});
+  };
+  video.muted = true;
+  for (const type of ['pointerup', 'keydown', 'visibilitychange']) {
+    document.addEventListener(type, play, { signal });
+  }
+  video.addEventListener(
+    'pause',
+    () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(play, 100);
+    },
+    { signal },
+  );
+  play();
+  return () => {
+    listeners.abort();
+    window.clearTimeout(timer);
+    video.pause();
+  };
 }
 
 /** True while the element is inside the viewport, grown or shrunk by `rootMargin`. */

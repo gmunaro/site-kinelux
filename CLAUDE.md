@@ -8,7 +8,7 @@ Antes de criar ou alterar qualquer tela, leia `docs/PRODUCT.md` e `docs/DESIGN.m
 - TypeScript strict sem `any`.
 - PT-BR e EN completos e isolados (nunca misturar idiomas na mesma pagina).
 - Responsivo real de 320px a 4K/ultrawide: usar `svh`/`dvh`, `env(safe-area-inset-*)`, `clamp()` e `@media (hover: hover)` para efeitos de ponteiro fino.
-- Respeitar `prefers-reduced-motion` em todas as animacoes e videos automaticos.
+- Videos e animacoes tocam sempre: nao condicionar a `prefers-reduced-motion` nem a economia de dados (decisao do gmunaro). Manter o botao de pausa na abertura e no comparador.
 - Nunca quebrar rotas no GitHub Pages: toda URL interna deve respeitar `import.meta.env.BASE_URL` e o build deve gerar `dist/404.html`.
 
 ## 3. Glossario

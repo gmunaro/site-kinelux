@@ -4,7 +4,7 @@ import { animate } from 'motion/react';
 import type { Locale } from '../types';
 import { getCopy } from '../data/i18n';
 import { assetUrl } from '../lib/assets';
-import { useAmbientVideo, useInView } from '../lib/useAmbientVideo';
+import { playMuted, useInView } from '../lib/ambientVideo';
 
 interface GoblinCompareProps {
   locale: Locale;
@@ -31,10 +31,9 @@ export function GoblinCompare({ locale, onInteract }: GoblinCompareProps) {
   const [split, setSplitState] = useState(50);
   const [near, setNear] = useState(false);
   const [paused, setPaused] = useState(false);
-  const ambient = useAmbientVideo();
   const approaching = useInView(boxRef, '400px 0px');
   const onScreen = useInView(boxRef, '-20% 0px');
-  const running = ambient && onScreen && !paused;
+  const running = onScreen && !paused;
 
   const setSplit = (value: number) => {
     splitRef.current = clamp(value);
@@ -76,9 +75,7 @@ export function GoblinCompare({ locale, onInteract }: GoblinCompareProps) {
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !near) return;
-    if (running) video.play().catch(() => {});
-    else video.pause();
+    if (video && near && running) return playMuted(video);
   }, [running, near]);
 
   // One sweep the first time it is seen, to show the line moves
@@ -171,16 +168,14 @@ export function GoblinCompare({ locale, onInteract }: GoblinCompareProps) {
         <span>{copy.breakdown.leftLabel}</span>
         <span className="flex items-center gap-1">
           {copy.breakdown.rightLabel}
-          {ambient && (
-            <button
-              type="button"
-              onClick={() => setPaused((prev) => !prev)}
-              aria-label={paused ? copy.breakdown.play : copy.breakdown.pause}
-              className="-my-2.5 -mr-2.5 inline-flex h-11 w-11 cursor-pointer items-center justify-center text-ink/80 hover:text-ink"
-            >
-              {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setPaused((prev) => !prev)}
+            aria-label={paused ? copy.breakdown.play : copy.breakdown.pause}
+            className="-my-2.5 -mr-2.5 inline-flex h-11 w-11 cursor-pointer items-center justify-center text-ink/80 hover:text-ink"
+          >
+            {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+          </button>
         </span>
       </div>
     </div>

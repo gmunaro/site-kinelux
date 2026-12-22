@@ -56,6 +56,8 @@ export interface PackshotItem {
   id: string;
   title: LocalizedText;
   image: string;
+  /** Muted loop of the same still in motion. */
+  loop: string;
 }
 
 export interface InhouseProject {

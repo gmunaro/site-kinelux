@@ -74,6 +74,11 @@ export const HERO_SHOTS = [
 /** Muted preview loops (media/loops/<slug>.mp4) shown on film frames. */
 const PREVIEW_SLUGS = new Set([
   'mujira',
+  'jeep-blackhawk',
+  'uber-for-business',
+  'subway-sub-insano',
+  'bb-tem-tem-tem',
+  'helga',
   'shell-v-power',
   'bauducco-shippa',
   'hbo-champions',
@@ -82,14 +87,20 @@ const PREVIEW_SLUGS = new Set([
   'alongue-se-blackthorn',
 ]);
 
+/** Projects without footage: their still moves instead (scripts/animate-stills.py). */
+const ANIMATED_STILL_SLUGS = new Set(['karcher-bot', 'dicas-bradesco', 'expocine-23']);
+
 export function filmPreviewPath(slug: string): string | null {
-  return PREVIEW_SLUGS.has(slug) ? `media/loops/${slug}.mp4` : null;
+  if (PREVIEW_SLUGS.has(slug)) return `media/loops/${slug}.mp4`;
+  return ANIMATED_STILL_SLUGS.has(slug) ? `media/loops/still-${slug}.mp4` : null;
 }
 
 export interface FilmBreakdown {
   slug: string;
   src: string;
   poster: string;
+  /** Short muted cut that plays on the card. */
+  loop: string;
   note: LocalizedText;
 }
 
@@ -99,6 +110,7 @@ export const BREAKDOWNS: FilmBreakdown[] = [
     slug: 'bauducco-shippa',
     src: 'media/lab/bauducco-witcher-breakdown.mp4',
     poster: 'media/loops/breakdown-bauducco-shippa.jpg',
+    loop: 'media/loops/breakdown-bauducco-shippa.mp4',
     note: {
       pt: 'A floresta em 3D, a atriz em fundo verde e a composição.',
       en: 'The 3D forest, the actress on green screen and the composite.',
@@ -108,6 +120,7 @@ export const BREAKDOWNS: FilmBreakdown[] = [
     slug: 'shell-v-power',
     src: 'media/lab/shell-3d-breakdown.mp4',
     poster: 'media/loops/breakdown-shell-v-power.jpg',
+    loop: 'media/loops/breakdown-shell-v-power.mp4',
     note: {
       pt: 'A fachada Shell modelada em 3D e aplicada sobre um posto real.',
       en: 'The Shell canopy modeled in 3D and placed over a real station.',
@@ -117,6 +130,7 @@ export const BREAKDOWNS: FilmBreakdown[] = [
     slug: 'jeep-blackhawk',
     src: 'media/lab/jeep-fx-breakdown.mp4',
     poster: 'media/loops/breakdown-jeep-blackhawk.jpg',
+    loop: 'media/loops/breakdown-jeep-blackhawk.mp4',
     note: {
       pt: 'O olho da ave, os céus e a poeira, antes e depois.',
       en: 'The bird’s eye, the skies and the dust, before and after.',
@@ -126,6 +140,7 @@ export const BREAKDOWNS: FilmBreakdown[] = [
     slug: 'esportes-da-sorte-corinthians',
     src: 'media/lab/esportes-breakdown.mp4',
     poster: 'media/loops/breakdown-esportes-da-sorte-corinthians.jpg',
+    loop: 'media/loops/breakdown-esportes-da-sorte-corinthians.mp4',
     note: {
       pt: 'O raio sobre a estátua e as marcas nos uniformes.',
       en: 'The lightning over the statue and the logos on the shirts.',

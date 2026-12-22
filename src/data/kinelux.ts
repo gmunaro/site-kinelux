@@ -420,14 +420,14 @@ export const CLIENT_LOGOS: ClientLogo[] = [
 ];
 
 export const PACKSHOTS: PackshotItem[] = [
-  { id: 'p1', title: { pt: 'SUV e T-Rex no túnel', en: 'SUV and T-Rex in the tunnel' }, image: 'media/packshots/packshot-01.jpg' },
-  { id: 'p2', title: { pt: 'Countach em partículas', en: 'Countach in particles' }, image: 'media/packshots/packshot-02.jpg' },
-  { id: 'p7', title: { pt: 'Joia sobre mármore', en: 'Jewelry on marble' }, image: 'media/packshots/packshot-07.jpg' },
-  { id: 'p8', title: { pt: 'Smartphone na água', en: 'Smartphone in water' }, image: 'media/packshots/packshot-08.jpg' },
-  { id: 'p3', title: { pt: 'Puppy Chow', en: 'Puppy Chow' }, image: 'media/packshots/packshot-03.jpg' },
-  { id: 'p5', title: { pt: 'Criatura subaquática', en: 'Underwater creature' }, image: 'media/packshots/packshot-05.jpg' },
-  { id: 'p6', title: { pt: 'Criar Produções', en: 'Criar Produções' }, image: 'media/packshots/packshot-06.jpg' },
-  { id: 'p4', title: { pt: 'Goblin Entertainment', en: 'Goblin Entertainment' }, image: 'media/packshots/packshot-04.jpg' },
+  { id: 'p1', title: { pt: 'SUV e T-Rex no túnel', en: 'SUV and T-Rex in the tunnel' }, image: 'media/packshots/packshot-01.jpg', loop: 'media/loops/still-p1.mp4' },
+  { id: 'p2', title: { pt: 'Countach em partículas', en: 'Countach in particles' }, image: 'media/packshots/packshot-02.jpg', loop: 'media/loops/still-p2.mp4' },
+  { id: 'p7', title: { pt: 'Joia sobre mármore', en: 'Jewelry on marble' }, image: 'media/packshots/packshot-07.jpg', loop: 'media/loops/still-p7.mp4' },
+  { id: 'p8', title: { pt: 'Smartphone na água', en: 'Smartphone in water' }, image: 'media/packshots/packshot-08.jpg', loop: 'media/loops/still-p8.mp4' },
+  { id: 'p3', title: { pt: 'Puppy Chow', en: 'Puppy Chow' }, image: 'media/packshots/packshot-03.jpg', loop: 'media/loops/still-p3.mp4' },
+  { id: 'p5', title: { pt: 'Criatura subaquática', en: 'Underwater creature' }, image: 'media/packshots/packshot-05.jpg', loop: 'media/loops/still-p5.mp4' },
+  { id: 'p6', title: { pt: 'Criar Produções', en: 'Criar Produções' }, image: 'media/packshots/packshot-06.jpg', loop: 'media/loops/still-p6.mp4' },
+  { id: 'p4', title: { pt: 'Goblin Entertainment', en: 'Goblin Entertainment' }, image: 'media/packshots/packshot-04.jpg', loop: 'media/loops/still-p4.mp4' },
 ];
 
 export const CAPABILITIES: CapabilityItem[] = [

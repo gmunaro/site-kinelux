@@ -50,7 +50,7 @@ Sem sombras nem glows. Os planos se separam por superficie e por linhas de `1px`
 ## 5. Componentes
 
 - **Hero:** montagem de planos reais. A tira embaixo mostra o filme que esta na tela, no ritmo do video, com botao de pausa.
-- **Quadro de filme (`FilmFrame`):** still 16:9 com previa muda no hover (mouse) ou uma vez no centro da tela (toque). Titulo, cliente e duracao ficam sempre visiveis, fora da imagem.
+- **Quadro de filme (`FilmFrame`):** still 16:9 com loop mudo que toca enquanto esta na tela, em qualquer aparelho. Titulo, cliente e duracao ficam sempre visiveis, fora da imagem.
 - **Comparador do goblin (`GoblinCompare`):** storyboard e modelo de um lado, final do outro, no mesmo frame. Mouse, toque e setas.
 - **Transicao de pagina:** o quadro do filme cresce do card ate o case (View Transitions). Onde o navegador nao suporta, a pagina so troca.
 - **Orcamento (`BriefingDrawer`):** abre sobre qualquer tela, sem recarregar.
@@ -61,7 +61,7 @@ Sem sombras nem glows. Os planos se separam por superficie e por linhas de `1px`
 **Faca:**
 - Use frames reais da Kinelux em `public/media/`. Os loops saem de `scripts/encode-loops.sh`.
 - Alvos de toque de 44px, `svh` e `env(safe-area-inset-*)`.
-- Com `prefers-reduced-motion` ou economia de dados, nenhum video toca sozinho.
+- Videos e animacoes tocam sempre, mesmo com `prefers-reduced-motion` (decisao do gmunaro, 21/12/2026: o Windows liga essa opcao junto com o ajuste de desempenho). A abertura e o comparador tem botao de pausa.
 
 **Nao faca:**
 - Rotulo acima de titulo, numeracao (`01 / 06`), nuvem de tags, letreiro de logos ou secao que surge com fade.

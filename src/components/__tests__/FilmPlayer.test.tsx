@@ -52,8 +52,8 @@ describe('Self-hosted film masters', () => {
   it('formats 24fps SMPTE timecode and embed autoplay flags', () => {
     expect(formatSmpte(63.5)).toBe('00:01:03:12');
     expect(formatSmpte(Number.NaN)).toBe('00:00:00:00');
-    expect(embedUrlFor({ kind: 'vimeo', id: '1' }, false)).toContain('autoplay=0');
-    expect(embedUrlFor({ kind: 'youtube', id: 'x' }, true)).toContain('youtube-nocookie.com/embed/x?autoplay=1');
+    expect(embedUrlFor({ kind: 'vimeo', id: '1' })).toContain('autoplay=1');
+    expect(embedUrlFor({ kind: 'youtube', id: 'x' })).toContain('youtube-nocookie.com/embed/x?autoplay=1');
   });
 });
 
