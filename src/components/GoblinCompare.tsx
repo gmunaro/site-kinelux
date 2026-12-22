@@ -4,7 +4,7 @@ import { animate } from 'motion/react';
 import type { Locale } from '../types';
 import { getCopy } from '../data/i18n';
 import { assetUrl } from '../lib/assets';
-import { playMuted, useInView } from '../lib/ambientVideo';
+import { largeLoopPath, needsLargeLoop, playMuted, useInView } from '../lib/ambientVideo';
 
 interface GoblinCompareProps {
   locale: Locale;
@@ -12,8 +12,7 @@ interface GoblinCompareProps {
   onInteract?: () => void;
 }
 
-const WIDTH = 1280;
-const HEIGHT = 720;
+const PAIR = 'media/loops/goblin-pair.mp4';
 const clamp = (value: number) => Math.min(100, Math.max(0, value));
 
 /**
@@ -30,10 +29,13 @@ export function GoblinCompare({ locale, onInteract }: GoblinCompareProps) {
   const introRef = useRef<{ stop: () => void } | null>(null);
   const [split, setSplitState] = useState(50);
   const [near, setNear] = useState(false);
+  const [large, setLarge] = useState(false);
   const [paused, setPaused] = useState(false);
   const approaching = useInView(boxRef, '400px 0px');
   const onScreen = useInView(boxRef, '-20% 0px');
   const running = onScreen && !paused;
+  const width = large ? 1920 : 1280;
+  const height = (width * 9) / 16;
 
   const setSplit = (value: number) => {
     splitRef.current = clamp(value);
@@ -49,7 +51,9 @@ export function GoblinCompare({ locale, onInteract }: GoblinCompareProps) {
   };
 
   useEffect(() => {
-    if (approaching) setNear(true);
+    if (!approaching) return;
+    setLarge(needsLargeLoop(boxRef.current?.firstElementChild ?? null));
+    setNear(true);
   }, [approaching]);
 
   // Draws whenever the frame or the line changed
@@ -65,13 +69,13 @@ export function GoblinCompare({ locale, onInteract }: GoblinCompareProps) {
       const state = `${video.currentTime}|${splitRef.current}`;
       if (video.readyState < 2 || state === drawn) return;
       drawn = state;
-      const x = Math.round((splitRef.current / 100) * WIDTH);
-      if (x > 0) ctx.drawImage(video, 0, 0, x, HEIGHT, 0, 0, x, HEIGHT);
-      if (x < WIDTH) ctx.drawImage(video, x, HEIGHT, WIDTH - x, HEIGHT, x, 0, WIDTH - x, HEIGHT);
+      const x = Math.round((splitRef.current / 100) * width);
+      if (x > 0) ctx.drawImage(video, 0, 0, x, height, 0, 0, x, height);
+      if (x < width) ctx.drawImage(video, x, height, width - x, height, x, 0, width - x, height);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [approaching]);
+  }, [approaching, width, height]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -137,7 +141,7 @@ export function GoblinCompare({ locale, onInteract }: GoblinCompareProps) {
         />
         <video
           ref={videoRef}
-          src={near ? assetUrl('media/loops/goblin-pair.mp4') : undefined}
+          src={near ? assetUrl(large ? largeLoopPath(PAIR) : PAIR) : undefined}
           muted
           loop
           playsInline
@@ -148,8 +152,8 @@ export function GoblinCompare({ locale, onInteract }: GoblinCompareProps) {
         />
         <canvas
           ref={canvasRef}
-          width={WIDTH}
-          height={HEIGHT}
+          width={width}
+          height={height}
           aria-hidden="true"
           className="absolute inset-0 h-full w-full"
         />

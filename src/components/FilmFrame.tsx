@@ -1,5 +1,7 @@
 import { assetUrl } from '../lib/assets';
-import { filmPreviewLargePath, filmPreviewPath } from '../data/films';
+import { filmPreviewPath } from '../data/films';
+import { isStill } from '../data/stills';
+import { DepthStill } from './DepthStill';
 import { LoopVideo } from './LoopVideo';
 
 interface FilmFrameProps {
@@ -13,7 +15,7 @@ interface FilmFrameProps {
   className?: string;
 }
 
-/** A film still with its muted loop on top, when there is one. It is also what page transitions morph. */
+/** A film still with its muted loop on top or, without footage, moving in 3D. It is also what page transitions morph. */
 export function FilmFrame({
   slug,
   image,
@@ -22,7 +24,6 @@ export function FilmFrame({
   className = 'aspect-video',
 }: FilmFrameProps) {
   const preview = filmPreviewPath(slug);
-  const large = filmPreviewLargePath(slug);
   return (
     <div data-film-frame={slug} className={`relative overflow-hidden bg-surface ${className}`}>
       <img
@@ -33,9 +34,8 @@ export function FilmFrame({
         fetchPriority={priority ? 'high' : undefined}
         className="absolute inset-0 h-full w-full object-cover"
       />
-      {preview && (
-        <LoopVideo src={assetUrl(preview)} largeSrc={large ? assetUrl(large) : undefined} />
-      )}
+      {preview && <LoopVideo src={assetUrl(preview)} />}
+      {isStill(slug) && <DepthStill id={slug} image={image} />}
     </div>
   );
 }

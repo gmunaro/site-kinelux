@@ -79,7 +79,7 @@ export const HERO_SHOTS = [
   { slug: 'shell-v-power', start: 14.083 },
 ] as const;
 
-/** Muted preview loops on film frames: media/loops/<slug>.mp4, and <slug>-hd.mp4 for large frames. */
+/** Films with a muted preview loop, media/loops/<slug>.mp4. */
 const PREVIEW_SLUGS = new Set([
   'mujira',
   'jeep-blackhawk',
@@ -95,17 +95,8 @@ const PREVIEW_SLUGS = new Set([
   'alongue-se-blackthorn',
 ]);
 
-/** Projects without footage: their still moves instead (scripts/animate-stills.py). */
-const ANIMATED_STILL_SLUGS = new Set(['karcher-bot', 'dicas-bradesco', 'expocine-23']);
-
 export function filmPreviewPath(slug: string): string | null {
-  if (PREVIEW_SLUGS.has(slug)) return `media/loops/${slug}.mp4`;
-  return ANIMATED_STILL_SLUGS.has(slug) ? `media/loops/still-${slug}.mp4` : null;
-}
-
-/** 1920 px version of the preview, or null when the source is no larger than the regular one. */
-export function filmPreviewLargePath(slug: string): string | null {
-  return PREVIEW_SLUGS.has(slug) ? `media/loops/${slug}-hd.mp4` : null;
+  return PREVIEW_SLUGS.has(slug) ? `media/loops/${slug}.mp4` : null;
 }
 
 export interface FilmBreakdown {
@@ -121,7 +112,7 @@ export interface FilmBreakdown {
 export const BREAKDOWNS: FilmBreakdown[] = [
   {
     slug: 'bauducco-shippa',
-    src: 'media/lab/bauducco-witcher-breakdown.mp4',
+    src: 'media/films/breakdown-bauducco-shippa.mp4',
     poster: 'media/loops/breakdown-bauducco-shippa.jpg',
     loop: 'media/loops/breakdown-bauducco-shippa.mp4',
     note: {
@@ -131,7 +122,7 @@ export const BREAKDOWNS: FilmBreakdown[] = [
   },
   {
     slug: 'shell-v-power',
-    src: 'media/lab/shell-3d-breakdown.mp4',
+    src: 'media/films/breakdown-shell-v-power.mp4',
     poster: 'media/loops/breakdown-shell-v-power.jpg',
     loop: 'media/loops/breakdown-shell-v-power.mp4',
     note: {
@@ -141,7 +132,7 @@ export const BREAKDOWNS: FilmBreakdown[] = [
   },
   {
     slug: 'jeep-blackhawk',
-    src: 'media/lab/jeep-fx-breakdown.mp4',
+    src: 'media/films/breakdown-jeep-blackhawk.mp4',
     poster: 'media/loops/breakdown-jeep-blackhawk.jpg',
     loop: 'media/loops/breakdown-jeep-blackhawk.mp4',
     note: {
@@ -151,7 +142,7 @@ export const BREAKDOWNS: FilmBreakdown[] = [
   },
   {
     slug: 'esportes-da-sorte-corinthians',
-    src: 'media/lab/esportes-breakdown.mp4',
+    src: 'media/films/breakdown-esportes-da-sorte-corinthians.mp4',
     poster: 'media/loops/breakdown-esportes-da-sorte-corinthians.jpg',
     loop: 'media/loops/breakdown-esportes-da-sorte-corinthians.mp4',
     note: {

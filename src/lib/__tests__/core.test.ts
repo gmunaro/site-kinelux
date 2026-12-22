@@ -27,7 +27,9 @@ import {
   PROJECTS,
   TEAM_MEMBERS,
 } from '../../data/kinelux';
-import { BREAKDOWNS, filmPreviewLargePath, filmPreviewPath, HERO_SHOTS } from '../../data/films';
+import { BREAKDOWNS, filmPreviewPath, HERO_SHOTS } from '../../data/films';
+import { isStill, STILLS, stillFiles } from '../../data/stills';
+import { largeLoopPath } from '../ambientVideo';
 import { ROUTE_SEO } from '../../data/seoCopy';
 import {
   canRemoveWhitelistRecord,
@@ -372,28 +374,33 @@ describe('Catalog media asset integrity', () => {
 
   it('ensures every referenced local media file exists on disk', () => {
     const publicDir = path.resolve('public');
+    const loops = [
+      'media/loops/goblin-pair.mp4',
+      ...BREAKDOWNS.map((b) => b.loop),
+      ...PROJECTS.flatMap((p) => filmPreviewPath(p.slug) ?? []),
+    ];
     const paths = [
+      ...loops,
+      ...loops.map(largeLoopPath),
       'media/brand/kinelux-logo-darkbg.png',
       'media/brand/kinelux-logo-color.png',
       'media/team/studio-bts.jpg',
       ...PROJECTS.map((p) => p.thumbnail),
       ...CLIENT_LOGOS.flatMap((c) => c.logo ?? []),
       ...TEAM_MEMBERS.map((t) => t.photo),
-      ...BREAKDOWNS.flatMap((b) => [b.src, b.poster, b.loop]),
-      ...PROJECTS.flatMap((p) => filmPreviewPath(p.slug) ?? []),
-      ...PROJECTS.flatMap((p) => filmPreviewLargePath(p.slug) ?? []),
+      ...BREAKDOWNS.flatMap((b) => [b.src, b.poster]),
       ...Object.values(ROUTE_SEO).map((r) => r.image),
       ...['hero-wide.mp4', 'hero-tall.mp4', 'hero-wide.jpg', 'hero-tall.jpg'].map(
         (file) => `media/loops/${file}`,
       ),
-      ...['goblin-pair.mp4', 'goblin-final.jpg', 'kinelux-neon.jpg'].map(
-        (file) => `media/loops/${file}`,
-      ),
-      ...PACKSHOTS.flatMap((p) => [p.image, p.loop]),
+      ...['goblin-final.jpg', 'kinelux-neon.jpg'].map((file) => `media/loops/${file}`),
+      ...PACKSHOTS.map((p) => p.image),
+      ...Object.keys(STILLS).flatMap((id) => (isStill(id) ? Object.values(stillFiles(id)) : [])),
       ...INHOUSE_PROJECTS.map((i) => i.image),
     ];
 
     for (const rel of paths) {
+      if (rel === null) continue;
       const full = path.join(publicDir, rel);
       expect(fs.existsSync(full), `Missing media asset: ${rel}`).toBe(true);
     }

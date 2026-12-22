@@ -1,3 +1,4 @@
+import type { StillId } from './data/stills';
 export type Locale = 'pt' | 'en';
 
 export interface LocalizedText {
@@ -53,11 +54,11 @@ export interface CapabilityItem {
 }
 
 export interface PackshotItem {
-  id: string;
+  id: StillId;
   title: LocalizedText;
   image: string;
-  /** Muted loop of the same still in motion. */
-  loop: string;
+  /** Width over height of the picture. */
+  ratio: number;
 }
 
 export interface InhouseProject {

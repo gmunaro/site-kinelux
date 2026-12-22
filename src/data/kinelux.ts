@@ -401,7 +401,7 @@ export const CLIENT_LOGOS: ClientLogo[] = [
   { id: 'uber', name: 'Uber', logo: 'media/clients/uber.png', tier: 'marquee' },
   { id: 'bb', name: 'Banco do Brasil', logo: 'media/clients/banco-do-brasil.png', tier: 'marquee' },
   { id: 'bradesco', name: 'Bradesco', logo: 'media/clients/bradesco.png', tier: 'marquee' },
-  { id: 'nivea', name: 'Nivea', tier: 'all' },
+  { id: 'nivea', name: 'Nivea Sun', logo: 'media/clients/nivea.png', tier: 'all' },
   { id: 'bauducco', name: 'Bauducco', logo: 'media/clients/bauducco.png', tier: 'marquee' },
   { id: 'subway', name: 'Subway', logo: 'media/clients/subway.png', tier: 'marquee' },
   { id: 'karcher', name: 'Kärcher', logo: 'media/clients/karcher.png', tier: 'marquee' },
@@ -413,21 +413,21 @@ export const CLIENT_LOGOS: ClientLogo[] = [
   { id: 'esportes', name: 'Esportes da Sorte', logo: 'media/clients/esportes-da-sorte.png', tier: 'marquee' },
   { id: 'valda', name: 'Valda', logo: 'media/clients/valda.png', tier: 'all' },
   { id: 'aegea', name: 'Aegea', logo: 'media/clients/aegea.png', tier: 'all' },
-  { id: 'marquise', name: 'Marquise', tier: 'all' },
+  { id: 'marquise', name: 'Cine Marquise', logo: 'media/clients/marquise.png', tier: 'all' },
   { id: 'ravache', name: 'Ravache', logo: 'media/clients/ravache.png', tier: 'all' },
   { id: 'champions', name: 'Champions', logo: 'media/clients/champions.png', tier: 'all' },
   { id: 'history', name: 'History', logo: 'media/clients/history.png', tier: 'all' },
 ];
 
 export const PACKSHOTS: PackshotItem[] = [
-  { id: 'p1', title: { pt: 'SUV e T-Rex no túnel', en: 'SUV and T-Rex in the tunnel' }, image: 'media/packshots/packshot-01.jpg', loop: 'media/loops/still-p1.mp4' },
-  { id: 'p2', title: { pt: 'Countach em partículas', en: 'Countach in particles' }, image: 'media/packshots/packshot-02.jpg', loop: 'media/loops/still-p2.mp4' },
-  { id: 'p7', title: { pt: 'Joia sobre mármore', en: 'Jewelry on marble' }, image: 'media/packshots/packshot-07.jpg', loop: 'media/loops/still-p7.mp4' },
-  { id: 'p8', title: { pt: 'Smartphone na água', en: 'Smartphone in water' }, image: 'media/packshots/packshot-08.jpg', loop: 'media/loops/still-p8.mp4' },
-  { id: 'p3', title: { pt: 'Puppy Chow', en: 'Puppy Chow' }, image: 'media/packshots/packshot-03.jpg', loop: 'media/loops/still-p3.mp4' },
-  { id: 'p5', title: { pt: 'Criatura subaquática', en: 'Underwater creature' }, image: 'media/packshots/packshot-05.jpg', loop: 'media/loops/still-p5.mp4' },
-  { id: 'p6', title: { pt: 'Criar Produções', en: 'Criar Produções' }, image: 'media/packshots/packshot-06.jpg', loop: 'media/loops/still-p6.mp4' },
-  { id: 'p4', title: { pt: 'Goblin Entertainment', en: 'Goblin Entertainment' }, image: 'media/packshots/packshot-04.jpg', loop: 'media/loops/still-p4.mp4' },
+  { id: 'p1', title: { pt: 'SUV e T-Rex no túnel', en: 'SUV and T-Rex in the tunnel' }, image: 'media/packshots/packshot-01.jpg', ratio: 2.365 },
+  { id: 'p2', title: { pt: 'Countach em partículas', en: 'Countach in particles' }, image: 'media/packshots/packshot-02.jpg', ratio: 2.365 },
+  { id: 'p7', title: { pt: 'Joia sobre mármore', en: 'Jewelry on marble' }, image: 'media/packshots/packshot-07.jpg', ratio: 1.778 },
+  { id: 'p8', title: { pt: 'Smartphone na água', en: 'Smartphone in water' }, image: 'media/packshots/packshot-08.jpg', ratio: 1.778 },
+  { id: 'p3', title: { pt: 'Puppy Chow', en: 'Puppy Chow' }, image: 'media/packshots/packshot-03.jpg', ratio: 1.778 },
+  { id: 'p5', title: { pt: 'Criatura subaquática', en: 'Underwater creature' }, image: 'media/packshots/packshot-05.jpg', ratio: 1.778 },
+  { id: 'p6', title: { pt: 'Criar Produções', en: 'Criar Produções' }, image: 'media/packshots/packshot-06.jpg', ratio: 1.778 },
+  { id: 'p4', title: { pt: 'Goblin Entertainment', en: 'Goblin Entertainment' }, image: 'media/packshots/packshot-04.jpg', ratio: 1.778 },
 ];
 
 export const CAPABILITIES: CapabilityItem[] = [

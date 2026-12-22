@@ -33,6 +33,23 @@ export function playMuted(video: HTMLVideoElement): () => void {
   };
 }
 
+/** Shape of the footage, which fills its frame by cropping. */
+const FOOTAGE_RATIO = 16 / 9;
+/** Physical width up to which the regular 1280 px loop still looks sharp. */
+const REGULAR_UP_TO_PX = 1400;
+
+/** Every loop ships in 1280 px and, as `-hd`, in 1920 px. */
+export function largeLoopPath(path: string): string {
+  return path.replace(/\.mp4$/, '-hd.mp4');
+}
+
+/** Whether a loop that covers this box needs its 1920 px version to look sharp on this screen. */
+export function needsLargeLoop(box: Element | null): boolean {
+  if (!box) return false;
+  const width = Math.max(box.clientWidth, box.clientHeight * FOOTAGE_RATIO);
+  return width * window.devicePixelRatio > REGULAR_UP_TO_PX;
+}
+
 /** True while the element is inside the viewport, grown or shrunk by `rootMargin`. */
 export function useInView(ref: RefObject<Element | null>, rootMargin = '0px'): boolean {
   const [inView, setInView] = useState(false);

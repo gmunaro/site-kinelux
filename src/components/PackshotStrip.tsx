@@ -6,7 +6,7 @@ import { getCopy } from '../data/i18n';
 import { PACKSHOTS } from '../data/kinelux';
 import { assetUrl } from '../lib/assets';
 import { useFocusTrap } from '../lib/useFocusTrap';
-import { LoopVideo } from './LoopVideo';
+import { DepthStill } from './DepthStill';
 
 interface PackshotStripProps {
   locale: Locale;
@@ -80,7 +80,7 @@ export function PackshotStrip({ locale, onOpen }: PackshotStripProps) {
                   loading="lazy"
                   className="absolute inset-0 h-full w-full object-cover"
                 />
-                <LoopVideo src={assetUrl(shot.loop)} />
+                <DepthStill id={shot.id} image={shot.image} />
               </span>
               <span className="mt-3 block text-body">{shot.title[locale]}</span>
             </button>
@@ -113,14 +113,15 @@ export function PackshotStrip({ locale, onOpen }: PackshotStripProps) {
             </button>
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative aspect-video w-full max-w-[min(1400px,calc(80svh*16/9))]"
+              className="relative w-full"
+              style={{ aspectRatio: active.ratio, maxWidth: `min(1800px, calc(80svh * ${active.ratio}))` }}
             >
               <img
                 src={assetUrl(active.image)}
                 alt={active.title[locale]}
                 className="absolute inset-0 h-full w-full object-contain"
               />
-              <LoopVideo src={assetUrl(active.loop)} />
+              <DepthStill id={active.id} image={active.image} />
             </div>
             <p className="mt-4 text-ink">{active.title[locale]}</p>
           </motion.div>
