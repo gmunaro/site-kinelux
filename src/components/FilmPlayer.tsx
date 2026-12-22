@@ -309,7 +309,7 @@ function FilmPlayerDialog({
   // Largest frame of the film's aspect that fits the viewport area (container query units)
   const ratio = aspectValue(film.aspectRatio);
   const frameStyle = {
-    width: immersive ? `min(100cqw, 100cqh * ${ratio})` : `min(100cqw, 72rem, 100cqh * ${ratio})`,
+    width: `min(100cqw, 100cqh * ${ratio})`,
     aspectRatio: ratio.replace(/[()]/g, ''),
   };
 
