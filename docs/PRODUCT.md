@@ -46,4 +46,4 @@ Sensacao ao usar: entrar em uma sala de finalizacao escura e silenciosa onde a t
 
 - Contraste minimo WCAG AA em todo texto sobre fundo escuro e sobre imagens (uso obrigatorio de scrim/gradiente escuro sob legendas).
 - Navegacao completa por teclado, foco visivel em ambar, `aria-label` em controles de player e slider de breakdown (`role="slider"`).
-- Respeito estrito a `prefers-reduced-motion` (desativa autoplay decorativo, marquee continuo e parallax automaticamente).
+- Videos e animacoes tocam sempre, sem consultar `prefers-reduced-motion`. A abertura e o comparador tem botao de pausa.

@@ -39,7 +39,6 @@ export function OrbitStage({ atlasSrcs, tiles, posterSrc, onOpenFilm, className 
 
     let disposed = false;
     let cleanup: (() => void) | null = null;
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     void (async () => {
       const THREE = await import('three/webgpu');
@@ -189,7 +188,7 @@ export function OrbitStage({ atlasSrcs, tiles, posterSrc, onOpenFilm, className 
       const parallax = new THREE.Vector2(0, 0);
       const raycaster = new THREE.Raycaster();
       let ringAngle = 0;
-      let ringVelocity = reducedMotion ? 0 : 0.12;
+      let ringVelocity = 0.12;
       let dragging = false;
       let dragMoved = 0;
       let lastX = 0;
@@ -270,14 +269,14 @@ export function OrbitStage({ atlasSrcs, tiles, posterSrc, onOpenFilm, className 
         const t = timer.getElapsed();
 
         // Idle drift toward a slow cruise; drag injects momentum that decays
-        const cruise = reducedMotion ? 0 : 0.12;
+        const cruise = 0.12;
         const target = hoverIndex >= 0 ? cruise * 0.15 : cruise;
         if (!dragging) {
           ringVelocity += (target - ringVelocity) * Math.min(1, dt * 1.6);
           ringAngle += ringVelocity * dt;
         }
 
-        if (!reducedMotion) emblemPivot.rotation.y = t * 0.45;
+        emblemPivot.rotation.y = t * 0.45;
         camera.position.x = camBase.x + parallax.x * 0.6;
         camera.position.y = camBase.y + parallax.y * 0.35;
         camera.position.z = camBase.z;
@@ -313,7 +312,7 @@ export function OrbitStage({ atlasSrcs, tiles, posterSrc, onOpenFilm, className 
         void renderer.setAnimationLoop(next ? tick : null);
         for (const v of videos) {
           if (!v) continue;
-          if (next && !reducedMotion) void v.play().catch(() => {});
+          if (next) void v.play().catch(() => {});
           else v.pause();
         }
       };
@@ -321,8 +320,6 @@ export function OrbitStage({ atlasSrcs, tiles, posterSrc, onOpenFilm, className 
         rootMargin: '120px 0px',
       });
       io.observe(wrapper);
-      // Reduced motion still renders one composed frame
-      if (reducedMotion) renderer.render(scene, camera);
 
       cleanup = () => {
         io.disconnect();

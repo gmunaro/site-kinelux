@@ -190,12 +190,6 @@ body {
   object-fit: cover;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-}
-
 /* Horizontal filmstrips scroll by touch, wheel and buttons */
 .no-scrollbar {
   scrollbar-width: none;

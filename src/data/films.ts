@@ -20,6 +20,12 @@ export const FILM_MASTERS: Partial<Record<string, string>> = {
   'vimeo:1204337593': 'media/films/esportes-da-sorte-casa-do-chapeu.mp4',
 };
 
+/** Masters above 1080p, by the path of their 1080p version. Only films finished above it have one. */
+export const FILM_MASTERS_LARGE: Partial<Record<string, string>> = {
+  'media/films/esportes-da-sorte-corinthians.mp4': 'media/films/esportes-da-sorte-corinthians-4k.mp4',
+  'media/films/mujira.mp4': 'media/films/mujira-2350.mp4',
+};
+
 /** Relative path of the self-hosted master for a video source, or null when it only exists as an embed. */
 export function filmMasterPath(video: VideoSource): string | null {
   if (video.kind === 'still-only') return null;
@@ -47,11 +53,13 @@ export function buildFilmItem(
   aspectRatio?: ProjectItem['aspectRatio'],
 ): FilmPlayerItem {
   const master = filmMasterPath(video);
+  const large = master ? FILM_MASTERS_LARGE[master] : undefined;
   const poster = posterPathFor(video);
   return {
     title,
     subtitle,
     src: master ? assetUrl(master) : undefined,
+    largeSrc: large ? assetUrl(large) : undefined,
     poster: poster ? assetUrl(poster) : undefined,
     embed: video,
     aspectRatio,
@@ -71,9 +79,14 @@ export const HERO_SHOTS = [
   { slug: 'shell-v-power', start: 14.083 },
 ] as const;
 
-/** Muted preview loops (media/loops/<slug>.mp4) shown on film frames. */
+/** Muted preview loops on film frames: media/loops/<slug>.mp4, and <slug>-hd.mp4 for large frames. */
 const PREVIEW_SLUGS = new Set([
   'mujira',
+  'jeep-blackhawk',
+  'uber-for-business',
+  'subway-sub-insano',
+  'bb-tem-tem-tem',
+  'helga',
   'shell-v-power',
   'bauducco-shippa',
   'hbo-champions',
@@ -82,14 +95,25 @@ const PREVIEW_SLUGS = new Set([
   'alongue-se-blackthorn',
 ]);
 
+/** Projects without footage: their still moves instead (scripts/animate-stills.py). */
+const ANIMATED_STILL_SLUGS = new Set(['karcher-bot', 'dicas-bradesco', 'expocine-23']);
+
 export function filmPreviewPath(slug: string): string | null {
-  return PREVIEW_SLUGS.has(slug) ? `media/loops/${slug}.mp4` : null;
+  if (PREVIEW_SLUGS.has(slug)) return `media/loops/${slug}.mp4`;
+  return ANIMATED_STILL_SLUGS.has(slug) ? `media/loops/still-${slug}.mp4` : null;
+}
+
+/** 1920 px version of the preview, or null when the source is no larger than the regular one. */
+export function filmPreviewLargePath(slug: string): string | null {
+  return PREVIEW_SLUGS.has(slug) ? `media/loops/${slug}-hd.mp4` : null;
 }
 
 export interface FilmBreakdown {
   slug: string;
   src: string;
   poster: string;
+  /** Short muted cut that plays on the card. */
+  loop: string;
   note: LocalizedText;
 }
 
@@ -99,6 +123,7 @@ export const BREAKDOWNS: FilmBreakdown[] = [
     slug: 'bauducco-shippa',
     src: 'media/lab/bauducco-witcher-breakdown.mp4',
     poster: 'media/loops/breakdown-bauducco-shippa.jpg',
+    loop: 'media/loops/breakdown-bauducco-shippa.mp4',
     note: {
       pt: 'A floresta em 3D, a atriz em fundo verde e a composição.',
       en: 'The 3D forest, the actress on green screen and the composite.',
@@ -108,6 +133,7 @@ export const BREAKDOWNS: FilmBreakdown[] = [
     slug: 'shell-v-power',
     src: 'media/lab/shell-3d-breakdown.mp4',
     poster: 'media/loops/breakdown-shell-v-power.jpg',
+    loop: 'media/loops/breakdown-shell-v-power.mp4',
     note: {
       pt: 'A fachada Shell modelada em 3D e aplicada sobre um posto real.',
       en: 'The Shell canopy modeled in 3D and placed over a real station.',
@@ -117,6 +143,7 @@ export const BREAKDOWNS: FilmBreakdown[] = [
     slug: 'jeep-blackhawk',
     src: 'media/lab/jeep-fx-breakdown.mp4',
     poster: 'media/loops/breakdown-jeep-blackhawk.jpg',
+    loop: 'media/loops/breakdown-jeep-blackhawk.mp4',
     note: {
       pt: 'O olho da ave, os céus e a poeira, antes e depois.',
       en: 'The bird’s eye, the skies and the dust, before and after.',
@@ -126,6 +153,7 @@ export const BREAKDOWNS: FilmBreakdown[] = [
     slug: 'esportes-da-sorte-corinthians',
     src: 'media/lab/esportes-breakdown.mp4',
     poster: 'media/loops/breakdown-esportes-da-sorte-corinthians.jpg',
+    loop: 'media/loops/breakdown-esportes-da-sorte-corinthians.mp4',
     note: {
       pt: 'O raio sobre a estátua e as marcas nos uniformes.',
       en: 'The lightning over the statue and the logos on the shirts.',

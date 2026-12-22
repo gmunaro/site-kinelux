@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import { Play } from 'lucide-react';
 import type { Locale, ProjectItem } from '../types';
 import { getCopy } from '../data/i18n';
@@ -37,14 +36,12 @@ export function ProjectCard({
   priority,
 }: ProjectCardProps) {
   const copy = getCopy(locale);
-  const cardRef = useRef<HTMLElement>(null);
 
   return (
-    <article ref={cardRef} className={`group relative flex flex-col ${className}`}>
+    <article className={`group relative flex flex-col ${className}`}>
       <FilmFrame
         slug={project.slug}
         image={project.thumbnail}
-        previewTrigger={cardRef}
         className={frameClassName}
         priority={priority}
       />

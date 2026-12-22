@@ -1,13 +1,12 @@
 import type { VideoSource } from '../types';
 
 /** Embed URL for the Vimeo/YouTube fallback player; null for still-only sources. */
-export function embedUrlFor(video: VideoSource, autoplay: boolean): string | null {
-  const ap = autoplay ? '1' : '0';
+export function embedUrlFor(video: VideoSource): string | null {
   if (video.kind === 'vimeo') {
-    return `https://player.vimeo.com/video/${video.id}?autoplay=${ap}&title=0&byline=0&portrait=0&dnt=1`;
+    return `https://player.vimeo.com/video/${video.id}?autoplay=1&title=0&byline=0&portrait=0&dnt=1`;
   }
   if (video.kind === 'youtube') {
-    return `https://www.youtube-nocookie.com/embed/${video.id}?autoplay=${ap}&rel=0`;
+    return `https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&rel=0`;
   }
   return null;
 }

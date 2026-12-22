@@ -27,7 +27,7 @@ import {
   PROJECTS,
   TEAM_MEMBERS,
 } from '../../data/kinelux';
-import { BREAKDOWNS, filmPreviewPath, HERO_SHOTS } from '../../data/films';
+import { BREAKDOWNS, filmPreviewLargePath, filmPreviewPath, HERO_SHOTS } from '../../data/films';
 import { ROUTE_SEO } from '../../data/seoCopy';
 import {
   canRemoveWhitelistRecord,
@@ -379,8 +379,9 @@ describe('Catalog media asset integrity', () => {
       ...PROJECTS.map((p) => p.thumbnail),
       ...CLIENT_LOGOS.flatMap((c) => c.logo ?? []),
       ...TEAM_MEMBERS.map((t) => t.photo),
-      ...BREAKDOWNS.flatMap((b) => [b.src, b.poster]),
+      ...BREAKDOWNS.flatMap((b) => [b.src, b.poster, b.loop]),
       ...PROJECTS.flatMap((p) => filmPreviewPath(p.slug) ?? []),
+      ...PROJECTS.flatMap((p) => filmPreviewLargePath(p.slug) ?? []),
       ...Object.values(ROUTE_SEO).map((r) => r.image),
       ...['hero-wide.mp4', 'hero-tall.mp4', 'hero-wide.jpg', 'hero-tall.jpg'].map(
         (file) => `media/loops/${file}`,
@@ -388,7 +389,7 @@ describe('Catalog media asset integrity', () => {
       ...['goblin-pair.mp4', 'goblin-final.jpg', 'kinelux-neon.jpg'].map(
         (file) => `media/loops/${file}`,
       ),
-      ...PACKSHOTS.map((p) => p.image),
+      ...PACKSHOTS.flatMap((p) => [p.image, p.loop]),
       ...INHOUSE_PROJECTS.map((i) => i.image),
     ];
 

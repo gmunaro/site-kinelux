@@ -718,9 +718,6 @@ export function createGpuFluidEngine(
   let clearDyeRequested = false;
 
   const queue: SplatImpulse[] = [];
-  const reducedMotion =
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
   const simSize = isMobile ? 128 : 224;
 
@@ -793,7 +790,7 @@ export function createGpuFluidEngine(
   };
 
   const maybeInjectAmbient = (timeSec: number) => {
-    if (reducedMotion || !opts.ambientPulse) return;
+    if (!opts.ambientPulse) return;
     if (opts.fluidIntensity === 'off' && opts.mode !== 'fluid-brush') return;
     const idleMs = performance.now() - lastInteractionAt;
     if (idleMs < 1400) return;

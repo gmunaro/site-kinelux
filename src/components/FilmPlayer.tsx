@@ -12,11 +12,10 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { useReducedMotion } from 'motion/react';
 import type { Locale, VideoSource } from '../types';
 import { getCopy } from '../data/i18n';
 import { useFocusTrap } from '../lib/useFocusTrap';
-import { useMediaQuery } from '../lib/useAmbientVideo';
+import { useMediaQuery } from '../lib/ambientVideo';
 import { embedUrlFor, externalUrlFor } from '../lib/videoUrls';
 
 /** What the player shows. `src` plays natively; without it (or if it fails to load) `embed` is used. */
@@ -26,6 +25,8 @@ export interface FilmPlayerItem {
   subtitle?: string;
   /** Absolute media URL (already passed through `assetUrl`). */
   src?: string;
+  /** Same film above 1080p, played on screens that can show it. */
+  largeSrc?: string;
   poster?: string;
   /** Alternate pass of the same shot (clay, storyboard) toggled with A/B. */
   secondarySrc?: string;
@@ -70,6 +71,11 @@ function aspectValue(aspect: FilmPlayerItem['aspectRatio']): string {
   return '(16 / 9)';
 }
 
+/** True on screens with more than 1080p to show. Phones stay on the lighter file. */
+function isLargeScreen(): boolean {
+  return Math.min(window.screen.width, window.screen.height) * window.devicePixelRatio >= 1400;
+}
+
 /** Full-screen DI player (24fps timecode, frame step, J/K/L) used by the site and the /lab. */
 export function FilmPlayer({ film, locale, onClose, showLoadMetric = false }: FilmPlayerProps) {
   if (!film) return null;
@@ -92,12 +98,13 @@ function FilmPlayerDialog({
   showLoadMetric,
 }: FilmPlayerProps & { film: FilmPlayerItem }) {
   const copy = getCopy(locale).player;
-  const reducedMotion = Boolean(useReducedMotion());
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const openedAtRef = useRef<number>(performance.now());
 
   const [nativeFailed, setNativeFailed] = useState(false);
+  const [large, setLarge] = useState(() => Boolean(film.largeSrc) && isLargeScreen());
+  const [is4k, setIs4k] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const [rate, setRate] = useState(1);
@@ -116,17 +123,17 @@ function FilmPlayerDialog({
   const native = Boolean(film.src) && !nativeFailed;
   // The film takes the whole screen and the controls float over it
   const immersive = native && (fullscreen || phoneOnItsSide);
-  const activeSrc = useSecondary && film.secondarySrc ? film.secondarySrc : (film.src ?? '');
-  const embedUrl = !native && film.embed ? embedUrlFor(film.embed, !reducedMotion) : null;
+  const activeSrc = useSecondary && film.secondarySrc ? film.secondarySrc : ((large ? film.largeSrc : film.src) ?? '');
+  const embedUrl = !native && film.embed ? embedUrlFor(film.embed) : null;
   const externalUrl = film.embed ? externalUrlFor(film.embed) : null;
   const externalLabel = film.embed?.kind === 'youtube' ? getCopy(locale).work.openOnYoutube : getCopy(locale).work.openOnVimeo;
 
-  // Opening the player is the user's play gesture; reduced motion opens paused on the poster
+  // Opening the player is the user's play gesture
   useEffect(() => {
     const v = videoRef.current;
-    if (!native || !v || reducedMotion) return;
+    if (!native || !v) return;
     void v.play().catch(() => setPlaying(false));
-  }, [native, reducedMotion]);
+  }, [native, large]);
 
   const togglePlay = useCallback(() => {
     const v = videoRef.current;
@@ -302,7 +309,7 @@ function FilmPlayerDialog({
   // Largest frame of the film's aspect that fits the viewport area (container query units)
   const ratio = aspectValue(film.aspectRatio);
   const frameStyle = {
-    width: immersive ? `min(100cqw, 100cqh * ${ratio})` : `min(100cqw, 72rem, 100cqh * ${ratio})`,
+    width: `min(100cqw, 100cqh * ${ratio})`,
     aspectRatio: ratio.replace(/[()]/g, ''),
   };
 
@@ -327,7 +334,7 @@ function FilmPlayerDialog({
       >
         <div className="flex min-w-0 items-center gap-3">
           <span className="hidden font-mono text-[10px] uppercase tracking-[0.22em] text-white/50 sm:inline">
-            {native ? `DI ${copy.label} · 24FPS` : copy.label}
+            {native ? `DI ${copy.label} · ${is4k ? '4K · ' : ''}24FPS` : copy.label}
           </span>
           <span className="hidden text-white/20 sm:inline">/</span>
           <h2 className="truncate font-mono text-xs uppercase tracking-[0.14em] text-white">{titleLine}</h2>
@@ -396,13 +403,15 @@ function FilmPlayerDialog({
               onLoadedMetadata={(e) => {
                 const d = e.currentTarget.duration;
                 if (Number.isFinite(d) && d > 0) setDuration(d);
+                setIs4k(e.currentTarget.videoWidth >= 3840);
               }}
               onSeeked={(e) => setCurrentTime(e.currentTarget.currentTime)}
               onLoadedData={() => {
                 setFirstFrameMs((prev) => prev ?? Math.max(1, Math.round(performance.now() - openedAtRef.current)));
               }}
               onError={() => {
-                if (film.embed) setNativeFailed(true);
+                if (large && !useSecondary) setLarge(false);
+                else if (film.embed) setNativeFailed(true);
               }}
               onClick={() => {
                 // Over the film a tap only brings the controls back

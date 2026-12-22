@@ -5,7 +5,7 @@ import { getCopy } from '../data/i18n';
 import { HERO_SHOTS } from '../data/films';
 import { PROJECTS, SHOWREEL } from '../data/kinelux';
 import { assetUrl } from '../lib/assets';
-import { useAmbientVideo, useInView, useMediaQuery } from '../lib/useAmbientVideo';
+import { playMuted, useInView, useMediaQuery } from '../lib/ambientVideo';
 
 interface HeroProps {
   locale: Locale;
@@ -24,23 +24,18 @@ export function Hero({ locale, onPlayShowreel, onPlayProject, onOpenBriefing }: 
   const sectionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const stripRef = useRef<HTMLUListElement>(null);
-  const ambient = useAmbientVideo();
   const portrait = useMediaQuery('(orientation: portrait)');
   const onScreen = useInView(sectionRef);
   const [pausedByUser, setPausedByUser] = useState(false);
   const [started, setStarted] = useState(false);
   const [current, setCurrent] = useState(0);
   const cut = portrait ? 'hero-tall' : 'hero-wide';
-  const running = ambient && onScreen && !pausedByUser;
+  const running = onScreen && !pausedByUser;
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
-    if (!running) {
-      video.pause();
-      return;
-    }
-    video.play().catch(() => {});
+    if (!video || !running) return;
+    const stop = playMuted(video);
 
     // Fills the bar of the film on screen; the bars are the timeline of the edit
     let frame = 0;
@@ -59,7 +54,10 @@ export function Hero({ locale, onPlayShowreel, onPlayProject, onOpenBriefing }: 
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      stop();
+    };
   }, [running, cut]);
 
   return (
@@ -76,23 +74,21 @@ export function Hero({ locale, onPlayShowreel, onPlayProject, onOpenBriefing }: 
           className="absolute inset-0 h-full w-full object-cover"
         />
       </picture>
-      {ambient && (
-        <video
-          key={cut}
-          ref={videoRef}
-          src={assetUrl(`media/loops/${cut}.mp4`)}
-          muted
-          loop
-          playsInline
-          preload="auto"
-          aria-hidden="true"
-          tabIndex={-1}
-          onPlaying={() => setStarted(true)}
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${
-            started ? 'opacity-100' : 'opacity-0'
-          }`}
-        />
-      )}
+      <video
+        key={cut}
+        ref={videoRef}
+        src={assetUrl(`media/loops/${cut}.mp4`)}
+        muted
+        loop
+        playsInline
+        preload="auto"
+        aria-hidden="true"
+        tabIndex={-1}
+        onPlaying={() => setStarted(true)}
+        className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${
+          started ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
       <div
         aria-hidden="true"
         className="absolute inset-0 bg-[linear-gradient(to_top,rgba(7,7,9,0.96)_0%,rgba(7,7,9,0.72)_32%,rgba(7,7,9,0.12)_68%,rgba(7,7,9,0.35)_100%)]"
@@ -120,16 +116,14 @@ export function Hero({ locale, onPlayShowreel, onPlayProject, onOpenBriefing }: 
             <button type="button" onClick={onOpenBriefing} className="btn btn-quiet">
               {copy.nav.cta}
             </button>
-            {ambient && (
-              <button
-                type="button"
-                onClick={() => setPausedByUser((prev) => !prev)}
-                aria-label={pausedByUser ? copy.hero.play : copy.hero.pause}
-                className="ml-auto inline-flex h-11 w-11 cursor-pointer items-center justify-center text-ink/80 transition-colors hover:text-ink"
-              >
-                {pausedByUser ? <Play className="h-5 w-5" /> : <Pause className="h-5 w-5" />}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setPausedByUser((prev) => !prev)}
+              aria-label={pausedByUser ? copy.hero.play : copy.hero.pause}
+              className="ml-auto inline-flex h-11 w-11 cursor-pointer items-center justify-center text-ink/80 transition-colors hover:text-ink"
+            >
+              {pausedByUser ? <Play className="h-5 w-5" /> : <Pause className="h-5 w-5" />}
+            </button>
           </div>
 
           {/* Films in the opening edit. On small screens only the one on screen shows its name. */}

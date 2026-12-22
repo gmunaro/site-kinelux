@@ -388,7 +388,7 @@ export function App() {
 
   if (route.page === 'admin') {
     return (
-      <MotionConfig reducedMotion="user">
+      <MotionConfig reducedMotion="never">
         <Suspense fallback={pageFallback}>
           <AdminConsolePage onExit={() => navigate('/')} />
         </Suspense>
@@ -398,7 +398,7 @@ export function App() {
 
   if (route.page === 'lab') {
     return (
-      <MotionConfig reducedMotion="user">
+      <MotionConfig reducedMotion="never">
         <Suspense fallback={pageFallback}>
           <CreativeLabPage onExit={() => navigate('/')} />
         </Suspense>
@@ -410,7 +410,7 @@ export function App() {
     route.page === 'project' ? PROJECTS.find((p) => p.slug === route.slug) : undefined;
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion="never">
       <div className="min-h-[100svh]">
         <Navbar
           locale={locale}
