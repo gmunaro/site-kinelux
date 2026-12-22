@@ -122,6 +122,31 @@ describe('visit recorder', () => {
     expect(raw).not.toMatch(/segredo|secreto|campo-contato|sigiloso|Fora/);
   });
 
+  it('follows the film player and ignores the loops that play on their own', () => {
+    const loop = '<video aria-hidden="true" muted loop></video>';
+    document.body.innerHTML = `<main>${loop}<video muted></video></main>
+      <div role="dialog" id="packshot">${loop}</div>`;
+    record();
+    const fire = (type: string) => {
+      for (const video of document.querySelectorAll('video')) video.dispatchEvent(new Event(type));
+      vi.advanceTimersByTime(200);
+    };
+    fire('play');
+    fire('pause');
+    noteReplay('film', 'Shell');
+    document.querySelector('#packshot')!.innerHTML = `${loop}<video></video>`;
+    fire('play');
+    document.querySelector('#packshot')!.innerHTML = loop;
+    vi.advanceTimersByTime(10_000);
+
+    const films = sentEvents().filter((event) => event[1] === 'f');
+    expect(films.map((event) => [event[2], event[3]])).toEqual([
+      ['open', 'Shell'],
+      ['play', ''],
+      ['close', ''],
+    ]);
+  });
+
   it('stops for good when metrics are turned off, dropping what was not sent', () => {
     let allowed = true;
     record(() => allowed);

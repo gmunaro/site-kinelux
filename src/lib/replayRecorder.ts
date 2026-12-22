@@ -50,6 +50,9 @@ function loadState(sessionId: string): VisitState {
   return { sessionId, startedAt: Date.now(), seq: 0, bytes: 0 };
 }
 
+/** The film player. Silent loops, in the page or in the packshot dialog, are aria-hidden decoration. */
+const FILM_VIDEO = '[role="dialog"] video:not([aria-hidden])';
+
 /** Forms are left out entirely: even the pointer trail would tell which option was picked. */
 function isPrivateTarget(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
@@ -76,7 +79,7 @@ export function startReplay(options: ReplayRecorderOptions): void {
   let viewport = '';
   // The site only reports that these opened. They count as closed once they leave the page
   const dialogs = {
-    film: { selector: '[role="dialog"] :is(video, iframe)', open: false, seen: false },
+    film: { selector: `${FILM_VIDEO}, [role="dialog"] iframe`, open: false, seen: false },
     briefing: { selector: '[role="dialog"] form', open: false, seen: false },
   };
   let finished = false;
@@ -208,8 +211,7 @@ export function startReplay(options: ReplayRecorderOptions): void {
   };
   const onMedia = (event: Event) => {
     const video = event.target;
-    // Muted loops outside the player are decoration, not a film the visitor chose
-    if (!(video instanceof HTMLVideoElement) || !video.closest('[role="dialog"]')) return;
+    if (!(video instanceof HTMLVideoElement) || !video.matches(FILM_VIDEO)) return;
     if (!sample()) return;
     const action = event.type === 'play' ? 'play' : event.type === 'pause' ? 'pause' : 'end';
     push([elapsed(), 'f', action, '']);
