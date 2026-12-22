@@ -28,14 +28,13 @@ export interface ProjectItem {
   thumbnail: string;
   video: VideoSource;
   featured?: boolean;
-  gridSpan?: 'wide' | 'standard';
-  badge?: LocalizedText;
 }
 
 export interface ClientLogo {
   id: string;
   name: string;
-  logo: string;
+  /** Omitted when the only file we have is not legible as a one-color mark; the name is set in type. */
+  logo?: string;
   tier: 'marquee' | 'all';
 }
 
@@ -49,27 +48,14 @@ export interface TeamMember {
 
 export interface CapabilityItem {
   id: string;
-  index: string;
   title: LocalizedText;
   description: LocalizedText;
-  specs: string[];
-}
-
-export interface BreakdownScene {
-  id: string;
-  title: string;
-  client: string;
-  image: string;
-  focalNote: LocalizedText;
-  layers: string[];
-  aspect: string;
 }
 
 export interface PackshotItem {
   id: string;
   title: LocalizedText;
   image: string;
-  tag: string;
 }
 
 export interface InhouseProject {
@@ -81,9 +67,7 @@ export interface InhouseProject {
   logline: LocalizedText;
   credits?: LocalizedText;
   image: string;
-  poster?: boolean;
   video?: VideoSource;
-  highlight?: LocalizedText;
 }
 
 export type ProjectTypeOption = 'commercial-3d' | 'vfx-film' | 'event-atmos' | 'inhouse-collab';

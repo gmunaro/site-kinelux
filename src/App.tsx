@@ -1,4 +1,5 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { MotionConfig } from 'motion/react';
 import type { Locale, ProjectItem, ProjectTypeOption, RouteView, VideoSource } from './types';
 import { PROJECTS, SHOWREEL } from './data/kinelux';
@@ -12,23 +13,66 @@ import {
 } from './lib/router';
 import { applyRouteSeo } from './lib/seo';
 import { trackEvent } from './lib/analytics';
+import { runTransition } from './lib/filmTransition';
+import { lazyPage } from './lib/lazyPage';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
+import { creditLine } from './components/ProjectCard';
 import { FilmPlayer, type FilmPlayerItem } from './components/FilmPlayer';
-import { buildFilmItem } from './data/films';
+import { buildBreakdownItem, buildFilmItem, GOBLIN_PAIR_SLUG, type FilmBreakdown } from './data/films';
 import { BriefingDrawer } from './components/BriefingDrawer';
 import { HomePage } from './pages/HomePage';
 
-const WorkPage = lazy(() => import('./pages/WorkPage'));
-const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage'));
-const OriginalsPage = lazy(() => import('./pages/OriginalsPage'));
-const StudioPage = lazy(() => import('./pages/StudioPage'));
-const ContactPage = lazy(() => import('./pages/ContactPage'));
-const CareersPage = lazy(() => import('./pages/CareersPage'));
-const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
-const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
-const AdminConsolePage = lazy(() => import('./pages/AdminConsolePage'));
-const CreativeLabPage = lazy(() => import('./pages/CreativeLabPage'));
+const WorkPage = lazyPage(() => import('./pages/WorkPage'));
+const ProjectDetailPage = lazyPage(() => import('./pages/ProjectDetailPage'));
+const OriginalsPage = lazyPage(() => import('./pages/OriginalsPage'));
+const StudioPage = lazyPage(() => import('./pages/StudioPage'));
+const ContactPage = lazyPage(() => import('./pages/ContactPage'));
+const CareersPage = lazyPage(() => import('./pages/CareersPage'));
+const PrivacyPage = lazyPage(() => import('./pages/PrivacyPage'));
+const NotFoundPage = lazyPage(() => import('./pages/NotFoundPage'));
+const AdminConsolePage = lazyPage(() => import('./pages/AdminConsolePage'));
+const CreativeLabPage = lazyPage(() => import('./pages/CreativeLabPage'));
+
+/** Loads the code of a page before it is shown. */
+function preloadPage(page: RouteView['page']): Promise<unknown> {
+  switch (page) {
+    case 'home':
+      return Promise.resolve();
+    case 'work':
+      return WorkPage.preload();
+    case 'project':
+      return Promise.all([ProjectDetailPage.preload(), NotFoundPage.preload()]);
+    case 'originals':
+      return OriginalsPage.preload();
+    case 'studio':
+      return StudioPage.preload();
+    case 'contact':
+      return ContactPage.preload();
+    case 'careers':
+      return CareersPage.preload();
+    case 'privacy':
+      return PrivacyPage.preload();
+    case 'admin':
+      return AdminConsolePage.preload();
+    case 'lab':
+      return CreativeLabPage.preload();
+    case 'not-found':
+      return NotFoundPage.preload();
+  }
+}
+
+/** Film whose frame links two routes: the case being opened, or the one being left. */
+function sharedFilm(from: RouteView, to: RouteView): string | undefined {
+  if (to.page === 'project') return to.slug;
+  return from.page === 'project' ? from.slug : undefined;
+}
+
+function savedScroll(state: unknown): number {
+  return typeof state === 'object' && state !== null && 'scrollY' in state
+    ? Number(state.scrollY) || 0
+    : 0;
+}
 
 const LOCALE_STORAGE_KEY = 'kinelux_locale_v1';
 
@@ -61,6 +105,9 @@ export function App() {
   const skipNextPageViewRef = useRef(false);
   const localeRef = useRef<Locale>(locale);
   localeRef.current = locale;
+  const routeRef = useRef<RouteView>(route);
+  routeRef.current = route;
+  const navigationRef = useRef(0);
 
   const currentPath =
     typeof window !== 'undefined' ? stripBasePath(window.location.pathname) : '/';
@@ -77,44 +124,122 @@ export function App() {
     }
   }, []);
 
-  const navigate = useCallback((targetPath: string) => {
-    const nextRoute = parseRoute(targetPath, '');
-    const pathLocale = detectLocaleFromPath(targetPath, '');
-    if (pathLocale && pathLocale !== localeRef.current) {
-      setLocale(pathLocale);
-    }
-    const href = buildHref(targetPath);
-    if (window.location.pathname !== href) {
-      window.history.pushState({}, '', href);
-    }
-    setRoute(nextRoute);
-    window.scrollTo({ top: 0, behavior: 'auto' });
-    scrollDepthTracked.current.clear();
-
-    if (nextRoute.page === 'project') {
-      const proj = PROJECTS.find((p) => p.slug === nextRoute.slug);
-      trackEvent('project_open', {
-        path: targetPath,
-        locale: pathLocale ?? localeRef.current,
-        meta: {
-          slug: nextRoute.slug,
-          title: proj ? `${proj.client} - ${proj.title}` : nextRoute.slug,
-        },
+  /** Swaps the page once its code is ready. `update` changes history before the new page renders. */
+  const showRoute = useCallback(
+    (nextRoute: RouteView, nextLocale: Locale | null, scrollTop: number, update?: () => void, animate = true) => {
+      const navigation = ++navigationRef.current;
+      const commit = () => {
+        update?.();
+        if (nextLocale) setLocale(nextLocale);
+        setRoute(nextRoute);
+      };
+      const settle = () => {
+        // 'auto' would inherit the smooth scrolling set in CSS
+        window.scrollTo({ top: scrollTop, behavior: 'instant' });
+        document.getElementById('main-content')?.focus({ preventScroll: true });
+        scrollDepthTracked.current.clear();
+      };
+      return preloadPage(nextRoute.page).then(() => {
+        if (navigation !== navigationRef.current) return false;
+        if (animate) {
+          runTransition(commit, settle, sharedFilm(routeRef.current, nextRoute));
+        } else {
+          flushSync(commit);
+          settle();
+        }
+        return true;
       });
-    }
-  }, []);
+    },
+    [],
+  );
+
+  const navigate = useCallback(
+    (targetPath: string) => {
+      const nextRoute = parseRoute(targetPath, '');
+      const pathLocale = detectLocaleFromPath(targetPath, '');
+      const href = buildHref(targetPath);
+      if (window.location.pathname === href) {
+        navigationRef.current++;
+        window.scrollTo({ top: 0 });
+        return;
+      }
+
+      showRoute(nextRoute, pathLocale, 0, () => {
+        window.history.replaceState({ scrollY: window.scrollY }, '');
+        window.history.pushState({}, '', href);
+      }).then(
+        (shown) => {
+          if (!shown || nextRoute.page !== 'project') return;
+          const proj = PROJECTS.find((p) => p.slug === nextRoute.slug);
+          trackEvent('project_open', {
+            path: targetPath,
+            locale: pathLocale ?? localeRef.current,
+            meta: {
+              slug: nextRoute.slug,
+              title: proj ? `${proj.client} - ${proj.title}` : nextRoute.slug,
+            },
+          });
+        },
+        // The page code is gone (a new version was published): load the address from the server
+        () => window.location.assign(href),
+      );
+    },
+    [showRoute],
+  );
 
   useEffect(() => {
-    const onPopState = () => {
-      const pathLocale = detectLocaleFromPath(window.location.pathname);
-      if (pathLocale) setLocale(pathLocale);
-      setRoute(parseRoute(window.location.pathname));
-      window.scrollTo({ top: 0, behavior: 'auto' });
-      scrollDepthTracked.current.clear();
+    const onPopState = (event: PopStateEvent) => {
+      showRoute(
+        parseRoute(window.location.pathname),
+        detectLocaleFromPath(window.location.pathname),
+        savedScroll(event.state),
+        undefined,
+        // Safari already animates its own swipe-back gesture
+        !event.hasUAVisualTransition,
+      ).catch(() => window.location.reload());
     };
+    // Pages load in chunks, so the browser would restore the scroll before there is a page to scroll
+    window.history.scrollRestoration = 'manual';
+    let saveTimer = 0;
+    const onScroll = () => {
+      window.clearTimeout(saveTimer);
+      saveTimer = window.setTimeout(
+        () => window.history.replaceState({ scrollY: window.scrollY }, ''),
+        150,
+      );
+    };
+    const scrollBeforeReload = savedScroll(window.history.state);
+    let restoreFrame = 0;
+    if (scrollBeforeReload > 0) {
+      let giveUpAt = Infinity;
+      // Waits for the page and its fonts: the text reflows when they arrive
+      const restore = () => {
+        // The visitor already scrolled or opened another page
+        if (navigationRef.current > 0 || window.scrollY > 0) return;
+        const reachable = document.documentElement.scrollHeight - window.innerHeight;
+        const settled = reachable >= scrollBeforeReload && document.fonts.status === 'loaded';
+        if (settled || performance.now() > giveUpAt) {
+          window.scrollTo({ top: scrollBeforeReload, behavior: 'instant' });
+        } else {
+          restoreFrame = requestAnimationFrame(restore);
+        }
+      };
+      void preloadPage(routeRef.current.page)
+        .catch(() => {})
+        .then(() => {
+          giveUpAt = performance.now() + 3000;
+        });
+      restoreFrame = requestAnimationFrame(restore);
+    }
     window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      cancelAnimationFrame(restoreFrame);
+      window.clearTimeout(saveTimer);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [showRoute]);
 
   // Update SEO metadata on route or locale change
   useEffect(() => {
@@ -164,7 +289,7 @@ export function App() {
       const nextHref = buildHref(nextPath);
       if (window.location.pathname !== nextHref) {
         skipNextPageViewRef.current = true;
-        window.history.replaceState({}, '', nextHref);
+        window.history.replaceState({ scrollY: window.scrollY }, '', nextHref);
       }
     }
     setLocale(next);
@@ -191,20 +316,31 @@ export function App() {
     });
   };
 
-  const handlePlayShowreel = (vimeoId = SHOWREEL.id, title = SHOWREEL.title) => {
+  const handlePlayShowreel = () => {
     setActiveFilm(
       buildFilmItem(
-        { kind: 'vimeo', id: vimeoId },
-        title,
-        'KINELUX STUDIOS · 2026',
-        vimeoId === '1249460549' ? '2.35/1' : '16/9',
+        { kind: 'vimeo', id: SHOWREEL.id },
+        SHOWREEL.title,
+        `Kinelux Studios, ${SHOWREEL.year}`,
+        '16/9',
       ),
     );
     trackEvent('showreel_play', {
       path: currentPath,
       locale,
-      meta: { vimeoId, title },
+      meta: { vimeoId: SHOWREEL.id, title: SHOWREEL.title },
     });
+  };
+
+  const trackBreakdown = (sceneId: string) =>
+    trackEvent('breakdown_interact', { path: currentPath, locale, meta: { sceneId } });
+
+  const handlePlayBreakdown = (breakdown: FilmBreakdown) => {
+    const project = PROJECTS.find((p) => p.slug === breakdown.slug);
+    setActiveFilm(
+      buildBreakdownItem(breakdown, project ? `${project.client}, ${project.title}` : 'Breakdown'),
+    );
+    trackBreakdown(breakdown.slug);
   };
 
   const handlePlayProjectVideo = (project: ProjectItem) => {
@@ -216,7 +352,7 @@ export function App() {
       buildFilmItem(
         project.video,
         project.title,
-        `${project.client}${project.productionCompany ? ` · ${project.productionCompany}` : ''}`,
+        creditLine(project),
         project.aspectRatio,
       ),
     );
@@ -245,7 +381,7 @@ export function App() {
   };
 
   const pageFallback = (
-    <div className="flex min-h-[70svh] items-center justify-center bg-[#070709] font-mono text-xs uppercase tracking-[0.16em] text-[#9B978F]">
+    <div className="flex min-h-[70svh] items-center justify-center bg-canvas text-muted">
       {locale === 'pt' ? 'Carregando...' : 'Loading...'}
     </div>
   );
@@ -275,7 +411,7 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-[100svh] bg-[#070709] text-[#F5F3EE]">
+      <div className="min-h-[100svh]">
         <Navbar
           locale={locale}
           onLocaleChange={handleLocaleChange}
@@ -291,13 +427,9 @@ export function App() {
               onNavigate={navigate}
               onPlayVideo={handlePlayProjectVideo}
               onPlayShowreel={handlePlayShowreel}
-              onOpenBriefing={handleOpenBriefing}
-              onTrackFilter={(filter) =>
-                trackEvent('filter_change', { path: currentPath, locale, meta: { filter } })
-              }
-              onTrackBreakdown={(sceneId) =>
-                trackEvent('breakdown_interact', { path: currentPath, locale, meta: { sceneId } })
-              }
+              onPlayBreakdown={handlePlayBreakdown}
+              onOpenBriefing={(type) => handleOpenBriefing(type)}
+              onCompare={() => trackBreakdown(GOBLIN_PAIR_SLUG)}
               onTrackPackshot={(packshotId) =>
                 trackEvent('packshot_open', { path: currentPath, locale, meta: { packshotId } })
               }
@@ -325,7 +457,9 @@ export function App() {
                   locale={locale}
                   onNavigate={navigate}
                   onOpenBriefing={(type, note) => handleOpenBriefing(type, note)}
-                  onVideoPlay={handlePlayProjectVideo}
+                  onPlayVideo={handlePlayProjectVideo}
+                  onPlayBreakdown={handlePlayBreakdown}
+                  onCompare={() => trackBreakdown(GOBLIN_PAIR_SLUG)}
                 />
               ) : (
                 <NotFoundPage locale={locale} onNavigate={navigate} />
@@ -337,6 +471,7 @@ export function App() {
                 onNavigate={navigate}
                 onPlayVideo={handlePlayArbitraryVideo}
                 onOpenBriefing={(type) => handleOpenBriefing(type)}
+                onTrackEmailCopy={() => trackEvent('email_copy', { path: currentPath, locale })}
               />
             )}
 
@@ -344,6 +479,7 @@ export function App() {
               <StudioPage
                 locale={locale}
                 onOpenBriefing={(type) => handleOpenBriefing(type)}
+                onTrackEmailCopy={() => trackEvent('email_copy', { path: currentPath, locale })}
               />
             )}
 

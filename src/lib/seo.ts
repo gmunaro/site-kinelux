@@ -1,5 +1,6 @@
 import type { Locale, ProjectItem, RouteView } from '../types';
 import { PROJECTS, SHOWREEL, SOCIAL_LINKS } from '../data/kinelux';
+import { ROUTE_SEO } from '../data/seoCopy';
 import { STUDIO_EMAIL } from './briefing';
 import { assetUrl } from './assets';
 import { buildHref, localizePath } from './router';
@@ -99,7 +100,7 @@ export function buildOrganizationJsonLd(origin?: string): Record<string, unknown
     email: STUDIO_EMAIL,
     foundingDate: '2016',
     description:
-      'Estúdio de VFX, CGI, animação 3D, packshots e pós-produção em São Paulo para publicidade, TV e cinema, com mixagem Dolby Atmos e geração de DCP.',
+      ROUTE_SEO.home.description.pt,
     address: {
       '@type': 'PostalAddress',
       streetAddress: 'Rua Joaquim Antunes, 767 - Pinheiros',
@@ -194,7 +195,7 @@ export function applyRouteSeo(route: RouteView, locale: Locale): void {
     route.page === 'project' ? PROJECTS.find((p) => p.slug === route.slug) : undefined;
 
   if (route.page === 'not-found' || (route.page === 'project' && !projectMatch)) {
-    document.title = isPt ? 'Página não encontrada | Kinelux Studios' : 'Page Not Found | Kinelux Studios';
+    document.title = isPt ? 'Página não encontrada | Kinelux Studios' : 'Page not found | Kinelux Studios';
     upsertMeta('name', 'robots', 'noindex, nofollow');
     removeHeadSelectors([
       'link[rel="canonical"]',
@@ -219,61 +220,25 @@ export function applyRouteSeo(route: RouteView, locale: Locale): void {
   upsertLink('alternate', enAltUrl, { hreflang: 'en' });
   upsertLink('alternate', ptAltUrl, { hreflang: 'x-default' });
 
-  let title = isPt
-    ? 'Kinelux Studios | VFX, CGI, 3D e Pós-Produção em São Paulo'
-    : 'Kinelux Studios | VFX, CGI, 3D & Post-Production Studio';
-  let description = isPt
-    ? 'Estúdio de VFX, CGI, animação 3D, packshots e pós-produção em São Paulo com 10 anos de mercado para publicidade, TV e cinema. HBO, Dolby, Shell, Jeep, Banco do Brasil e Bradesco.'
-    : 'VFX, CGI, 3D animation, packshots and post-production studio in São Paulo with 10 years crafting imagery for commercials, TV and film.';
-  let ogImage = buildAbsoluteUrl(assetUrl(SHOWREEL.thumbnail), origin);
-  let projectJsonLd: Record<string, unknown> | null = null;
-
-  if (route.page === 'work') {
-    title = isPt
-      ? 'Projetos & Portfólio VFX/CGI | Kinelux Studios'
-      : 'Selected Work & VFX/CGI Portfolio | Kinelux Studios';
-    description = isPt
-      ? 'Catálogo de filmes publicitários, simulações 3D, packshots CGI e produções originais da Kinelux Studios para Shell, Jeep, HBO, Bauducco, Uber e Banco do Brasil.'
-      : 'Commercial campaigns, 3D simulations, CGI packshots and original films by Kinelux Studios for Shell, Jeep, HBO, Bauducco and Uber.';
-  } else if (route.page === 'originals') {
-    title = isPt
-      ? 'Originais In-House & Cinema | Kinelux Studios'
-      : 'In-House Originals & Film | Kinelux Studios';
-    description = isPt
-      ? 'Curtas-metragens e produções autorais da Kinelux Studios: MUJIRA, Helga, Isabel e Pietro (Dolby Atmos).'
-      : 'Original shorts and studio films by Kinelux Studios: MUJIRA, Helga, Isabel and Pietro (Dolby Atmos).';
-  } else if (route.page === 'studio') {
-    title = isPt
-      ? 'O Estúdio | 10 Anos de VFX, 3D e Pós-Produção | Kinelux Studios'
-      : 'About the Studio | 10 Years of VFX, 3D & Post | Kinelux Studios';
-    description = isPt
-      ? 'Conheça a história, liderança e pipeline da Kinelux Studios em Pinheiros, São Paulo. De documentários no History Channel a VFX e Dolby Atmos.'
-      : 'Meet the history, leadership and pipeline of Kinelux Studios in Pinheiros, São Paulo. From History Channel documentaries to VFX and Dolby Atmos.';
-  } else if (route.page === 'contact') {
-    title = isPt
-      ? 'Contato & Orçamento de VFX / 3D | Kinelux Studios'
-      : 'Contact & Project Brief | Kinelux Studios';
-    description = isPt
-      ? 'Envie seu roteiro ou mini-briefing em 30 segundos para a produção executiva da Kinelux Studios em São Paulo.'
-      : 'Send your script or 30-second project brief to Kinelux Studios executive production in São Paulo.';
-  } else if (route.page === 'careers') {
-    title = isPt
-      ? 'Carreiras & Banco de Talentos 3D/VFX | Kinelux Studios'
-      : 'Careers & 3D/VFX Talent Roster | Kinelux Studios';
-    description = isPt
-      ? 'Envie seu reel de composição VFX, animação 3D, modelagem, simulação FX, edição ou color grading para trabalhar com a Kinelux Studios.'
-      : 'Submit your VFX compositing, 3D animation, modeling, FX simulation, editing or grading reel to join Kinelux Studios roster.';
-  } else if (route.page === 'privacy') {
-    title = isPt ? 'Privacidade & LGPD | Kinelux Studios' : 'Privacy Policy | Kinelux Studios';
-    description = isPt
-      ? 'Política de privacidade e telemetria própria da Kinelux Studios conforme a LGPD.'
-      : 'Privacy and first-party analytics policy for Kinelux Studios.';
-  } else if (route.page === 'project' && projectMatch) {
-    title = `${projectMatch.client} - ${projectMatch.title} | Kinelux Studios`;
-    description = projectMatch.summary[locale];
-    ogImage = buildAbsoluteUrl(assetUrl(projectMatch.thumbnail), origin);
-    projectJsonLd = buildProjectJsonLd(projectMatch, locale, canonicalUrl, origin);
-  }
+  const pageSeo = projectMatch
+    ? {
+        title: `${projectMatch.client} - ${projectMatch.title} | Kinelux Studios`,
+        description: projectMatch.summary[locale],
+        image: projectMatch.thumbnail,
+      }
+    : route.page === 'project'
+      ? null
+      : {
+          title: ROUTE_SEO[route.page].title[locale],
+          description: ROUTE_SEO[route.page].description[locale],
+          image: ROUTE_SEO[route.page].image,
+        };
+  if (!pageSeo) return;
+  const { title, description } = pageSeo;
+  const ogImage = buildAbsoluteUrl(assetUrl(pageSeo.image), origin);
+  const projectJsonLd = projectMatch
+    ? buildProjectJsonLd(projectMatch, locale, canonicalUrl, origin)
+    : null;
 
   const pageJsonLd: Record<string, unknown> = projectJsonLd ?? {
     '@context': 'https://schema.org',

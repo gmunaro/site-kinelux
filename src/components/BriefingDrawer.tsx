@@ -101,20 +101,20 @@ export function BriefingDrawer({
         if (result.reason === 'rate_limited') {
           setSubmitError(
             locale === 'pt'
-              ? 'Muitos envios em sequência. Aguarde 1 minuto ou use o botão Email abaixo.'
+              ? 'Foram muitos envios seguidos. Espere um minuto ou use o botão Email abaixo.'
               : 'Too many submissions in a row. Wait a minute or use the Email button below.',
           );
         } else if (result.reason === 'invalid_fields') {
           setSubmitError(
             locale === 'pt'
               ? 'Confira nome e contato (email ou WhatsApp) antes de enviar.'
-              : 'Please verify your name and contact details before submitting.',
+              : 'Check your name and contact (email or WhatsApp) before sending.',
           );
         } else {
           setSubmitError(
             locale === 'pt'
-              ? 'Envio online indisponível neste build local. Use o botão Email ou Copiar resumo abaixo.'
-              : 'Online submission is not configured in this local build. Use Email or Copy summary below.',
+              ? 'O envio online está fora do ar agora. Use o botão Email ou copie o resumo abaixo.'
+              : 'Online sending is down right now. Use the Email button or copy the summary below.',
           );
         }
         return;
@@ -125,8 +125,8 @@ export function BriefingDrawer({
     } catch {
       setSubmitError(
         locale === 'pt'
-          ? 'Não foi possível enviar online agora. Use o botão Email ou Copiar resumo abaixo.'
-          : 'Could not reach the server right now. Use Email or Copy summary below.',
+          ? 'Não conseguimos enviar agora. Use o botão Email ou copie o resumo abaixo.'
+          : 'We could not send it right now. Use the Email button or copy the summary below.',
       );
     } finally {
       setSubmitting(false);
@@ -168,7 +168,7 @@ export function BriefingDrawer({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex justify-end bg-[#070709]/80 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex justify-end bg-canvas/80"
         >
           <motion.div
             ref={drawerRef}
@@ -177,22 +177,19 @@ export function BriefingDrawer({
             exit={{ x: '100%' }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="flex h-[100dvh] w-full max-w-xl flex-col border-l border-white/15 bg-[#0B0C10]"
+            className="flex h-[100dvh] w-full max-w-xl flex-col bg-surface"
             style={{
               paddingTop: 'var(--safe-top)',
               paddingBottom: 'var(--safe-bottom)',
             }}
           >
             {/* Header */}
-            <div className="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-5 sm:px-7">
+            <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-5 sm:px-7">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#F7A828]">
-                  KINELUX STUDIOS · SP
-                </p>
-                <h2 className="mt-1 font-display text-3xl font-semibold uppercase tracking-tight text-[#F5F3EE]">
+                <h2 className="display display-md">
                   {copy.briefing.title}
                 </h2>
-                <p className="mt-1 text-xs text-[#B8B5AD] sm:text-sm">
+                <p className="mt-2 text-body">
                   {copy.briefing.subtitle}
                 </p>
               </div>
@@ -200,7 +197,7 @@ export function BriefingDrawer({
                 type="button"
                 onClick={onClose}
                 aria-label={copy.briefing.close}
-                className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[2px] border border-white/15 bg-[#16181F] text-[#F5F3EE] hover:border-[#F7A828] hover:text-[#F7A828]"
+                className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center text-ink/80 hover:text-ink"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -216,23 +213,23 @@ export function BriefingDrawer({
                 <div
                   role="status"
                   aria-live="polite"
-                  className="flex items-start gap-3 rounded-[2px] border border-emerald-500/40 bg-emerald-950/35 p-4 text-xs text-emerald-100"
+                  className="flex items-start gap-3 rounded-[2px] border border-emerald-500/40 bg-emerald-950/35 p-4 text-[0.9375rem] text-emerald-100"
                 >
                   <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
                   <div>
                     <p className="font-semibold text-emerald-200">
                       {locale === 'pt'
-                        ? `Briefing registrado (${submittedId}).`
-                        : `Brief registered (${submittedId}).`}
+                        ? `Pedido recebido. Protocolo ${submittedId}.`
+                        : `Request received. Reference ${submittedId}.`}
                     </p>
                     <p className="mt-1 text-emerald-100/80">
                       {submittedNotified
                         ? locale === 'pt'
-                          ? 'Registrado no servidor e encaminhado para a produção. Use o botão Email abaixo se quiser anexar arquivos grandes.'
-                          : 'Recorded and forwarded to executive production. Use Email below if you want to attach large files.'
+                          ? 'A produção já foi avisada. Para mandar roteiro ou referências em anexo, use o botão Email abaixo.'
+                          : 'Production has been notified. To attach a script or references, use the Email button below.'
                         : locale === 'pt'
-                          ? 'Registrado no sistema da Kinelux. Para resposta prioritária ou envio de roteiro em anexo, clique também em Email abaixo.'
-                          : 'Saved to Kinelux Studios records. For immediate response or script attachments, also click Email below.'}
+                          ? 'Seu pedido está guardado com a produção. Se tiver pressa ou roteiro em anexo, mande também pelo botão Email abaixo.'
+                          : 'Your request is saved with production. If it is urgent or you have a script to attach, also use the Email button below.'}
                     </p>
                   </div>
                 </div>
@@ -253,14 +250,14 @@ export function BriefingDrawer({
               {submitError && (
                 <div
                   role="alert"
-                  className="rounded-[2px] border border-amber-500/40 bg-amber-950/35 p-3.5 text-xs text-amber-200"
+                  className="rounded-[2px] border border-red-400/60 bg-red-950/40 p-3.5 text-[0.9375rem] text-ink"
                 >
                   {submitError}
                 </div>
               )}
 
               <fieldset className="space-y-2.5">
-                <legend className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#F5F3EE]">
+                <legend className="font-semibold text-ink">
                   {copy.briefing.step1}
                 </legend>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -272,10 +269,10 @@ export function BriefingDrawer({
                         type="button"
                         onClick={() => updateForm({ projectType: opt })}
                         aria-pressed={active}
-                        className={`min-h-[44px] cursor-pointer rounded-[2px] border px-3.5 py-2.5 text-left text-xs font-medium transition-colors ${
+                        className={`min-h-[44px] cursor-pointer rounded-[2px] border px-3.5 py-2.5 text-left text-[0.9375rem] font-medium transition-colors ${
                           active
-                            ? 'border-[#F7A828] bg-[#F7A828]/15 text-[#F5F3EE]'
-                            : 'border-white/12 bg-[#12141B] text-[#B8B5AD] hover:border-white/30 hover:text-[#F5F3EE]'
+                            ? 'border-accent bg-accent/12 text-ink'
+                            : 'border-white/20 text-body hover:border-white/45 hover:text-ink'
                         }`}
                       >
                         {getProjectTypeLabel(opt, locale)}
@@ -286,7 +283,7 @@ export function BriefingDrawer({
               </fieldset>
 
               <fieldset className="space-y-2.5">
-                <legend className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#F5F3EE]">
+                <legend className="font-semibold text-ink">
                   {copy.briefing.step2}
                 </legend>
                 <div className="grid grid-cols-2 gap-2">
@@ -298,10 +295,10 @@ export function BriefingDrawer({
                         type="button"
                         onClick={() => updateForm({ timeline: opt })}
                         aria-pressed={active}
-                        className={`min-h-[42px] cursor-pointer rounded-[2px] border px-3 py-2 text-left text-xs transition-colors ${
+                        className={`min-h-[44px] cursor-pointer rounded-[2px] border px-3.5 py-2.5 text-left text-[0.9375rem] font-medium transition-colors ${
                           active
-                            ? 'border-[#F7A828] bg-[#F7A828]/15 text-[#F5F3EE]'
-                            : 'border-white/12 bg-[#12141B] text-[#B8B5AD] hover:border-white/30 hover:text-[#F5F3EE]'
+                            ? 'border-accent bg-accent/12 text-ink'
+                            : 'border-white/20 text-body hover:border-white/45 hover:text-ink'
                         }`}
                       >
                         {getTimelineLabel(opt, locale)}
@@ -312,25 +309,25 @@ export function BriefingDrawer({
               </fieldset>
 
               <div className="space-y-4">
-                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#F5F3EE]">
+                <p className="font-semibold text-ink">
                   {copy.briefing.step3}
                 </p>
 
                 <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                   <label className="block space-y-1.5">
-                    <span className="block text-xs text-[#B8B5AD]">{copy.briefing.nameLabel}</span>
+                    <span className="block text-[0.9375rem] text-body">{copy.briefing.nameLabel}</span>
                     <input
                       type="text"
                       required
                       value={form.name}
                       onChange={(e) => updateForm({ name: e.target.value })}
                       placeholder={copy.briefing.namePlaceholder}
-                      className="min-h-[44px] w-full rounded-[2px] border border-white/15 bg-[#12141B] px-3.5 text-sm text-[#F5F3EE] placeholder:text-[#9B978F] focus:border-[#F7A828] focus:outline-none"
+                      className="min-h-12 w-full rounded-[2px] border border-white/20 bg-canvas px-3.5 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-none"
                     />
                   </label>
 
                   <label className="block space-y-1.5">
-                    <span className="block text-xs text-[#B8B5AD]">
+                    <span className="block text-[0.9375rem] text-body">
                       {copy.briefing.companyLabel}
                     </span>
                     <input
@@ -338,13 +335,13 @@ export function BriefingDrawer({
                       value={form.company}
                       onChange={(e) => updateForm({ company: e.target.value })}
                       placeholder={copy.briefing.companyPlaceholder}
-                      className="min-h-[44px] w-full rounded-[2px] border border-white/15 bg-[#12141B] px-3.5 text-sm text-[#F5F3EE] placeholder:text-[#9B978F] focus:border-[#F7A828] focus:outline-none"
+                      className="min-h-12 w-full rounded-[2px] border border-white/20 bg-canvas px-3.5 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-none"
                     />
                   </label>
                 </div>
 
                 <label className="block space-y-1.5">
-                  <span className="block text-xs text-[#B8B5AD]">
+                  <span className="block text-[0.9375rem] text-body">
                     {copy.briefing.contactLabel}
                   </span>
                   <input
@@ -353,12 +350,12 @@ export function BriefingDrawer({
                     value={form.contact}
                     onChange={(e) => updateForm({ contact: e.target.value })}
                     placeholder={copy.briefing.contactPlaceholder}
-                    className="min-h-[44px] w-full rounded-[2px] border border-white/15 bg-[#12141B] px-3.5 text-sm text-[#F5F3EE] placeholder:text-[#9B978F] focus:border-[#F7A828] focus:outline-none"
+                    className="min-h-12 w-full rounded-[2px] border border-white/20 bg-canvas px-3.5 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-none"
                   />
                 </label>
 
                 <label className="block space-y-1.5">
-                  <span className="block text-xs text-[#B8B5AD]">
+                  <span className="block text-[0.9375rem] text-body">
                     {copy.briefing.referenceLabel}
                   </span>
                   <input
@@ -367,27 +364,27 @@ export function BriefingDrawer({
                     value={form.referenceUrl}
                     onChange={(e) => updateForm({ referenceUrl: e.target.value })}
                     placeholder={copy.briefing.referencePlaceholder}
-                    className="min-h-[44px] w-full rounded-[2px] border border-white/15 bg-[#12141B] px-3.5 text-sm text-[#F5F3EE] placeholder:text-[#9B978F] focus:border-[#F7A828] focus:outline-none"
+                    className="min-h-12 w-full rounded-[2px] border border-white/20 bg-canvas px-3.5 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-none"
                   />
                 </label>
 
                 <label className="block space-y-1.5">
-                  <span className="block text-xs text-[#B8B5AD]">{copy.briefing.notesLabel}</span>
+                  <span className="block text-[0.9375rem] text-body">{copy.briefing.notesLabel}</span>
                   <textarea
                     rows={3}
                     value={form.notes}
                     onChange={(e) => updateForm({ notes: e.target.value })}
                     placeholder={copy.briefing.notesPlaceholder}
-                    className="w-full rounded-[2px] border border-white/15 bg-[#12141B] p-3.5 text-sm text-[#F5F3EE] placeholder:text-[#9B978F] focus:border-[#F7A828] focus:outline-none"
+                    className="w-full rounded-[2px] border border-white/20 bg-canvas p-3.5 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-none"
                   />
                 </label>
               </div>
             </form>
 
             {/* Footer actions */}
-            <div className="space-y-3 border-t border-white/10 bg-[#070709] px-5 py-4 sm:px-7">
+            <div className="space-y-3 border-t border-line px-5 py-4 sm:px-7">
               {!valid && (
-                <p className="font-mono text-[11px] text-[#9B978F]">
+                <p className="text-[0.9375rem] text-body">
                   {copy.briefing.validationHint}
                 </p>
               )}
@@ -396,25 +393,25 @@ export function BriefingDrawer({
                 type="submit"
                 form="kinelux-brief-form"
                 disabled={!valid || submitting || Boolean(submittedId)}
-                className={`inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-[2px] px-4 text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
+                className={`inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-[2px] px-4 text-base font-semibold transition-colors ${
                   valid && !submitting && !submittedId
-                    ? 'cursor-pointer bg-[#F7A828] text-[#070709] hover:bg-[#ffba47]'
-                    : 'cursor-not-allowed bg-white/10 text-white/40'
+                    ? 'cursor-pointer bg-accent text-accent-ink hover:bg-[#ffbd52]'
+                    : 'cursor-not-allowed bg-white/10 text-ink/55'
                 }`}
               >
                 <Send className="h-4 w-4" />
                 <span>
                   {submittedId
                     ? locale === 'pt'
-                      ? `Briefing registrado (${submittedId})`
-                      : `Brief registered (${submittedId})`
+                      ? 'Pedido recebido'
+                      : 'Request received'
                     : submitting
                       ? locale === 'pt'
                         ? 'Enviando...'
                         : 'Sending...'
                       : locale === 'pt'
-                        ? 'Enviar briefing para a produção'
-                        : 'Send brief to production'}
+                        ? 'Enviar pedido'
+                        : 'Send request'}
                 </span>
               </button>
 
@@ -429,10 +426,10 @@ export function BriefingDrawer({
                     }
                     onTrackSubmit?.('email', form.projectType);
                   }}
-                  className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-[2px] border px-3 font-mono text-[11px] uppercase tracking-[0.1em] transition-colors ${
+                  className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[2px] border px-3 text-[0.9375rem] font-medium transition-colors ${
                     valid
-                      ? 'cursor-pointer border-white/20 bg-[#12141B] text-[#F5F3EE] hover:border-[#F7A828]'
-                      : 'cursor-not-allowed border-white/10 bg-white/5 text-white/35'
+                      ? 'cursor-pointer border-white/20 text-ink hover:border-white/45'
+                      : 'cursor-not-allowed border-white/10 text-ink/45'
                   }`}
                 >
                   <Mail className="h-3.5 w-3.5" />
@@ -445,7 +442,7 @@ export function BriefingDrawer({
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => onTrackSubmit?.('whatsapp', form.projectType)}
-                    className="inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-[2px] border border-white/20 bg-[#12141B] px-3 font-mono text-[11px] uppercase tracking-[0.1em] text-[#F5F3EE] transition-colors hover:border-[#F7A828]"
+                    className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[2px] border border-white/20 px-3 text-[0.9375rem] font-medium text-ink transition-colors hover:border-white/45"
                   >
                     <MessageCircle className="h-3.5 w-3.5" />
                     <span>WhatsApp</span>
@@ -455,7 +452,7 @@ export function BriefingDrawer({
                 <button
                   type="button"
                   onClick={handleCopySummary}
-                  className="inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-[2px] border border-white/20 bg-[#12141B] px-3 font-mono text-[11px] uppercase tracking-[0.1em] text-[#B8B5AD] transition-colors hover:border-white/35 hover:text-[#F5F3EE]"
+                  className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[2px] border border-white/20 px-3 text-[0.9375rem] font-medium text-ink transition-colors hover:border-white/45"
                 >
                   {copiedSummary ? (
                     <>
@@ -473,12 +470,12 @@ export function BriefingDrawer({
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[#9B978F]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[0.9375rem] text-body">
                 <span>{copy.briefing.directLabel}</span>
                 <button
                   type="button"
                   onClick={handleCopyEmail}
-                  className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 font-mono text-[11px] text-[#F5F3EE] hover:text-[#F7A828]"
+                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-ink underline decoration-ink/35 underline-offset-4 hover:decoration-ink"
                 >
                   <span>{STUDIO_EMAIL}</span>
                   {copiedEmail ? (

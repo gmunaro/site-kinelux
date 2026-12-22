@@ -21,13 +21,14 @@ import { buildCanonicalUrl, buildOrganizationJsonLd, buildProjectJsonLd } from '
 import { aggregateEvents } from '../adminApi';
 import type { AnalyticsEventPayload } from '../analytics';
 import {
-  BREAKDOWN_SCENES,
   CLIENT_LOGOS,
   INHOUSE_PROJECTS,
   PACKSHOTS,
   PROJECTS,
   TEAM_MEMBERS,
 } from '../../data/kinelux';
+import { BREAKDOWNS, filmPreviewPath, HERO_SHOTS } from '../../data/films';
+import { ROUTE_SEO } from '../../data/seoCopy';
 import {
   canRemoveWhitelistRecord,
   canUpsertWhitelistRecord,
@@ -130,11 +131,10 @@ describe('SEO URL, JSON-LD and postbuild parity', () => {
     expect(stillLd.dateCreated).toBe('2023');
   });
 
-  it('keeps scripts/postbuild.mjs project slugs and legacy redirects in exact sync with src', () => {
+  it('builds postbuild pages from the app catalog and keeps its legacy redirects in sync', () => {
     const postbuildSrc = fs.readFileSync(path.resolve('scripts/postbuild.mjs'), 'utf8');
-    const postbuildSlugs = [...postbuildSrc.matchAll(/slug:\s*'([^']+)'/g)].map((m) => m[1]);
-    const catalogSlugs = PROJECTS.map((p) => p.slug);
-    expect(postbuildSlugs).toEqual(catalogSlugs);
+    expect(postbuildSrc).toContain("import { PROJECTS } from '../src/data/kinelux.ts'");
+    expect(postbuildSrc).toContain("import { ROUTE_SEO } from '../src/data/seoCopy.ts'");
 
     for (const legacyKey of Object.keys(LEGACY_REDIRECTS)) {
       const bare = legacyKey.replace(/^\//, '');
@@ -363,6 +363,13 @@ describe('OAuth Whitelist security policy & RBAC', () => {
 });
 
 describe('Catalog media asset integrity', () => {
+  it('credits every shot of the opening edit to a film in the catalog, in order', () => {
+    const slugs = PROJECTS.map((p) => p.slug);
+    for (const shot of HERO_SHOTS) expect(slugs).toContain(shot.slug);
+    const starts = HERO_SHOTS.map((shot) => shot.start);
+    expect(starts).toEqual([...starts].sort((a, b) => a - b));
+  });
+
   it('ensures every referenced local media file exists on disk', () => {
     const publicDir = path.resolve('public');
     const paths = [
@@ -370,9 +377,17 @@ describe('Catalog media asset integrity', () => {
       'media/brand/kinelux-logo-color.png',
       'media/team/studio-bts.jpg',
       ...PROJECTS.map((p) => p.thumbnail),
-      ...CLIENT_LOGOS.map((c) => c.logo),
+      ...CLIENT_LOGOS.flatMap((c) => c.logo ?? []),
       ...TEAM_MEMBERS.map((t) => t.photo),
-      ...BREAKDOWN_SCENES.map((b) => b.image),
+      ...BREAKDOWNS.flatMap((b) => [b.src, b.poster]),
+      ...PROJECTS.flatMap((p) => filmPreviewPath(p.slug) ?? []),
+      ...Object.values(ROUTE_SEO).map((r) => r.image),
+      ...['hero-wide.mp4', 'hero-tall.mp4', 'hero-wide.jpg', 'hero-tall.jpg'].map(
+        (file) => `media/loops/${file}`,
+      ),
+      ...['goblin-pair.mp4', 'goblin-final.jpg', 'kinelux-neon.jpg'].map(
+        (file) => `media/loops/${file}`,
+      ),
       ...PACKSHOTS.map((p) => p.image),
       ...INHOUSE_PROJECTS.map((i) => i.image),
     ];

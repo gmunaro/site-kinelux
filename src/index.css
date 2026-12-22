@@ -1,33 +1,37 @@
 @import "tailwindcss";
+@import "@fontsource/barlow-condensed/latin-600.css";
+@import "@fontsource-variable/dm-sans/wght.css";
+@import "@fontsource/jetbrains-mono/latin-400.css";
 
 @theme {
-  --font-display: "Barlow Condensed", system-ui, -apple-system, sans-serif;
-  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-sans: "DM Sans Variable", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
   --color-canvas: #070709;
   --color-surface: #0f1014;
   --color-surface-raised: #16181f;
   --color-ink: #f5f3ee;
-  --color-body: #b8b5ad;
+  --color-body: #c2bfb7;
   --color-muted: #9b978f;
   --color-accent: #f7a828;
   --color-accent-ink: #070709;
+  --color-line: rgba(245, 243, 238, 0.14);
 }
 
 :root {
   color-scheme: dark;
-  --divider: rgba(245, 243, 238, 0.11);
-  --divider-strong: rgba(245, 243, 238, 0.24);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
+  --gutter: clamp(1rem, 4vw, 4rem);
+  --ease-cut: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 html {
-  background-color: #070709;
-  color: #f5f3ee;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
   font-family: var(--font-sans);
   scroll-behavior: smooth;
   overflow-x: clip;
@@ -37,89 +41,165 @@ html {
 body {
   min-height: 100svh;
   overflow-x: clip;
-  background-color: #070709;
+  background-color: var(--color-canvas);
 }
 
-/* Focus visibility for keyboard users */
 :focus-visible {
-  outline: 2px solid #f7a828;
+  outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
 
-/* Subtle cinema film grain overlay (non-interactive, GPU safe) */
-.film-grain {
-  background-image: radial-gradient(rgba(245, 243, 238, 0.12) 0.5px, transparent 0.5px);
-  background-size: 4px 4px;
-  opacity: 0.025;
+@layer components {
+  .shell {
+    width: 100%;
+    max-width: 1760px;
+    margin-inline: auto;
+    padding-left: max(var(--gutter), var(--safe-left));
+    padding-right: max(var(--gutter), var(--safe-right));
+  }
+
+  .section {
+    padding-block: clamp(4.5rem, 10vw, 9rem);
+  }
+
+  /* Interior pages: clears the fixed header */
+  .page {
+    min-height: 100svh;
+    padding-top: calc(clamp(7rem, 12vw, 10rem) + var(--safe-top));
+    padding-bottom: clamp(4.5rem, 10vw, 9rem);
+  }
+
+  .display {
+    font-family: var(--font-display);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: -0.01em;
+    line-height: 0.95;
+    text-wrap: balance;
+    color: var(--color-ink);
+  }
+  .display-xl {
+    font-size: clamp(2.9rem, 6.6vw, 7rem);
+  }
+  .display-lg {
+    font-size: clamp(2.5rem, 5.2vw, 5.5rem);
+  }
+  .display-md {
+    font-size: clamp(1.6rem, 2.3vw, 2.35rem);
+    line-height: 1;
+  }
+
+  .lead {
+    max-width: 58ch;
+    font-size: clamp(1.02rem, 1.25vw, 1.25rem);
+    line-height: 1.55;
+    text-wrap: pretty;
+    color: var(--color-body);
+  }
+
+  .timecode {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .btn {
+    display: inline-flex;
+    min-height: 3.25rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    padding-inline: 1.5rem;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color 160ms,
+      border-color 160ms,
+      color 160ms,
+      transform 160ms var(--ease-cut);
+  }
+  .btn:active {
+    transform: scale(0.98);
+  }
+  .btn-primary {
+    background-color: var(--color-accent);
+    color: var(--color-accent-ink);
+  }
+  .btn-quiet {
+    border-color: rgba(245, 243, 238, 0.32);
+    background-color: rgba(7, 7, 9, 0.4);
+    color: var(--color-ink);
+  }
+  .btn-sm {
+    min-height: 2.75rem;
+    padding-inline: 1.1rem;
+    font-size: 0.9375rem;
+  }
+
+  .text-link {
+    display: inline-flex;
+    min-height: 2.75rem;
+    width: fit-content;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 500;
+    color: var(--color-ink);
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: rgba(245, 243, 238, 0.35);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.35em;
+    transition: text-decoration-color 160ms;
+  }
+
+  @media (hover: hover) {
+    .btn-primary:hover {
+      background-color: #ffbd52;
+    }
+    .btn-quiet:hover {
+      border-color: var(--color-ink);
+      background-color: rgba(7, 7, 9, 0.7);
+    }
+    .text-link:hover {
+      text-decoration-color: var(--color-ink);
+    }
+  }
 }
 
-/* Seamless client marquee animation */
-@keyframes marquee-scroll {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  100% {
-    transform: translate3d(-50%, 0, 0);
-  }
+/* Page changes: the film frame grows into the case page while the rest cross-dissolves */
+.site-header {
+  view-transition-name: site-header;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+}
+::view-transition-group(film-frame) {
+  animation-duration: 560ms;
+  animation-timing-function: var(--ease-cut);
+}
+::view-transition-old(film-frame),
+::view-transition-new(film-frame) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-.animate-marquee {
-  display: flex;
-  width: max-content;
-  animation: marquee-scroll 42s linear infinite;
-  will-change: transform;
-}
-
-@media (hover: hover) {
-  .marquee-wrap:hover .animate-marquee {
-    animation-play-state: paused;
-  }
-}
-
-/* Slow ambient Ken Burns for Hero poster fallback & mobile */
-@keyframes slow-drift {
-  0% {
-    transform: scale(1.02) translate3d(0, 0, 0);
-  }
-  50% {
-    transform: scale(1.07) translate3d(-1%, -0.5%, 0);
-  }
-  100% {
-    transform: scale(1.02) translate3d(0, 0, 0);
-  }
-}
-
-.animate-slow-drift {
-  animation: slow-drift 22s ease-in-out infinite;
-  will-change: transform;
-}
-
-/* Respect reduced motion across the entire app */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .animate-marquee,
-  .animate-slow-drift {
-    animation: none !important;
-  }
 }
 
-/* Hide scrollbars cleanly on horizontal snap filmstrips while preserving scroll */
+/* Horizontal filmstrips scroll by touch, wheel and buttons */
 .no-scrollbar {
   scrollbar-width: none;
-  -ms-overflow-style: none;
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
-}
-
-/* Hover-only zoom guarded for pointer-fine devices so touch devices never get stuck hover */
-@media (hover: hover) and (pointer: fine) {
-  .card-media-zoom {
-    transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .group:hover .card-media-zoom {
-    transform: scale(1.045);
-  }
 }

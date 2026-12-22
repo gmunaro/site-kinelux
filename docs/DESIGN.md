@@ -6,18 +6,18 @@ colors:
   surface: "#0F1014"
   surface-raised: "#16181F"
   ink: "#F5F3EE"
-  body: "#B8B5AD"
-  muted: "#7A7770"
-  divider: "rgba(245, 243, 238, 0.11)"
+  body: "#C2BFB7"
+  muted: "#9B978F"
+  divider: "rgba(245, 243, 238, 0.14)"
   accent: "#F7A828"
   accent-foreground: "#070709"
   positive: "#4ADE80"
   error: "#F87171"
 typography:
-  display: { fontFamily: "Barlow Condensed", fontSize: "clamp(2.5rem, 6.5vw, 6.25rem)", fontWeight: 600, lineHeight: 0.96 }
-  title: { fontFamily: "Barlow Condensed", fontSize: "clamp(1.6rem, 3vw, 2.75rem)", fontWeight: 600, lineHeight: 1.05 }
+  display: { fontFamily: "Barlow Condensed", fontSize: "clamp(2.9rem, 6.6vw, 7rem)", fontWeight: 600, lineHeight: 0.96 }
+  title: { fontFamily: "Barlow Condensed", fontSize: "clamp(1.6rem, 2.3vw, 2.35rem)", fontWeight: 600, lineHeight: 1.05 }
   body: { fontFamily: "DM Sans", fontSize: "clamp(0.95rem, 1.1vw, 1.05rem)", fontWeight: 400, lineHeight: 1.6 }
-  label: { fontFamily: "JetBrains Mono", fontSize: "0.75rem", fontWeight: 500, lineHeight: 1.3 }
+  timecode: { fontFamily: "JetBrains Mono", fontSize: "0.8125rem", fontWeight: 400 }
 rounded: { sm: "2px", md: "4px", lg: "8px", full: "9999px" }
 spacing: { xs: "4px", sm: "8px", md: "16px", lg: "24px", xl: "48px" }
 components:
@@ -33,34 +33,38 @@ Interface de sala de finalizacao e cinema: fundo escuro neutro e quente (`#07070
 ## 2. Cores
 
 - **Canvas (`#070709`) e Surfaces (`#0F1014`, `#16181F`):** base de toda a navegacao e paineis.
-- **Ink (`#F5F3EE`), Body (`#B8B5AD`) e Muted (`#7A7770`):** hierarquia de leitura quente com alto contraste.
-- **Accent (`#F7A828`):** ambar extraido diretamente dos cinco raios da logo Kinelux. Regra nomeada: o ambar entra apenas no CTA principal, no indicador de reproducao/filtro ativo, no foco de teclado e na haste do comparador de breakdown. Nunca pintar secoes inteiras ou fundos de card com ambar.
+- **Ink (`#F5F3EE`), Body (`#C2BFB7`) e Muted (`#9B978F`):** titulo, leitura e apoio.
+- **Accent (`#F7A828`):** ambar dos raios da logo. Entra so no CTA principal, no estado ativo, no foco de teclado e na linha do comparador. Um CTA ambar por tela; os outros botoes sao de contorno.
 
 ## 3. Tipografia
 
-- **Display (`Barlow Condensed`, uppercase ou title forte, tracking fechado `-0.01em`):** manchetes, titulos de projetos e secoes.
-- **Body (`DM Sans`):** textos de apoio, descricoes de case, formularios e navegacao.
-- **Label (`JetBrains Mono`, uppercase, tracking `0.12em`):** timecodes (`01:03`), anos, nomes de produtoras, tags tecnicas (`VFX`, `CGI`, `DOLBY ATMOS`) e numeracao editorial (`01 / 06`).
+- **Display (`Barlow Condensed` 600, caixa alta):** titulos de pagina, secao e filme.
+- **Texto (`DM Sans`, caixa normal):** todo o resto, inclusive navegacao, botoes, creditos e ficha tecnica.
+- **Timecode (`JetBrains Mono`):** so duracao de filme (`01:03`).
+- As fontes sao servidas pelo proprio site (`@fontsource`), sem Google Fonts.
 
 ## 4. Elevacao
 
-Sem sombras pesadas ou glows coloridos. A separacao entre planos acontece por contraste de superficie (`#070709` -> `#0F1014` -> `#16181F`) e bordas hairline (`1px solid rgba(245, 243, 238, 0.11)`), subindo para `rgba(245, 243, 238, 0.28)` em hover/ativo.
+Sem sombras nem glows. Os planos se separam por superficie e por linhas de `1px` em `rgba(245, 243, 238, 0.14)`. Listas usam linhas, nao caixas.
 
 ## 5. Componentes
 
-- **Header fixo translucido:** logo Kinelux a esquerda, 4 links centrais (`Projetos`, `Originais`, `Estudio`, `Contato`), seletor `PT / EN` e botao primario `Orcar projeto` a direita. No mobile, menu em tela cheia limpo com safe-area.
-- **Card de projeto editorial:** thumbnail 16:9 ou anamorfica com gradiente de leitura, badge mono de duracao e disciplina, cliente + titulo + produtora parceira visiveis sem depender de hover.
-- **Componente-assinatura (Inspetor de Breakdown VFX):** comparador interativo arrastavel por mouse, toque e teclado com linha ambar central, labels tecnicos de passagem (plate/wireframe vs. composicao final) e troca entre cenas reais.
-- **Drawer de Mini-Briefing:** abre sobre qualquer tela sem recarregar, com selecao por chips, calculo imediato de resumo estruturado e saida direta para WhatsApp, Email ou Copia.
+- **Hero:** montagem de planos reais. A tira embaixo mostra o filme que esta na tela, no ritmo do video, com botao de pausa.
+- **Quadro de filme (`FilmFrame`):** still 16:9 com previa muda no hover (mouse) ou uma vez no centro da tela (toque). Titulo, cliente e duracao ficam sempre visiveis, fora da imagem.
+- **Comparador do goblin (`GoblinCompare`):** storyboard e modelo de um lado, final do outro, no mesmo frame. Mouse, toque e setas.
+- **Transicao de pagina:** o quadro do filme cresce do card ate o case (View Transitions). Onde o navegador nao suporta, a pagina so troca.
+- **Orcamento (`BriefingDrawer`):** abre sobre qualquer tela, sem recarregar.
+- **Player (`FilmPlayer`):** player proprio em 24 fps, com os arquivos do estudio.
 
 ## 6. Faca e nao faca
 
 **Faca:**
-- Mantenha bordas secas (`2px` a `4px`) e alinhamento rigoroso de grade editorial.
-- Use fotos e frames reais da Kinelux em `public/media/`.
-- Garanta alvos de toque >= 44px e `100svh` + `env(safe-area-inset-*)` no mobile.
+- Use frames reais da Kinelux em `public/media/`. Os loops saem de `scripts/encode-loops.sh`.
+- Alvos de toque de 44px, `svh` e `env(safe-area-inset-*)`.
+- Com `prefers-reduced-motion` ou economia de dados, nenhum video toca sozinho.
 
 **Nao faca:**
-- Nao use gradientes neon, roxo/azul de template SaaS nem glassmorphism exagerado.
-- Nao esconda titulo de projeto, cliente ou botao de play atras de `:hover`.
-- Nao use `100vh` fixo no Hero nem anime propriedades que disparam layout (`width`, `height`, `top`, `left`).
+- Rotulo acima de titulo, numeracao (`01 / 06`), nuvem de tags, letreiro de logos ou secao que surge com fade.
+- Titulo, cliente ou play que so aparecem no `:hover`.
+- Animacao ligada a rolagem (`animation-timeline: view()`) em imagem com `loading="lazy"`: o Chrome deixa o quadro vazio.
+- Animar propriedades que disparam layout.

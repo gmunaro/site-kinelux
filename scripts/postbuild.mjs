@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { PROJECTS } from '../src/data/kinelux.ts';
+import { ROUTE_SEO } from '../src/data/seoCopy.ts';
 
 const distDir = path.resolve('dist');
 const indexPath = path.join(distDir, 'index.html');
@@ -14,122 +16,34 @@ const siteOrigin = (process.env.SITE_ORIGIN || 'https://gmunaro.github.io/site-k
   '',
 );
 
+/** Path prefix the site is served from, matching Vite's `base`. */
+const basePath = (process.env.VITE_BASE_PATH || '/').replace(/\/+$/, '');
+
+const ROUTE_PATHS = {
+  home: ['', 'en'],
+  work: ['projetos', 'en/work'],
+  originals: ['originais', 'en/originals'],
+  studio: ['estudio', 'en/studio'],
+  contact: ['contato', 'en/contact'],
+  careers: ['carreiras', 'en/careers'],
+  privacy: ['privacidade', 'en/privacy'],
+};
+
 const routePairs = [
-  {
-    pt: '',
-    en: 'en',
-    ptTitle: 'Kinelux Studios | VFX, CGI, 3D e Pós-Produção em São Paulo',
-    enTitle: 'Kinelux Studios | VFX, CGI, 3D & Post-Production Studio',
-    ptDesc:
-      'Estúdio de VFX, CGI, animação 3D, packshots e pós-produção em São Paulo com 10 anos de mercado para publicidade, TV e cinema. HBO, Dolby, Shell, Jeep, Banco do Brasil e Bradesco.',
-    enDesc:
-      'VFX, CGI, 3D animation, packshots and full post-production studio in São Paulo with 10 years crafting imagery for commercials, TV and film.',
-    image: 'media/projects/vimeo-1210631934.jpg',
-    priority: '1.0',
-  },
-  {
-    pt: 'projetos',
-    en: 'en/work',
-    ptTitle: 'Projetos & Portfólio VFX/CGI | Kinelux Studios',
-    enTitle: 'Selected Work & VFX/CGI Portfolio | Kinelux Studios',
-    ptDesc:
-      'Catálogo de filmes publicitários, simulações 3D, packshots CGI e produções originais da Kinelux Studios para Shell, Jeep, HBO, Bauducco, Uber e Banco do Brasil.',
-    enDesc:
-      'Commercial campaigns, 3D simulations, CGI packshots and original films by Kinelux Studios for Shell, Jeep, HBO, Bauducco and Uber.',
-    image: 'media/projects/vimeo-1144668042.jpg',
-    priority: '0.9',
-  },
-  {
-    pt: 'originais',
-    en: 'en/originals',
-    ptTitle: 'Originais In-House & Cinema | Kinelux Studios',
-    enTitle: 'In-House Originals & Film | Kinelux Studios',
-    ptDesc:
-      'Curtas-metragens e produções autorais da Kinelux Studios: MUJIRA, Helga, Isabel e Pietro (Dolby Atmos).',
-    enDesc:
-      'Original shorts and studio films by Kinelux Studios: MUJIRA, Helga, Isabel and Pietro (Dolby Atmos).',
-    image: 'media/projects/vimeo-1249460549.jpg',
-    priority: '0.8',
-  },
-  {
-    pt: 'estudio',
-    en: 'en/studio',
-    ptTitle: 'O Estúdio | 10 Anos de VFX, 3D e Pós-Produção | Kinelux Studios',
-    enTitle: 'About the Studio | 10 Years of VFX, 3D & Post | Kinelux Studios',
-    ptDesc:
-      'Conheça a história, liderança e pipeline da Kinelux Studios em Pinheiros, São Paulo. De documentários no History Channel a VFX e Dolby Atmos.',
-    enDesc:
-      'Meet the history, leadership and pipeline of Kinelux Studios in Pinheiros, São Paulo. From History Channel documentaries to VFX and Dolby Atmos.',
-    image: 'media/team/studio-bts.jpg',
-    priority: '0.8',
-  },
-  {
-    pt: 'contato',
-    en: 'en/contact',
-    ptTitle: 'Contato & Orçamento de VFX / 3D | Kinelux Studios',
-    enTitle: 'Contact & Project Brief | Kinelux Studios',
-    ptDesc:
-      'Envie seu roteiro ou mini-briefing em 30 segundos para a produção executiva da Kinelux Studios em São Paulo.',
-    enDesc:
-      'Send your script or 30-second project brief to Kinelux Studios executive production in São Paulo.',
-    image: 'media/projects/vimeo-1210631934.jpg',
-    priority: '0.9',
-  },
-  {
-    pt: 'carreiras',
-    en: 'en/careers',
-    ptTitle: 'Carreiras & Banco de Talentos 3D/VFX | Kinelux Studios',
-    enTitle: 'Careers & 3D/VFX Talent Roster | Kinelux Studios',
-    ptDesc:
-      'Envie seu reel de composição VFX, animação 3D, modelagem, simulação FX, edição ou color grading para a Kinelux Studios.',
-    enDesc:
-      'Submit your VFX compositing, 3D animation, modeling, FX simulation, editing or grading reel to Kinelux Studios.',
-    image: 'media/projects/vimeo-1210631934.jpg',
-    priority: '0.6',
-  },
-  {
-    pt: 'privacidade',
-    en: 'en/privacy',
-    ptTitle: 'Privacidade & LGPD | Kinelux Studios',
-    enTitle: 'Privacy Policy | Kinelux Studios',
-    ptDesc: 'Política de privacidade e telemetria própria da Kinelux Studios conforme a LGPD.',
-    enDesc: 'First-party analytics and privacy policy for Kinelux Studios.',
-    image: 'media/projects/vimeo-1210631934.jpg',
-    priority: '0.4',
-  },
+  ...Object.entries(ROUTE_PATHS).map(([page, [pt, en]]) => ({ pt, en, ...ROUTE_SEO[page] })),
+  ...PROJECTS.map((project) => {
+    const title = `${project.client} - ${project.title} | Kinelux Studios`;
+    return {
+      pt: `projeto/${project.slug}`,
+      en: `en/work/${project.slug}`,
+      title: { pt: title, en: title },
+      description: project.summary,
+      image: project.thumbnail,
+      priority: '0.8',
+      project,
+    };
+  }),
 ];
-
-const projectSlugs = [
-  { slug: 'mujira', name: 'MUJIRA (ムジラ)', client: 'Kinelux Originals', ptDesc: 'Peça autoral em escopo anamórfico 2.35:1 explorando simulação oceânica noturna e criatura 100% em CGI.', enDesc: 'Original 2.35:1 anamorphic piece exploring creature scale, ocean simulation and full-CGI cinematography.', image: 'media/projects/vimeo-1249460549.jpg', vimeoId: '1249460549', year: '2026', publishedAt: '2026-07-16' },
-  { slug: 'jeep-blackhawk', name: 'BLACKHAWK', client: 'Jeep', ptDesc: 'VFX automotivo e composição para Jeep Compass Blackhawk (Prod. NoCandy.film).', enDesc: 'Automotive VFX and compositing for Jeep Compass Blackhawk (Prod. NoCandy.film).', image: 'media/projects/vimeo-1144668042.jpg', vimeoId: '1144668042', year: '2025' },
-  { slug: 'shell-v-power', name: 'V-POWER', client: 'Shell', ptDesc: 'VFX, composição e pós-produção para campanha nacional Shell V-Power.', enDesc: 'VFX, compositing and post-production for Shell V-Power national campaign.', image: 'media/projects/vimeo-1194136099.jpg', vimeoId: '1194136099', year: '2026', publishedAt: '2026-05-20' },
-  { slug: 'bauducco-shippa', name: 'SHIPPA', client: 'Bauducco', ptDesc: 'VFX, CGI e finalização para Bauducco Shippa (Prod. Modernista).', enDesc: 'VFX, CGI and finishing for Bauducco Shippa (Prod. Modernista).', image: 'media/projects/vimeo-1194135287.jpg', vimeoId: '1194135287', year: '2026', publishedAt: '2026-01-23' },
-  { slug: 'hbo-champions', name: 'CHAMPIONS', client: 'HBO', ptDesc: 'VFX e composição para campanha HBO Champions.', enDesc: 'VFX and compositing for HBO Champions broadcast spot.', image: 'media/projects/vimeo-1194135747.jpg', vimeoId: '1194135747', year: '2026' },
-  { slug: 'uber-for-business', name: 'UBER FOR BUSINESS', client: 'Uber', ptDesc: 'VFX invisível e cleanup para Uber for Business (Prod. Modernista).', enDesc: 'Invisible VFX and cleanup for Uber for Business (Prod. Modernista).', image: 'media/projects/vimeo-1157693334.jpg', vimeoId: '1157693334', year: '2026' },
-  { slug: 'esportes-da-sorte-corinthians', name: 'CORINTHIANS', client: 'Esportes da Sorte', ptDesc: 'Campanha 60s com VFX e composição (Prod. NoCandy.film).', enDesc: '60s commercial with VFX and compositing (Prod. NoCandy.film).', image: 'media/projects/vimeo-1204338678.jpg', vimeoId: '1204338678', year: '2026', publishedAt: '2026-06-24' },
-  { slug: 'esportes-da-sorte-casa-do-chapeu', name: 'CASA DO CHAPÉU', client: 'Esportes da Sorte', ptDesc: 'VFX e composição comercial (Prod. NoCandy.film).', enDesc: 'Commercial VFX and compositing (Prod. NoCandy.film).', image: 'media/projects/vimeo-1204337593.jpg', vimeoId: '1204337593', year: '2026' },
-  { slug: 'alongue-se-blackthorn', name: 'ALONGUE-SE', client: 'Blackthorn', ptDesc: 'CGI, 3D e pós-produção completa in-house pela Kinelux Studios.', enDesc: 'Full in-house CGI, 3D and post-production by Kinelux Studios.', image: 'media/projects/vimeo-1152034327.jpg', vimeoId: '1152034327', year: '2026', publishedAt: '2025-12-08' },
-  { slug: 'karcher-bot', name: 'KÄRCHER-BOT', client: 'Kärcher', ptDesc: 'Personagem robótico e galpão industrial integralmente em CGI 3D.', enDesc: 'Robotic character and industrial warehouse in full 3D CGI.', image: 'media/projects/karcher-bot.jpg', year: '2024' },
-  { slug: 'bb-tem-tem-tem', name: 'BB: TEM TEM TEM', client: 'Banco do Brasil', ptDesc: 'VFX, animação 3D, simulação de água e cleanup para Banco do Brasil.', enDesc: 'VFX, 3D animation, water refraction simulation and cleanup for Banco do Brasil.', image: 'media/projects/bb-tem-tem-tem.jpg', year: '2024' },
-  { slug: 'subway-sub-insano', name: 'SUB INSANO', client: 'Subway', ptDesc: 'VFX, simulação e animação 3D de produto para Subway.', enDesc: 'VFX, 3D product simulation and animation for Subway.', image: 'media/projects/subway-sub-insano.jpg', year: '2024' },
-  { slug: 'dicas-bradesco', name: 'DICAS BRADESCO', client: 'Bradesco', ptDesc: 'Peças em computação gráfica e lookdev para Bradesco.', enDesc: 'CGI pieces and lookdev for Bradesco.', image: 'media/projects/dicas-bradesco.jpg', year: '2024' },
-  { slug: 'expocine-23', name: 'EXPOCINE 23 · PIETRO', client: 'Expocine', ptDesc: 'Vinheta de abertura 3D com mixagem Dolby Atmos e DCP cinema.', enDesc: '3D opening short with Dolby Atmos mix and cinema DCP.', image: 'media/projects/expocine-23.jpg', year: '2023' },
-  { slug: 'helga', name: 'HELGA', client: 'Kinelux Originals', ptDesc: 'Curta-metragem autoral de 20 min dirigido por Caio Alves e Gabriel Gardiman.', enDesc: '20-minute original short film directed by Caio Alves and Gabriel Gardiman.', image: 'media/inhouse/helga-poster.webp', youtubeId: 'QWZNMsBeMEA', year: '2024' },
-];
-
-for (const p of projectSlugs) {
-  routePairs.push({
-    pt: `projeto/${p.slug}`,
-    en: `en/work/${p.slug}`,
-    ptTitle: `${p.client} - ${p.name} | Kinelux Studios`,
-    enTitle: `${p.client} - ${p.name} | Kinelux Studios`,
-    ptDesc: p.ptDesc,
-    enDesc: p.enDesc,
-    image: p.image,
-    priority: '0.8',
-    projectMeta: p,
-  });
-}
 
 const legacyRedirects = [
   ['quem-somos', 'estudio/'],
@@ -181,8 +95,8 @@ const connectSources = [
 const CSP_POLICY = [
   "default-src 'self'",
   "script-src 'self'",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
   'frame-src https://player.vimeo.com https://www.youtube.com https://www.youtube-nocookie.com',
@@ -210,7 +124,7 @@ const orgJsonLd = {
   sameAs: ['https://vimeo.com/kinelux', 'https://www.instagram.com/kinelux.studios/'],
 };
 
-function buildPageHtml({ lang, title, desc, image, pageUrl, ptUrl, enUrl, projectMeta }) {
+function buildPageHtml({ lang, title, desc, image, pageUrl, ptUrl, enUrl, project, isHome }) {
   const imgUrl = `${siteOrigin}/${image}`;
   let html = baseHtml;
   html = html.replace(/<html\s+lang="[^"]*"/i, `<html lang="${lang}"`);
@@ -233,7 +147,7 @@ function buildPageHtml({ lang, title, desc, image, pageUrl, ptUrl, enUrl, projec
   );
   html = html.replace(
     /<meta\s+property="og:type"[^>]*>/i,
-    `<meta property="og:type" content="${projectMeta ? 'video.other' : 'website'}" />`,
+    `<meta property="og:type" content="${project ? 'video.other' : 'website'}" />`,
   );
 
   let pageLd = {
@@ -244,29 +158,30 @@ function buildPageHtml({ lang, title, desc, image, pageUrl, ptUrl, enUrl, projec
     url: pageUrl,
     inLanguage: lang,
   };
-  if (projectMeta) {
-    const isVideo = Boolean(projectMeta.vimeoId || projectMeta.youtubeId);
+  if (project) {
+    const { video } = project;
+    const isVideo = video.kind !== 'still-only';
     pageLd = {
       '@context': 'https://schema.org',
       '@type': isVideo ? 'VideoObject' : 'CreativeWork',
-      name: `${projectMeta.client} - ${projectMeta.name}`,
+      name: `${project.client} - ${project.title}`,
       description: desc,
       thumbnailUrl: imgUrl,
       ...(isVideo
-        ? { uploadDate: projectMeta.publishedAt || `${projectMeta.year}-01-01` }
-        : { dateCreated: projectMeta.year }),
+        ? { uploadDate: project.publishedAt || `${project.year}-01-01` }
+        : { dateCreated: project.year }),
       url: pageUrl,
       creator: { '@type': 'Organization', name: 'Kinelux Studios' },
-      ...(projectMeta.vimeoId
+      ...(video.kind === 'vimeo'
         ? {
-            embedUrl: `https://player.vimeo.com/video/${projectMeta.vimeoId}`,
-            contentUrl: `https://vimeo.com/${projectMeta.vimeoId}`,
+            embedUrl: `https://player.vimeo.com/video/${video.id}`,
+            contentUrl: `https://vimeo.com/${video.id}`,
           }
         : {}),
-      ...(projectMeta.youtubeId
+      ...(video.kind === 'youtube'
         ? {
-            embedUrl: `https://www.youtube-nocookie.com/embed/${projectMeta.youtubeId}`,
-            contentUrl: `https://www.youtube.com/watch?v=${projectMeta.youtubeId}`,
+            embedUrl: `https://www.youtube-nocookie.com/embed/${video.id}`,
+            contentUrl: `https://www.youtube.com/watch?v=${video.id}`,
           }
         : {}),
     };
@@ -277,7 +192,18 @@ function buildPageHtml({ lang, title, desc, image, pageUrl, ptUrl, enUrl, projec
     ? 'Kinelux Studios, VFX studio Brazil, CGI production São Paulo, 3D animation commercials, 3D packshots, post-production house Brazil, Dolby Atmos, cinema DCP'
     : 'Kinelux Studios, produtora de VFX São Paulo, estúdio CGI Brasil, animação 3D publicidade, packshot 3D, pós-produção audiovisual, Dolby Atmos, DCP cinema';
 
+  // The opening still is the largest paint on the home page; fetch it before the script runs
+  const heroPreload = isHome
+    ? ['portrait', 'landscape']
+        .map((orientation) => {
+          const file = orientation === 'portrait' ? 'hero-tall.jpg' : 'hero-wide.jpg';
+          return `<link rel="preload" as="image" href="${basePath}/media/loops/${file}" media="(orientation: ${orientation})" fetchpriority="high" />`;
+        })
+        .join('\n    ')
+    : '';
+
   const seoExtras = `
+    ${heroPreload}
     <meta http-equiv="Content-Security-Policy" content="${escapeHtml(CSP_POLICY)}" />
     <meta name="keywords" content="${escapeHtml(keywords)}" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
@@ -313,13 +239,14 @@ for (const pair of routePairs) {
 
   const ptHtml = buildPageHtml({
     lang: 'pt-BR',
-    title: pair.ptTitle,
-    desc: pair.ptDesc,
+    title: pair.title.pt,
+    desc: pair.description.pt,
     image: pair.image,
     pageUrl: ptUrl,
     ptUrl,
     enUrl,
-    projectMeta: pair.projectMeta,
+    project: pair.project,
+    isHome: !pair.pt,
   });
 
   if (!pair.pt) {
@@ -332,13 +259,14 @@ for (const pair of routePairs) {
 
   const enHtml = buildPageHtml({
     lang: 'en',
-    title: pair.enTitle,
-    desc: pair.enDesc,
+    title: pair.title.en,
+    desc: pair.description.en,
     image: pair.image,
     pageUrl: enUrl,
     ptUrl,
     enUrl,
-    projectMeta: pair.projectMeta,
+    project: pair.project,
+    isHome: !pair.pt,
   });
   const enDir = path.join(distDir, pair.en);
   fs.mkdirSync(enDir, { recursive: true });

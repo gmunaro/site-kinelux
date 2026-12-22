@@ -1,7 +1,7 @@
-import type { ProjectItem, VideoSource } from '../types';
+import type { LocalizedText, ProjectItem, VideoSource } from '../types';
 import type { FilmPlayerItem } from '../components/FilmPlayer';
 import { assetUrl } from '../lib/assets';
-import { HERO_HIGHLIGHTS, PROJECTS, SHOWREEL } from './kinelux';
+import { PROJECTS, SHOWREEL } from './kinelux';
 
 /**
  * Self-hosted web masters (1080p H.264 + AAC, faststart) under `public/media/films/`,
@@ -36,11 +36,7 @@ function posterPathFor(video: VideoSource): string | undefined {
   if (video.kind === 'still-only') return undefined;
   const project = PROJECTS.find((p) => sameVideo(p.video, video));
   if (project) return project.thumbnail;
-  if (video.kind === 'vimeo') {
-    if (video.id === SHOWREEL.id) return SHOWREEL.thumbnail;
-    return HERO_HIGHLIGHTS.find((h) => h.vimeoId === video.id)?.thumbnail;
-  }
-  return undefined;
+  return video.kind === 'vimeo' && video.id === SHOWREEL.id ? SHOWREEL.thumbnail : undefined;
 }
 
 /** Player item for any catalog video: own master when there is one, embed fallback always attached. */
@@ -59,5 +55,93 @@ export function buildFilmItem(
     poster: poster ? assetUrl(poster) : undefined,
     embed: video,
     aspectRatio,
+  };
+}
+
+/**
+ * Films in the opening edit (media/loops/hero-*.mp4) and the second each one comes on screen.
+ * Mirrors SHOTS in scripts/encode-loops.sh; re-encode and update both together.
+ */
+export const HERO_SHOTS = [
+  { slug: 'mujira', start: 0 },
+  { slug: 'hbo-champions', start: 2.917 },
+  { slug: 'bauducco-shippa', start: 6.167 },
+  { slug: 'esportes-da-sorte-casa-do-chapeu', start: 8.667 },
+  { slug: 'esportes-da-sorte-corinthians', start: 11.167 },
+  { slug: 'shell-v-power', start: 14.083 },
+] as const;
+
+/** Muted preview loops (media/loops/<slug>.mp4) shown on film frames. */
+const PREVIEW_SLUGS = new Set([
+  'mujira',
+  'shell-v-power',
+  'bauducco-shippa',
+  'hbo-champions',
+  'esportes-da-sorte-corinthians',
+  'esportes-da-sorte-casa-do-chapeu',
+  'alongue-se-blackthorn',
+]);
+
+export function filmPreviewPath(slug: string): string | null {
+  return PREVIEW_SLUGS.has(slug) ? `media/loops/${slug}.mp4` : null;
+}
+
+export interface FilmBreakdown {
+  slug: string;
+  src: string;
+  poster: string;
+  note: LocalizedText;
+}
+
+/** Real breakdown reels per film. HBO Champions has the storyboard/final pair instead (GoblinCompare). */
+export const BREAKDOWNS: FilmBreakdown[] = [
+  {
+    slug: 'bauducco-shippa',
+    src: 'media/lab/bauducco-witcher-breakdown.mp4',
+    poster: 'media/loops/breakdown-bauducco-shippa.jpg',
+    note: {
+      pt: 'A floresta em 3D, a atriz em fundo verde e a composição.',
+      en: 'The 3D forest, the actress on green screen and the composite.',
+    },
+  },
+  {
+    slug: 'shell-v-power',
+    src: 'media/lab/shell-3d-breakdown.mp4',
+    poster: 'media/loops/breakdown-shell-v-power.jpg',
+    note: {
+      pt: 'A fachada Shell modelada em 3D e aplicada sobre um posto real.',
+      en: 'The Shell canopy modeled in 3D and placed over a real station.',
+    },
+  },
+  {
+    slug: 'jeep-blackhawk',
+    src: 'media/lab/jeep-fx-breakdown.mp4',
+    poster: 'media/loops/breakdown-jeep-blackhawk.jpg',
+    note: {
+      pt: 'O olho da ave, os céus e a poeira, antes e depois.',
+      en: 'The bird’s eye, the skies and the dust, before and after.',
+    },
+  },
+  {
+    slug: 'esportes-da-sorte-corinthians',
+    src: 'media/lab/esportes-breakdown.mp4',
+    poster: 'media/loops/breakdown-esportes-da-sorte-corinthians.jpg',
+    note: {
+      pt: 'O raio sobre a estátua e as marcas nos uniformes.',
+      en: 'The lightning over the statue and the logos on the shirts.',
+    },
+  },
+];
+
+/** Slug of the film whose storyboard, model and final render ship as an interactive pair. */
+export const GOBLIN_PAIR_SLUG = 'hbo-champions';
+
+/** Player item for a breakdown reel. */
+export function buildBreakdownItem(breakdown: FilmBreakdown, title: string): FilmPlayerItem {
+  return {
+    title,
+    subtitle: 'Breakdown',
+    src: assetUrl(breakdown.src),
+    poster: assetUrl(breakdown.poster),
   };
 }

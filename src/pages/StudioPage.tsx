@@ -1,158 +1,103 @@
-import { ArrowUpRight, MapPin } from 'lucide-react';
-import { motion } from 'motion/react';
 import type { Locale, ProjectTypeOption } from '../types';
 import { getCopy } from '../data/i18n';
 import { CLIENT_LOGOS, SOCIAL_LINKS, TEAM_MEMBERS } from '../data/kinelux';
 import { assetUrl } from '../lib/assets';
+import { ClientLogos } from '../components/ClientLogos';
+import { ClosingCta } from '../components/ClosingCta';
 
 interface StudioPageProps {
   locale: Locale;
   onOpenBriefing: (type?: ProjectTypeOption) => void;
+  onTrackEmailCopy: () => void;
 }
 
-export default function StudioPage({ locale, onOpenBriefing }: StudioPageProps) {
+export default function StudioPage({ locale, onOpenBriefing, onTrackEmailCopy }: StudioPageProps) {
   const copy = getCopy(locale);
 
   return (
-    <motion.main
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-      className="min-h-screen bg-[#070709] pb-24 pt-28 sm:pt-32"
-    >
-      <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-10">
-        {/* Intro */}
-        <div className="grid grid-cols-1 gap-10 border-b border-white/10 pb-14 lg:grid-cols-12 lg:items-end">
-          <div className="lg:col-span-7">
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#F7A828]">
-              {copy.studio.sectionIndex}
-            </p>
-            <h1 className="mt-2 font-display text-[clamp(2.8rem,6vw,5.4rem)] font-semibold uppercase leading-[0.94] tracking-tight text-[#F5F3EE]">
-              {copy.studio.title}
-            </h1>
-            <p className="mt-5 text-base leading-relaxed text-[#D2CFC7] sm:text-lg">
-              {copy.studio.intro}
-            </p>
-            <p className="mt-4 text-sm leading-relaxed text-[#B8B5AD] sm:text-base">
-              {copy.studio.manifesto}
-            </p>
-          </div>
+    <main className="page !pb-0">
+      <div className="shell grid items-end gap-x-6 gap-y-5 lg:grid-cols-12">
+        <h1 className="display display-xl lg:col-span-7">{copy.studio.title}</h1>
+        <p className="lead lg:col-span-5">{copy.studio.intro}</p>
+      </div>
 
-          <div className="overflow-hidden rounded-[2px] border border-white/12 bg-[#0F1014] lg:col-span-5">
-            <img
-              src={assetUrl('media/team/studio-bts.jpg')}
-              alt="Kinelux Studios - São Paulo"
-              className="aspect-[16/11] w-full object-cover"
-            />
-          </div>
-        </div>
+      <div className="mx-auto mt-10 aspect-[4/3] w-full max-w-[1760px] overflow-hidden sm:aspect-[2.4/1] min-[1760px]:max-w-[calc(1760px-2*var(--gutter))]">
+        <img
+          src={assetUrl('media/team/studio-bts.jpg')}
+          alt={copy.studio.photoAlt}
+          width={1400}
+          height={567}
+          className="h-full w-full object-cover"
+        />
+      </div>
 
-        {/* Key metrics */}
-        <div className="grid grid-cols-2 gap-4 border-b border-white/10 py-10 lg:grid-cols-4">
-          {copy.studio.stats.map((stat) => (
-            <div
-              key={stat.value}
-              className="rounded-[2px] border border-white/10 bg-[#0F1014] p-5"
+      <section className="shell section grid gap-x-6 gap-y-8 lg:grid-cols-12">
+        <h2 className="display display-lg lg:col-span-5">{copy.studio.historyTitle}</h2>
+        <ol className="border-t border-line lg:col-span-7">
+          {copy.studio.history.map((item) => (
+            <li
+              key={item.year}
+              className="grid grid-cols-[5.5rem_1fr] gap-4 border-b border-line py-5 sm:grid-cols-[9rem_1fr]"
             >
-              <p className="font-display text-4xl font-semibold text-[#F7A828] sm:text-5xl">
-                {stat.value}
-              </p>
-              <p className="mt-2 text-xs text-[#B8B5AD] sm:text-sm">{stat.label}</p>
-            </div>
+              <span className="display display-md">{item.year}</span>
+              <span className="max-w-[56ch] text-pretty text-lg leading-normal text-body">
+                {item.text}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="shell">
+        <h2 className="display display-lg">{copy.studio.headsTitle}</h2>
+        <div className="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-3">
+          {TEAM_MEMBERS.map((member) => (
+            <article key={member.id}>
+              <img
+                src={assetUrl(member.photo)}
+                alt={member.name}
+                loading="lazy"
+                width={900}
+                height={780}
+                className="aspect-[900/780] w-full object-cover"
+              />
+              <h3 className="display display-md mt-4">{member.name}</h3>
+              <p className="mt-1.5 text-ink">{member.role[locale]}</p>
+              <p className="mt-2 max-w-[42ch] text-body">{member.bio[locale]}</p>
+            </article>
           ))}
         </div>
+      </section>
 
-        {/* Leadership */}
-        <section className="py-16">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#F7A828]">
-            {copy.studio.headsTitle}
-          </p>
-          <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
-            {TEAM_MEMBERS.map((member) => (
-              <div
-                key={member.id}
-                className="overflow-hidden rounded-[2px] border border-white/10 bg-[#0F1014]"
-              >
-                <div className="aspect-[4/4.4] w-full overflow-hidden bg-[#070709]">
-                  <img
-                    src={assetUrl(member.photo)}
-                    alt={member.name}
-                    loading="lazy"
-                    className="h-full w-full object-cover object-top"
-                  />
-                </div>
-                <div className="p-5">
-                  <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#F7A828]">
-                    {member.role[locale]}
-                  </p>
-                  <h2 className="mt-1 font-display text-3xl font-semibold uppercase tracking-tight text-[#F5F3EE]">
-                    {member.name}
-                  </h2>
-                  <p className="mt-2.5 text-sm leading-relaxed text-[#B8B5AD]">
-                    {member.bio[locale]}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
+      <section className="shell section">
+        <h2 className="display display-lg">{copy.studio.clientsTitle}</h2>
+        <ClientLogos
+          clients={CLIENT_LOGOS}
+          className="mt-12 grid-cols-3 sm:grid-cols-4 lg:grid-cols-6"
+        />
+      </section>
 
-        {/* Full Clients & Partners Grid */}
-        <section className="border-t border-white/10 py-16">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#F7A828]">
-            {copy.studio.clientsTitle}
-          </p>
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-            {CLIENT_LOGOS.map((client) => (
-              <div
-                key={client.id}
-                className="flex h-24 items-center justify-center rounded-[2px] border border-white/8 bg-[#0F1014] p-5 opacity-75 transition-opacity hover:border-white/20 hover:opacity-100"
-              >
-                <img
-                  src={assetUrl(client.logo)}
-                  alt={client.name}
-                  loading="lazy"
-                  className="max-h-9 max-w-[110px] object-contain"
-                />
-              </div>
-            ))}
-          </div>
-        </section>
+      <section className="shell grid gap-x-6 gap-y-4 border-t border-line pt-10 lg:grid-cols-12">
+        <h2 className="display display-lg lg:col-span-5">{copy.studio.locationTitle}</h2>
+        <div className="lg:col-span-7">
+          <p className="text-xl text-ink">{copy.studio.addressLine1}</p>
+          <p className="mt-1 text-body">{copy.studio.addressLine2}</p>
+          <a
+            href={SOCIAL_LINKS.maps}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-link mt-2"
+          >
+            {copy.studio.openMaps}
+          </a>
+        </div>
+      </section>
 
-        {/* Location */}
-        <section className="flex flex-col justify-between gap-6 rounded-[2px] border border-white/12 bg-[#0F1014] p-7 sm:flex-row sm:items-center sm:p-10">
-          <div className="space-y-2">
-            <p className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-[#F7A828]">
-              <MapPin className="h-3.5 w-3.5" />
-              <span>{copy.studio.locationTitle}</span>
-            </p>
-            <h3 className="font-display text-3xl font-semibold uppercase text-[#F5F3EE] sm:text-4xl">
-              {copy.studio.addressLine1}
-            </h3>
-            <p className="text-sm text-[#B8B5AD]">{copy.studio.addressLine2}</p>
-          </div>
-
-          <div className="flex flex-wrap gap-3">
-            <a
-              href={SOCIAL_LINKS.maps}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-[2px] border border-white/20 bg-[#070709] px-5 font-mono text-xs uppercase tracking-[0.12em] text-[#F5F3EE] hover:border-[#F7A828]"
-            >
-              <span>{copy.studio.openMaps}</span>
-              <ArrowUpRight className="h-4 w-4" />
-            </a>
-            <button
-              type="button"
-              onClick={() => onOpenBriefing('vfx-film')}
-              className="inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-[2px] bg-[#F7A828] px-6 text-xs font-semibold uppercase tracking-[0.14em] text-[#070709] hover:bg-[#ffba47]"
-            >
-              <span>{copy.nav.cta}</span>
-              <ArrowUpRight className="h-4 w-4" />
-            </button>
-          </div>
-        </section>
-      </div>
-    </motion.main>
+      <ClosingCta
+        locale={locale}
+        onOpenBriefing={() => onOpenBriefing('vfx-film')}
+        onEmailCopy={onTrackEmailCopy}
+      />
+    </main>
   );
 }
