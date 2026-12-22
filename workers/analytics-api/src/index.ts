@@ -8,6 +8,16 @@ import {
   type WhitelistRecord,
   type WhitelistRole,
 } from './whitelist';
+import { REPLAY_MAX_CHUNK_BYTES } from '../../../src/lib/replay';
+import { pruneReplays, readReplay, saveReplayChunk } from './replays';
+import {
+  countReturningVisitors,
+  listTopPlaces,
+  listVisitors,
+  readVisitor,
+  readVisitorOrigin,
+  type VisitorKind,
+} from './visitors';
 
 export interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
@@ -191,6 +201,18 @@ function safeJsonParse(raw: string | null): Record<string, unknown> {
   } catch {
     return {};
   }
+}
+
+/** Whole number from the query string, kept inside [min, max]. */
+function intParam(url: URL, name: string, fallback: number, min: number, max: number): number {
+  const value = Number(url.searchParams.get(name) || fallback);
+  return Number.isFinite(value) ? Math.min(max, Math.max(min, Math.trunc(value))) : fallback;
+}
+
+/** Last segment of the path, or null when it is not a plain id. */
+function idFromPath(url: URL, prefix: string): string | null {
+  const id = url.pathname.slice(prefix.length);
+  return /^[\w-]{1,80}$/.test(id) ? id : null;
 }
 
 async function readBoundedBody(
@@ -441,6 +463,7 @@ async function pruneExpiredData(db: D1Database, pruneEvents = false): Promise<vo
       .prepare('DELETE FROM analytics_events WHERE timestamp < ?')
       .bind(retentionCutoff)
       .run();
+    await pruneReplays(db);
   }
 }
 
@@ -568,12 +591,12 @@ export default {
           body.device === 'mobile' || body.device === 'tablet' || body.device === 'desktop'
             ? body.device
             : 'desktop';
-        const country = request.headers.get('CF-IPCountry') || 'BR';
+        const visitor = readVisitorOrigin(request);
 
         await env.DB.prepare(
           `INSERT INTO analytics_events
-            (id, event, timestamp, session_id, visitor_id, path, locale, device, viewport, referrer, utm_source, utm_medium, utm_campaign, country, meta_json)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            (id, event, timestamp, session_id, visitor_id, path, locale, device, viewport, referrer, utm_source, utm_medium, utm_campaign, country, meta_json, ip, city, region, timezone, provider, browser, os)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
           .bind(
             `evt_${crypto.randomUUID().slice(0, 16)}`,
@@ -589,8 +612,15 @@ export default {
             body.utmSource ? String(body.utmSource).slice(0, 80) : null,
             body.utmMedium ? String(body.utmMedium).slice(0, 80) : null,
             body.utmCampaign ? String(body.utmCampaign).slice(0, 80) : null,
-            country,
+            visitor.country,
             body.meta ? JSON.stringify(body.meta).slice(0, 1000) : null,
+            visitor.ip,
+            visitor.city,
+            visitor.region,
+            visitor.timezone,
+            visitor.provider,
+            visitor.browser,
+            visitor.os,
           )
           .run();
 
@@ -602,6 +632,23 @@ export default {
       } catch {
         return jsonResponse({ error: 'invalid_payload' }, 400, request, env);
       }
+    }
+
+    // 1a. Visit replay blocks (origin-checked, byte-bounded, validated event by event, rate-limited)
+    if (url.pathname === '/api/replay' && request.method === 'POST') {
+      if (!isOriginAllowed(request.headers.get('Origin'), env)) {
+        return jsonResponse({ error: 'origin_not_allowed' }, 403, request, env);
+      }
+      if (!checkRateLimit(`replay:${clientIp}`, 60, 60_000)) {
+        return jsonResponse({ error: 'rate_limited' }, 429, request, env, { 'Retry-After': '60' });
+      }
+      const bounded = await readBoundedBody(request, REPLAY_MAX_CHUNK_BYTES);
+      if (!bounded.ok) {
+        return jsonResponse({ error: 'payload_size_invalid' }, bounded.status, request, env);
+      }
+      return (await saveReplayChunk(env.DB, bounded.text))
+        ? jsonResponse({ ok: true }, 202, request, env)
+        : jsonResponse({ error: 'invalid_payload' }, 400, request, env);
     }
 
     // 1b. Public server-side lead capture endpoint (honeypot + byte-bounded + optional webhook notification)
@@ -1041,6 +1088,8 @@ export default {
         recentRows,
         leadsCountRow,
         leadRows,
+        returningVisitors,
+        places,
       ] = await Promise.all([
         env.DB.prepare(
           `SELECT
@@ -1069,13 +1118,21 @@ export default {
           }>(),
         env.DB.prepare(
           `SELECT
-            substr(timestamp, 1, 10) AS day,
+            date(timestamp, '-3 hours') AS day,
+            COUNT(DISTINCT session_id) AS visits,
+            COUNT(DISTINCT visitor_id) AS visitors,
             COALESCE(SUM(CASE WHEN event = 'page_view' THEN 1 ELSE 0 END), 0) AS views,
             COALESCE(SUM(CASE WHEN event IN ('briefing_submit', 'briefing_copy', 'email_copy') THEN 1 ELSE 0 END), 0) AS leads
            FROM analytics_events WHERE timestamp >= ? GROUP BY day`,
         )
           .bind(cutoff)
-          .all<{ day: string; views: number; leads: number }>(),
+          .all<{
+            day: string;
+            visits: number;
+            visitors: number;
+            views: number;
+            leads: number;
+          }>(),
         env.DB.prepare(
           `SELECT device, COUNT(*) AS count FROM analytics_events WHERE timestamp >= ? AND event = 'page_view' GROUP BY device`,
         )
@@ -1145,17 +1202,27 @@ export default {
                 created_at: string;
               }>()
           : Promise.resolve({ results: [] }),
+        countReturningVisitors(env.DB, cutoff),
+        listTopPlaces(env.DB, cutoff),
       ]);
 
-      const dailyMap = new Map<string, { views: number; leads: number }>();
-      const bucketCount = Math.min(days, 14);
-      for (let i = bucketCount - 1; i >= 0; i--) {
-        const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
-        dailyMap.set(d, { views: 0, leads: 0 });
+      // Days are counted in Sao Paulo time (UTC-3, no daylight saving)
+      const dailyMap = new Map<
+        string,
+        { visits: number; visitors: number; views: number; leads: number }
+      >();
+      for (let i = days - 1; i >= 0; i--) {
+        const d = new Date(Date.now() - i * 86400000 - 3 * 3600000).toISOString().slice(0, 10);
+        dailyMap.set(d, { visits: 0, visitors: 0, views: 0, leads: 0 });
       }
       for (const row of dailyRows.results) {
         if (dailyMap.has(row.day)) {
-          dailyMap.set(row.day, { views: Number(row.views || 0), leads: Number(row.leads || 0) });
+          dailyMap.set(row.day, {
+            visits: Number(row.visits || 0),
+            visitors: Number(row.visitors || 0),
+            views: Number(row.views || 0),
+            leads: Number(row.leads || 0),
+          });
         }
       }
 
@@ -1170,14 +1237,24 @@ export default {
       }
 
       const projectCounts = new Map<string, number>();
+      const filmCounts = new Map<string, number>();
+      const caseCounts = new Map<string, number>();
       for (const row of projectRows.results) {
         const meta = safeJsonParse(row.meta_json);
         const label =
           row.event === 'showreel_play'
             ? String(meta.title || 'Showreel 10 Years')
             : String(meta.title || meta.slug || row.path);
-        projectCounts.set(label, (projectCounts.get(label) || 0) + Number(row.count || 0));
+        const byKind = row.event === 'project_open' ? caseCounts : filmCounts;
+        for (const counts of [projectCounts, byKind]) {
+          counts.set(label, (counts.get(label) || 0) + Number(row.count || 0));
+        }
       }
+      const topOf = (counts: Map<string, number>) =>
+        [...counts.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 8)
+          .map(([label, count]) => ({ label, count }));
 
       const sessionsCount = Number(totalsRow?.sessions || 0);
       const briefingSubmits = Number(totalsRow?.briefing_submits || 0);
@@ -1192,6 +1269,7 @@ export default {
           totals: {
             pageViews: Number(totalsRow?.page_views || 0),
             uniqueVisitors: Number(totalsRow?.unique_visitors || 0),
+            returningVisitors,
             sessions: sessionsCount,
             showreelPlays: Number(totalsRow?.showreel_plays || 0),
             videoPlays: Number(totalsRow?.video_plays || 0),
@@ -1203,10 +1281,10 @@ export default {
           },
           dailySeries: [...dailyMap.entries()].map(([date, val]) => ({ date, ...val })),
           topPages: pageRows.results.map((r) => ({ path: r.path, views: Number(r.views || 0) })),
-          topProjects: [...projectCounts.entries()]
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 8)
-            .map(([label, count]) => ({ label, count })),
+          topProjects: topOf(projectCounts),
+          topFilms: topOf(filmCounts),
+          topCases: topOf(caseCounts),
+          places,
           devices,
           locales,
           referrers: referrerRows.results.map((r) => ({
@@ -1248,6 +1326,44 @@ export default {
         request,
         env,
       );
+    }
+
+    // 6b. Visitors: paginated list, one visitor's history and visit replays
+    if (url.pathname === '/api/admin/visitors' && request.method === 'GET') {
+      const admin = await requireAuthenticatedAdmin(request, env);
+      if (!admin) return jsonResponse({ error: 'unauthorized' }, 401, request, env);
+      const days = intParam(url, 'days', 30, 1, RETENTION_DAYS);
+      const kind = url.searchParams.get('kind');
+      const data = await listVisitors(env.DB, {
+        cutoff: new Date(Date.now() - days * 86400000).toISOString(),
+        kind: kind === 'new' || kind === 'returning' ? kind : ('all' satisfies VisitorKind),
+        search: url.searchParams.get('q') ?? '',
+        page: intParam(url, 'page', 1, 1, 10_000),
+        limit: intParam(url, 'limit', 25, 1, 100),
+        fullIp: admin.role !== 'viewer',
+      });
+      return jsonResponse(data, 200, request, env);
+    }
+
+    if (url.pathname.startsWith('/api/admin/visitors/') && request.method === 'GET') {
+      const admin = await requireAuthenticatedAdmin(request, env);
+      if (!admin) return jsonResponse({ error: 'unauthorized' }, 401, request, env);
+      const id = idFromPath(url, '/api/admin/visitors/');
+      const data = id ? await readVisitor(env.DB, id, admin.role !== 'viewer') : null;
+      return data
+        ? jsonResponse(data, 200, request, env)
+        : jsonResponse({ error: 'not_found' }, 404, request, env);
+    }
+
+    if (url.pathname.startsWith('/api/admin/replays/') && request.method === 'GET') {
+      const admin = await requireAuthenticatedAdmin(request, env);
+      if (!admin) return jsonResponse({ error: 'unauthorized' }, 401, request, env);
+      if (admin.role === 'viewer') return jsonResponse({ error: 'forbidden' }, 403, request, env);
+      const id = idFromPath(url, '/api/admin/replays/');
+      const events = id ? await readReplay(env.DB, id) : null;
+      return events
+        ? jsonResponse({ events }, 200, request, env)
+        : jsonResponse({ error: 'not_found' }, 404, request, env);
     }
 
     // 7. Whitelist Management Endpoints (CSRF + Strict RBAC + Audit Log)

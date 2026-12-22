@@ -1,4 +1,6 @@
 import type { Locale } from '../types';
+import { isReplayFrame } from './replay';
+import { forgetReplay, noteReplay, startReplay } from './replayRecorder';
 import { HIDDEN_ADMIN_PATH } from './router';
 
 export type AnalyticsEventName =
@@ -61,6 +63,8 @@ export function setAnalyticsOptOut(optOut: boolean): void {
       window.localStorage.setItem(OPT_OUT_KEY, '1');
       window.localStorage.removeItem(VISITOR_KEY);
       window.localStorage.removeItem(LOCAL_BUFFER_KEY);
+      window.sessionStorage.removeItem(SESSION_KEY);
+      forgetReplay();
     } else {
       window.localStorage.removeItem(OPT_OUT_KEY);
     }
@@ -165,7 +169,7 @@ export function trackEvent(
   },
 ): void {
   if (typeof window === 'undefined') return;
-  if (isAnalyticsOptedOut()) return;
+  if (isAnalyticsOptedOut() || isReplayFrame()) return;
   if (
     options.path.includes(HIDDEN_ADMIN_PATH) ||
     options.path.includes('__studio-ops') ||
@@ -196,6 +200,22 @@ export function trackEvent(
   persistLocalEvent(payload);
 
   if (!ANALYTICS_API_BASE) return;
+
+  startReplay({
+    endpoint: `${ANALYTICS_API_BASE}/api/replay`,
+    sessionId: payload.sessionId,
+    visitorId: payload.visitorId,
+    isAllowed: () => !isAnalyticsOptedOut(),
+  });
+  if (event === 'showreel_play' || event === 'video_play') {
+    noteReplay('film', String(options.meta?.title ?? ''));
+  } else if (event === 'briefing_open') {
+    noteReplay('open');
+  } else if (event === 'briefing_submit') {
+    noteReplay('send');
+  } else if (event === 'briefing_copy') {
+    noteReplay('copy');
+  }
 
   const endpoint = `${ANALYTICS_API_BASE}/api/collect`;
   const body = JSON.stringify(payload);

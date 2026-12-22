@@ -27,6 +27,38 @@ Backend na borda da Cloudflare conectado ao banco D1 `kinelux-analytics` (`3d78d
    cf d1 query 3d78d4ef-a609-4f40-96f2-ef932734f6df --sql "INSERT OR REPLACE INTO oauth_whitelist (email, display_name, role, active, added_by, created_at) VALUES ('email@exemplo.com', 'Nome', 'admin', 1, 'owner', datetime('now'));"
    ```
 
+## Visitantes e replay
+
+Cada evento guarda IP, cidade, região, país, fuso, provedor, navegador e sistema, lidos da borda da Cloudflare (`CF-Connecting-IP`, `request.cf` e `User-Agent`), nunca do corpo enviado. Visita é uma sessão (`session_id`); recorrente é o `visitor_id` com mais de uma sessão. A retenção é de 12 meses para eventos e 90 dias para replays, apagados pela mesma rotina.
+
+| Rota | Quem lê |
+| --- | --- |
+| `GET /api/admin/visitors?days&kind&q&page&limit` | todos; `viewer` recebe o IP mascarado e não busca por IP |
+| `GET /api/admin/visitors/:id` | todos; `viewer` recebe o IP mascarado |
+| `GET /api/admin/replays/:sessionId` | `owner` e `admin` |
+| `POST /api/replay` | o site grava, em blocos de até 32 kB e 200 kB por visita |
+
+O formato do replay fica em `src/lib/replay.ts`, usado pelo site, pelo Worker e pelo painel.
+
+### Atualizar um banco que já existe
+
+A ordem importa: migração, depois o Worker, depois o site. O Worker novo grava nas colunas novas, e o Worker antigo continua funcionando com elas.
+
+```powershell
+cd workers/analytics-api
+cf d1 migrations apply 3d78d4ef-a609-4f40-96f2-ef932734f6df
+```
+
+Um banco novo usa só o `schema.sql`, que já inclui a migração.
+
+### Atender um pedido de exclusão
+
+Ache o código do visitante no painel e rode:
+
+```powershell
+cf d1 query 3d78d4ef-a609-4f40-96f2-ef932734f6df --sql "DELETE FROM visit_replays WHERE visitor_id = 'vis_...'; DELETE FROM analytics_events WHERE visitor_id = 'vis_...';"
+```
+
 ## Nota sobre cookies em staging vs produção
 
 - No ambiente de staging (`gmunaro.github.io` + `*.workers.dev`), o cookie `__Host-kinelux_ops_session` usa `SameSite=None; Secure` (cross-site), compatível com Chrome normal; Safari (ITP) e Firefox (Total Cookie Protection) bloqueiam cookies third-party entre domínios distintos.

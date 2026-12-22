@@ -99,7 +99,7 @@ const CSP_POLICY = [
   "font-src 'self'",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
-  'frame-src https://player.vimeo.com https://www.youtube.com https://www.youtube-nocookie.com',
+  "frame-src 'self' https://player.vimeo.com https://www.youtube.com https://www.youtube-nocookie.com",
   `connect-src ${[...new Set(connectSources)].join(' ')}`,
   "object-src 'none'",
   "base-uri 'self'",
