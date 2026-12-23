@@ -327,7 +327,7 @@ export function App() {
   const handlePlayShowreel = () => {
     setActiveFilm(
       buildFilmItem(
-        { kind: 'vimeo', id: SHOWREEL.id },
+        { kind: 'own', id: SHOWREEL.id },
         SHOWREEL.title,
         `Kinelux Studios, ${SHOWREEL.year}`,
         '16/9',
@@ -336,7 +336,7 @@ export function App() {
     trackEvent('showreel_play', {
       path: currentPath,
       locale,
-      meta: { vimeoId: SHOWREEL.id, title: SHOWREEL.title },
+      meta: { title: SHOWREEL.title },
     });
   };
 
@@ -372,9 +372,11 @@ export function App() {
   };
 
   const handlePlayClientFilm = ({ name, film }: ClientLogo) => {
-    if (!film) return;
+    if (!film?.breakdown) return;
     setActiveFilm({
-      ...buildFilmItem(film.video, film.title, name, '16/9'),
+      title: `${name}, ${film.title}`,
+      subtitle: 'Breakdown',
+      src: assetUrl(film.breakdown.src),
       poster: assetUrl(film.poster),
     });
     trackEvent('video_play', {

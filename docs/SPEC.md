@@ -20,13 +20,13 @@ Os gargalos verificados no site atual:
 ## 3. Escopo do MVP (criterios de aceite)
 
 1. **Home orientada a prova visual e conversao:**
-   - Hero em `100svh` com showreel real da Kinelux (`KINELUX: 10 YEARS!`, Vimeo `1210631934`) e troca rapida de destaque na abertura, botao para assistir showreel com som e botao para abrir mini-briefing.
+   - Hero em `100svh` com showreel real da Kinelux (`KINELUX: 10 YEARS!`) e troca rapida de destaque na abertura, botao para assistir showreel com som e botao para abrir mini-briefing.
    - Faixa de clientes reais logo abaixo da dobra.
-   - Grade editorial de projetos reais do Vimeo e cases publicitarios com filtro por categoria (`Todos`, `Publicidade`, `VFX & 3D`, `In-house / Cinema`).
+   - Grade editorial de projetos reais e cases publicitarios com filtro por categoria (`Todos`, `Publicidade`, `VFX & 3D`, `In-house / Cinema`).
    - Inspetor interativo Antes/Depois (arrastavel via mouse, toque e teclado) + filmstrip de packshots 3D reais.
    - Bloco de capacidades tecnicas e projetos originais in-house (`MUJIRA`, `Helga`, `Isabel`, `Pietro`).
 2. **Pagina de detalhe de projeto (`/projeto/:slug`):**
-   - Player Vimeo/YouTube responsivo respeitando proporcao do filme (16:9 ou 2.35:1 anamorfico), ficha tecnica, contexto do projeto, CTA contextual de orcamento e navegacao para o proximo projeto.
+   - Player proprio responsivo (videos no Worker `kinelux-media`, sem plataforma externa) respeitando proporcao do filme (16:9 ou 2.35:1 anamorfico), ficha tecnica, contexto do projeto, CTA contextual de orcamento e navegacao para o proximo projeto.
 3. **Estudio (`/estudio`), Contato (`/contato`) e Carreiras (`/carreiras`):**
    - Trajetoria 2016-2026, fotos e cargos reais dos 3 socios, grade completa de clientes e produtoras parceiras, endereco em Pinheiros com Google Maps.
    - Drawer/pagina de mini-briefing em 30 segundos gerando envio real por email (`mailto`), WhatsApp ou copia estruturada do briefing, alem de copia do email em 1 clique.
@@ -54,6 +54,6 @@ Os gargalos verificados no site atual:
 
 ## 6. Riscos e mitigacoes
 
-- **Embed Vimeo em redes corporativas ou bloqueadores de iframe:** sempre manter thumbnail HD local por baixo e link direto para abrir no Vimeo.
+- **Video fora do ar ou rede instavel:** o player mostra o still e um botao de tentar de novo. Nenhum filme depende de Vimeo, YouTube ou outra plataforma.
 - **Peso das imagens de portfolio:** redimensionar e otimizar assets locais em `public/media/` mantendo carregamento preguicoso (`loading="lazy"`) abaixo da dobra.
 - **Redirecionamento de URLs antigas do Wix na migracao de dominio:** mapear slugs antigos na camada de roteamento e documentar regras `301` para Cloudflare/Vercel.

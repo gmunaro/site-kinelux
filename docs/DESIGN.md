@@ -59,6 +59,7 @@ Sem sombras nem glows. Os planos se separam por superficie e por linhas de `1px`
 ## 6. Faca e nao faca
 
 **Faca:**
+- Nada de Vimeo, YouTube ou outra plataforma: todo video sai do nosso Worker `kinelux-media` (decisao do gmunaro, 23/12/2026). Video novo entra em `videos/`, depois `cd workers/media && bun build-prebuilt.mjs && cf deploy --prebuilt`, e so entao o site. O cache dura um ano: corte novo ganha nome novo.
 - Use frames reais da Kinelux em `public/media/`. Os loops saem de `scripts/encode-loops.sh`, direto das finalizacoes, em 1280 e 1920 px. Packshot so entra com video; projeto sem filme mostra o still parado, sem efeito 3D (decisao do gmunaro, 23/12/2026). Logos de clientes sao de uma cor, com o desenho interno preservado, numa tela comum de 600x250.
 - Alvos de toque de 44px, `svh` e `env(safe-area-inset-*)`.
 - Videos e animacoes tocam sempre, mesmo com `prefers-reduced-motion` (decisao do gmunaro, 21/12/2026: o Windows liga essa opcao junto com o ajuste de desempenho). A abertura e o comparador tem botao de pausa.

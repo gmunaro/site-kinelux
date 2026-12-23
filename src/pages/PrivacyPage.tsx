@@ -29,7 +29,7 @@ const TEXT = {
       ],
       [
         'Serviços que usamos',
-        'Os dados ficam na Cloudflare (Workers e D1), com acesso restrito à equipe autorizada e registro de quem acessou. Alguns filmes tocam pelo Vimeo ou pelo YouTube, nos modos com menos rastreamento que eles oferecem.',
+        'Os dados ficam na Cloudflare (Workers e D1), com acesso restrito à equipe autorizada e registro de quem acessou. Os vídeos saem dos nossos próprios servidores, sem player de outra empresa.',
       ],
     ],
     deletion: 'Exclusão dos seus dados',
@@ -62,7 +62,7 @@ const TEXT = {
       ],
       [
         'Services we use',
-        'Data is stored with Cloudflare (Workers and D1). Access is limited to authorized staff and logged. Some films play through Vimeo or YouTube, in the lower-tracking modes they offer.',
+        'Data is stored with Cloudflare (Workers and D1). Access is limited to authorized staff and logged. Videos come from our own servers, with no third-party player.',
       ],
     ],
     deletion: 'Deleting your data',

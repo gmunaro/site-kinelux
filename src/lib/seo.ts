@@ -119,7 +119,7 @@ export function buildOrganizationJsonLd(origin?: string): Record<string, unknown
       'Dolby Atmos Sound Mixing',
       'DCP Mastering',
     ],
-    sameAs: [SOCIAL_LINKS.vimeo, SOCIAL_LINKS.instagram],
+    sameAs: [SOCIAL_LINKS.instagram],
   };
 }
 
@@ -148,16 +148,8 @@ export function buildProjectJsonLd(
     keywords: project.disciplines.map((d) => d[locale]).join(', '),
   };
 
-  if (project.video.kind === 'vimeo') {
-    base.embedUrl = `https://player.vimeo.com/video/${project.video.id}`;
-    base.contentUrl = `https://vimeo.com/${project.video.id}`;
-  } else if (project.video.kind === 'youtube') {
-    base.embedUrl = `https://www.youtube.com/embed/${project.video.id}`;
-    base.contentUrl = `https://www.youtube.com/watch?v=${project.video.id}`;
-  } else {
-    const master = filmMasterPath(project.video);
-    if (master) base.contentUrl = buildAbsoluteUrl(assetUrl(master), origin);
-  }
+  const master = filmMasterPath(project.video);
+  if (master) base.contentUrl = buildAbsoluteUrl(assetUrl(master), origin);
   return base;
 }
 

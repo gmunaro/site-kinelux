@@ -2,23 +2,22 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
   Layers,
   Maximize2,
   Minimize2,
   Pause,
   Play,
+  RotateCcw,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
-import type { Locale, VideoSource } from '../types';
+import type { Locale } from '../types';
 import { getCopy } from '../data/i18n';
 import { useFocusTrap } from '../lib/useFocusTrap';
 import { useMediaQuery } from '../lib/ambientVideo';
-import { embedUrlFor, externalUrlFor } from '../lib/videoUrls';
 
-/** What the player shows. `src` plays natively; without it (or if it fails to load) `embed` is used. */
+/** What the player shows. */
 export interface FilmPlayerItem {
   title: string;
   /** Client / production line above the title. */
@@ -33,7 +32,6 @@ export interface FilmPlayerItem {
   secondaryLabel?: string;
   /** Pipeline line shown next to the shortcuts. */
   pipeline?: string;
-  embed?: VideoSource;
   aspectRatio?: '16/9' | '2.35/1' | '4/3';
   loop?: boolean;
 }
@@ -82,7 +80,7 @@ export function FilmPlayer({ film, locale, onClose, showLoadMetric = false }: Fi
   // Remount per film so playback state never leaks between films
   return (
     <FilmPlayerDialog
-      key={`${film.src ?? ''}|${film.embed && film.embed.kind !== 'still-only' ? film.embed.id : ''}`}
+      key={film.src}
       film={film}
       locale={locale}
       onClose={onClose}
@@ -102,7 +100,7 @@ function FilmPlayerDialog({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const openedAtRef = useRef<number>(performance.now());
 
-  const [nativeFailed, setNativeFailed] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [large, setLarge] = useState(() => Boolean(film.largeSrc) && isLargeScreen());
   const [is4k, setIs4k] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -120,13 +118,10 @@ function FilmPlayerDialog({
 
   useFocusTrap(containerRef, true, onClose);
 
-  const native = Boolean(film.src) && !nativeFailed;
+  const native = Boolean(film.src) && !failed;
   // The film takes the whole screen and the controls float over it
   const immersive = native && (fullscreen || phoneOnItsSide);
   const activeSrc = useSecondary && film.secondarySrc ? film.secondarySrc : ((large ? film.largeSrc : film.src) ?? '');
-  const embedUrl = !native && film.embed ? embedUrlFor(film.embed) : null;
-  const externalUrl = film.embed ? externalUrlFor(film.embed) : null;
-  const externalLabel = film.embed?.kind === 'youtube' ? getCopy(locale).work.openOnYoutube : getCopy(locale).work.openOnVimeo;
 
   // Opening the player is the user's play gesture
   useEffect(() => {
@@ -358,17 +353,6 @@ function FilmPlayerDialog({
               {useSecondary ? film.secondaryLabel || 'BREAKDOWN' : copy.finalTrack}
             </button>
           )}
-          {!native && externalUrl && (
-            <a
-              href={externalUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-9 items-center gap-1.5 border border-white/15 px-3 font-mono text-[10px] uppercase tracking-[0.14em] text-white/80 hover:border-white/50 hover:text-white"
-            >
-              <span>{externalLabel}</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
-          )}
           <button
             type="button"
             onClick={onClose}
@@ -411,7 +395,7 @@ function FilmPlayerDialog({
               }}
               onError={() => {
                 if (large && !useSecondary) setLarge(false);
-                else if (film.embed) setNativeFailed(true);
+                else setFailed(true);
               }}
               onClick={() => {
                 // Over the film a tap only brings the controls back
@@ -427,19 +411,17 @@ function FilmPlayerDialog({
               </div>
             )}
           </div>
-        ) : embedUrl ? (
-          <div className="relative overflow-hidden border border-white/10 bg-black" style={frameStyle}>
-            <iframe
-              src={embedUrl}
-              title={titleLine}
-              allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
-              allowFullScreen
-              referrerPolicy="strict-origin-when-cross-origin"
-              className="h-full w-full border-0"
-            />
-          </div>
         ) : (
-          film.poster && <img src={film.poster} alt={titleLine} className="h-full w-full object-contain" />
+          <div className="relative overflow-hidden bg-black" style={frameStyle}>
+            {film.poster && <img src={film.poster} alt="" className="h-full w-full object-contain opacity-40" />}
+            <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-5 p-4 text-center">
+              <p className="text-lg text-white">{copy.failed}</p>
+              <button type="button" onClick={() => setFailed(false)} className="btn btn-primary">
+                <RotateCcw aria-hidden="true" className="h-4 w-4" />
+                {copy.retry}
+              </button>
+            </div>
+          </div>
         )}
       </div>
 

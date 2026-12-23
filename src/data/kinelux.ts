@@ -8,12 +8,11 @@ import type {
 } from '../types';
 
 export const SHOWREEL = {
-  id: '1210631934',
+  id: 'kinelux-10-years',
   title: '10 YEARS',
   duration: '01:03',
   year: '2026',
   thumbnail: 'media/projects/vimeo-1210631934.jpg',
-  vimeoUrl: 'https://vimeo.com/1210631934',
 };
 
 export const PROJECTS: ProjectItem[] = [
@@ -39,7 +38,7 @@ export const PROJECTS: ProjectItem[] = [
       en: 'A dragon comes in from the sea and attacks a city at night. It’s our own film, and the dragon, the water and the fire are all 3D.',
     },
     thumbnail: 'media/projects/vimeo-1249460549.jpg',
-    video: { kind: 'vimeo', id: '1249460549' },
+    video: { kind: 'own', id: 'mujira' },
   },
   {
     slug: 'jeep-blackhawk',
@@ -61,7 +60,7 @@ export const PROJECTS: ProjectItem[] = [
       en: 'The bird was filmed against a clear blue sky and the war scene was shot in color. We replaced the sky, aged the footage and added smoke to the cannon fire.',
     },
     thumbnail: 'media/projects/vimeo-1144668042.jpg',
-    video: { kind: 'vimeo', id: '1144668042' },
+    video: { kind: 'still-only' },
   },
   {
     slug: 'shell-v-power',
@@ -83,7 +82,7 @@ export const PROJECTS: ProjectItem[] = [
       en: 'The station is real. The new canopy and signs are 3D, right down to the sticker on the pump nozzle.',
     },
     thumbnail: 'media/projects/vimeo-1194136099.jpg',
-    video: { kind: 'vimeo', id: '1194136099' },
+    video: { kind: 'own', id: 'shell-v-power' },
   },
   {
     slug: 'bauducco-shippa',
@@ -107,7 +106,7 @@ export const PROJECTS: ProjectItem[] = [
       en: 'On her sofa, she pictures herself in the shows she watches, first in a period drama, then as a witch. She was shot on green screen and the forest is 3D.',
     },
     thumbnail: 'media/projects/vimeo-1194135287.jpg',
-    video: { kind: 'vimeo', id: '1194135287' },
+    video: { kind: 'own', id: 'bauducco-shippa' },
   },
   {
     slug: 'hbo-champions',
@@ -129,7 +128,7 @@ export const PROJECTS: ProjectItem[] = [
       en: 'A kid is gaming with the Champions League on his phone. When he celebrates, the goblin in the game celebrates too. We made the goblin and its world in 3D.',
     },
     thumbnail: 'media/projects/vimeo-1194135747.jpg',
-    video: { kind: 'vimeo', id: '1194135747' },
+    video: { kind: 'own', id: 'hbo-champions' },
   },
   {
     slug: 'uber-for-business',
@@ -150,7 +149,7 @@ export const PROJECTS: ProjectItem[] = [
       en: 'A manager is stuck late at the office with spreadsheets and expense reports. The phone and computer screens were added in post.',
     },
     thumbnail: 'media/projects/vimeo-1157693334.jpg',
-    video: { kind: 'vimeo', id: '1157693334' },
+    video: { kind: 'still-only' },
   },
   {
     slug: 'esportes-da-sorte-corinthians',
@@ -173,7 +172,7 @@ export const PROJECTS: ProjectItem[] = [
       en: 'The film is in black and white, and only the fan’s shirt keeps its color. We made the lightning over the statue and put the logos on the jerseys.',
     },
     thumbnail: 'media/projects/vimeo-1204338678.jpg',
-    video: { kind: 'vimeo', id: '1204338678' },
+    video: { kind: 'own', id: 'esportes-da-sorte-corinthians' },
   },
   {
     slug: 'esportes-da-sorte-casa-do-chapeu',
@@ -194,7 +193,7 @@ export const PROJECTS: ProjectItem[] = [
       en: 'In Brazil, a shot that misses by a mile lands “at the hat’s house”. So we built the house in 3D, hat included, and sent a flaming ball its way.',
     },
     thumbnail: 'media/projects/vimeo-1204337593.jpg',
-    video: { kind: 'vimeo', id: '1204337593' },
+    video: { kind: 'own', id: 'esportes-da-sorte-casa-do-chapeu' },
   },
   {
     slug: 'alongue-se-blackthorn',
@@ -217,7 +216,7 @@ export const PROJECTS: ProjectItem[] = [
       en: 'The school trip bus breaks down and the class ends up at Blackthorn Mansion. We did this one from start to finish, production included.',
     },
     thumbnail: 'media/projects/vimeo-1152034327.jpg',
-    video: { kind: 'vimeo', id: '1152034327' },
+    video: { kind: 'own', id: 'alongue-se-blackthorn' },
   },
   {
     slug: 'karcher-bot',
@@ -258,7 +257,7 @@ export const PROJECTS: ProjectItem[] = [
       en: 'In this series, everything pulls a face: the fish in its bowl, a plaster bust, the coffee in the cup and even a sausage on the grill.',
     },
     thumbnail: 'media/projects/bb-tem-tem-tem.jpg',
-    video: { kind: 'vimeo', id: '1081931478' },
+    video: { kind: 'still-only' },
   },
   {
     slug: 'subway-sub-insano',
@@ -279,7 +278,7 @@ export const PROJECTS: ProjectItem[] = [
       en: 'Skateboarding, basketball and soccer, surrounded by fire. Most of the flames and green smoke around the athletes were added in post.',
     },
     thumbnail: 'media/projects/subway-sub-insano.jpg',
-    video: { kind: 'vimeo', id: '1081931546' },
+    video: { kind: 'still-only' },
   },
   {
     slug: 'dicas-bradesco',
@@ -300,7 +299,7 @@ export const PROJECTS: ProjectItem[] = [
       en: 'The gold medal with Bradesco’s tips on it is all 3D.',
     },
     thumbnail: 'media/projects/dicas-bradesco.jpg',
-    video: { kind: 'vimeo', id: '1082268489' },
+    video: { kind: 'still-only' },
   },
   {
     slug: 'expocine-23',
@@ -345,7 +344,7 @@ export const PROJECTS: ProjectItem[] = [
       en: 'We wrote, directed and finished this 20-minute short. It came out on DUST, the sci-fi channel on YouTube, and has passed 300,000 views.',
     },
     thumbnail: 'media/projects/helga.jpg',
-    video: { kind: 'youtube', id: 'QWZNMsBeMEA' },
+    video: { kind: 'own', id: 'helga' },
   },
 ];
 
@@ -367,8 +366,7 @@ export const CLIENT_LOGOS: ClientLogo[] = [
   { id: 'sicredi', name: 'Sicredi', logo: 'media/clients/sicredi.png', tier: 'all',
     film: {
       title: 'CAMINHOS',
-      duration: '00:15',
-      video: { kind: 'vimeo', id: '1087233803' },
+      breakdown: { src: 'media/films/breakdown-sicredi.mp4', duration: '00:26' },
       poster: 'media/loops/client-sicredi.jpg',
       loop: 'media/loops/client-sicredi.mp4',
     },
@@ -378,16 +376,13 @@ export const CLIENT_LOGOS: ClientLogo[] = [
   { id: 'valda', name: 'Valda', logo: 'media/clients/valda.png', tier: 'all',
     film: {
       title: 'SITCOM GARGANTAS',
-      duration: '00:30',
-      video: { kind: 'vimeo', id: '1081931588' },
       poster: 'media/loops/client-valda.jpg',
     },
   },
   { id: 'aegea', name: 'Aegea', logo: 'media/clients/aegea.png', tier: 'all',
     film: {
       title: 'NOSSAS ÁGUAS',
-      duration: '00:32',
-      video: { kind: 'vimeo', id: '1119571474' },
+      breakdown: { src: 'media/films/breakdown-aegea.mp4', duration: '00:17' },
       poster: 'media/loops/client-aegea.jpg',
       loop: 'media/loops/client-aegea.mp4',
     },
@@ -470,7 +465,7 @@ export const INHOUSE_PROJECTS: InhouseProject[] = [
       en: 'A dragon attacks the city in the middle of the night, and one man decides to point at it.',
     },
     image: 'media/projects/vimeo-1249460549.jpg',
-    video: { kind: 'vimeo', id: '1249460549' },
+    video: { kind: 'own', id: 'mujira' },
   },
   {
     id: 'isabel',
@@ -498,7 +493,7 @@ export const INHOUSE_PROJECTS: InhouseProject[] = [
       en: 'Directed by Caio Alves and Gabriel Gardiman. 3D VFX by Gabriel Gardiman. Executive producers Vitor Gardiman and Fernanda Lopes.',
     },
     image: 'media/projects/helga.jpg',
-    video: { kind: 'youtube', id: 'QWZNMsBeMEA' },
+    video: { kind: 'own', id: 'helga' },
   },
   {
     id: 'pietro',
@@ -549,7 +544,6 @@ export const TEAM_MEMBERS: TeamMember[] = [
 ];
 
 export const SOCIAL_LINKS = {
-  vimeo: 'https://vimeo.com/kinelux',
   instagram: 'https://www.instagram.com/kinelux.studios/',
   maps: 'https://www.google.com/maps/search/?api=1&query=Rua+Joaquim+Antunes+767+Pinheiros+Sao+Paulo+SP',
 };

@@ -1,5 +1,5 @@
 /**
- * Serves films too big for GitHub Pages (100 MB per file). Static assets are limited to 25 MiB each,
+ * Serves every video of the site, kept in `videos/`. Static assets are limited to 25 MiB each,
  * so build-prebuilt.mjs cuts every film into parts and this Worker plays them back as one file,
  * with the byte ranges a <video> needs to seek.
  */

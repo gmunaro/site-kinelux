@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { filmMasterPath } from '../src/data/films.ts';
+import { assetUrl } from '../src/lib/assets.ts';
 import { PROJECTS } from '../src/data/kinelux.ts';
 import { ROUTE_SEO } from '../src/data/seoCopy.ts';
 
@@ -99,8 +100,8 @@ const CSP_POLICY = [
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data: blob: https:",
-  "media-src 'self' blob: https:",
-  "frame-src 'self' https://player.vimeo.com https://www.youtube.com https://www.youtube-nocookie.com",
+  "media-src 'self' blob: https://kinelux-media.openstrut-relato.workers.dev",
+  "frame-src 'self'",
   `connect-src ${[...new Set(connectSources)].join(' ')}`,
   "object-src 'none'",
   "base-uri 'self'",
@@ -122,7 +123,7 @@ const orgJsonLd = {
     addressRegion: 'SP',
     addressCountry: 'BR',
   },
-  sameAs: ['https://vimeo.com/kinelux', 'https://www.instagram.com/kinelux.studios/'],
+  sameAs: ['https://www.instagram.com/kinelux.studios/'],
 };
 
 function buildPageHtml({ lang, title, desc, image, pageUrl, ptUrl, enUrl, project, isHome }) {
@@ -173,19 +174,7 @@ function buildPageHtml({ lang, title, desc, image, pageUrl, ptUrl, enUrl, projec
         : { dateCreated: project.year }),
       url: pageUrl,
       creator: { '@type': 'Organization', name: 'Kinelux Studios' },
-      ...(video.kind === 'vimeo'
-        ? {
-            embedUrl: `https://player.vimeo.com/video/${video.id}`,
-            contentUrl: `https://vimeo.com/${video.id}`,
-          }
-        : {}),
-      ...(video.kind === 'youtube'
-        ? {
-            embedUrl: `https://www.youtube-nocookie.com/embed/${video.id}`,
-            contentUrl: `https://www.youtube.com/watch?v=${video.id}`,
-          }
-        : {}),
-      ...(video.kind === 'own' ? { contentUrl: new URL(filmMasterPath(video), `${siteOrigin}/`).href } : {}),
+      ...(video.kind === 'own' ? { contentUrl: assetUrl(filmMasterPath(video)) } : {}),
     };
   }
 

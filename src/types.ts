@@ -8,10 +8,9 @@ export interface LocalizedText {
 export type ProjectCategory = 'commercial' | 'vfx3d' | 'inhouse';
 
 export type VideoSource =
-  | { kind: 'vimeo'; id: string }
-  | { kind: 'youtube'; id: string }
   /** Only on this site, as the master listed in src/data/films.ts. */
   | { kind: 'own'; id: string }
+  /** We do not have the file of the finished film; its page plays the breakdown, if there is one. */
   | { kind: 'still-only' };
 
 export interface ProjectItem {
@@ -39,15 +38,15 @@ export interface ClientLogo {
   tier: 'marquee' | 'all';
   /** Slugs of the films shown when the logo is opened, the first one playing. */
   projects?: string[];
-  /** Film without a page on the site; it opens in the player. */
+  /** Work without a page on the site. */
   film?: ClientFilm;
 }
 
 export interface ClientFilm {
   title: string;
-  duration: string;
-  video: VideoSource;
   poster: string;
+  /** Breakdown the card opens in the player, when we have one. */
+  breakdown?: { src: string; duration: string };
   /** Muted preview, when we have the footage. */
   loop?: string;
 }

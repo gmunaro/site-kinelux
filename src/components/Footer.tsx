@@ -63,7 +63,6 @@ export function Footer({ locale, onNavigate, onOutbound }: FooterProps) {
             <div className="flex flex-wrap gap-x-6 whitespace-nowrap">
               {(
                 [
-                  ['Vimeo', SOCIAL_LINKS.vimeo],
                   ['Instagram', SOCIAL_LINKS.instagram],
                   ['Google Maps', SOCIAL_LINKS.maps],
                 ] as const

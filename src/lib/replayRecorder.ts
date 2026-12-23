@@ -79,7 +79,7 @@ export function startReplay(options: ReplayRecorderOptions): void {
   let viewport = '';
   // The site only reports that these opened. They count as closed once they leave the page
   const dialogs = {
-    film: { selector: `${FILM_VIDEO}, [role="dialog"] iframe`, open: false, seen: false },
+    film: { selector: FILM_VIDEO, open: false, seen: false },
     briefing: { selector: '[role="dialog"] form', open: false, seen: false },
   };
   let finished = false;

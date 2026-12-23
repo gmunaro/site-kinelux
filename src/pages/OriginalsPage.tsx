@@ -63,7 +63,7 @@ export default function OriginalsPage({
                         className="btn btn-quiet"
                       >
                         <Play aria-hidden="true" className="h-4 w-4 fill-current" />
-                        {video.kind === 'youtube' ? copy.originals.watchShort : copy.work.watchFilm}
+                        {copy.work.watchFilm}
                       </button>
                     )}
                     {item.slug && (

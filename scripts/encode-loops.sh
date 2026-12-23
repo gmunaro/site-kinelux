@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Gera os vídeos mudos de apoio do site direto das finalizações no NAS, sem passar pelos masters já
-# comprimidos de public/media/films/:
+# comprimidos de videos/films/:
 #   media/loops/hero-{wide,tall}.mp4            montagem da abertura (tempos espelhados em src/data/films.ts)
 #   media/loops/<slug>{,-hd}.mp4                prévia de cada card, em 1280 e 1920 px
 #   media/loops/breakdown-<slug>{,-hd}.mp4      idem, para os breakdowns
@@ -8,12 +8,15 @@
 #   media/films/breakdown-<slug>.mp4            breakdown inteiro em 1080p, para o player
 #   media/loops/packshot-<id>{,-hd}.mp4         packshots em 3D, com a capa em media/packshots/<id>.jpg
 # Uso: bash scripts/encode-loops.sh <pasta 03_Projects_Backup_2026 do NAS> [hero|clips|breakdowns|series|packshots|clients|goblin|pietro|helga ...]
-# pietro e helga gravam os filmes inteiros em $MEDIA_OUT, a pasta que workers/media/build-prebuilt.mjs publica.
+# Os vídeos ficam em videos/, que workers/media/build-prebuilt.mjs publica (aqui, media/ é essa pasta); as capas, em public/media/.
+# pietro e helga gravam os filmes inteiros em videos/long/, fora do git.
 # Só regrave quando a edição mudar: cada versão fica no git.
 set -euo pipefail
 NAS=$1
 shift
-cd "$(dirname "$0")/../public/media/loops"
+cd "$(dirname "$0")/../videos/loops"
+COVERS=../../public/media
+MEDIA_OUT=${MEDIA_OUT:-../long}
 
 # Teto de bitrate por largura: segura as cenas de folhagem e grão sem tirar qualidade das outras
 X264="-an -c:v libx264 -preset slow -profile:v high -pix_fmt yuv420p -aq-mode 3 -g 48 -color_primaries bt709 -color_trc bt709 -colorspace bt709 -movflags +faststart -loglevel error -y -threads 6"
@@ -75,7 +78,7 @@ hero() { # saida largura altura qualidade
   done
   # shellcheck disable=SC2086
   ffmpeg "${in[@]}" -filter_complex "$f${l}concat=n=$i:v=1[o]" -map "[o]" $X264 $quality "$out.mp4"
-  ffmpeg -loglevel error -y -ss 1 -i "$out.mp4" -frames:v 1 -q:v 3 "$out.jpg"
+  ffmpeg -loglevel error -y -ss 1 -i "$out.mp4" -frames:v 1 -q:v 3 "$COVERS/loops/$out.jpg"
 }
 montage() { # saida altura-em-1920 [arquivo inicio fim recorte|-]...: versões de 1280 e 1920 px
   local out=$1 h=$2 in=() f="" l="" i=0 crop
@@ -111,7 +114,7 @@ series() { # slug [arquivo inicio fim]...: um breakdown só, juntando os que vie
 }
 packshot() { # id altura inicio fim recorte|- segundo-da-capa
   montage "packshot-$1" "$2" "$REEL_2022" "$3" "$4" "$5"
-  ffmpeg -loglevel error -y -ss "$6" -i "packshot-$1-hd.mp4" -frames:v 1 -q:v 3 "../packshots/$1.jpg"
+  ffmpeg -loglevel error -y -ss "$6" -i "packshot-$1-hd.mp4" -frames:v 1 -q:v 3 "$COVERS/packshots/$1.jpg"
 }
 film() { # entrada largura altura saida qualidade(crf) teto(Mb/s): filme inteiro com som, para o player
   # shellcheck disable=SC2086
@@ -173,7 +176,7 @@ run_series() { # Subway, Banco do Brasil e Uber; o logo no fim de cada peça do 
   montage breakdown-uber-for-business 1080 "$UBER" 3 10 - &
   wait
   for slug in subway-sub-insano bb-tem-tem-tem uber-for-business; do
-    ffmpeg -loglevel error -y -sseof -0.6 -i "breakdown-$slug-hd.mp4" -frames:v 1 -q:v 3 "breakdown-$slug.jpg"
+    ffmpeg -loglevel error -y -sseof -0.6 -i "breakdown-$slug-hd.mp4" -frames:v 1 -q:v 3 "$COVERS/loops/breakdown-$slug.jpg"
   done
 }
 run_packshots() {
@@ -190,8 +193,11 @@ run_clients() { # prévia dos logos cujo filme não tem página no site
   montage client-sicredi 1080 "$BREAK/Outros/SIC_Sicred_Breakdown.mp4" 11.6 19.9 - &
   montage client-aegea 1080 "$BREAK/Outros/AEG_Aegea_Breakdown.mov" 10 15.4 - &
   wait
-  ffmpeg -loglevel error -y -ss 5.4 -i client-sicredi-hd.mp4 -frames:v 1 -q:v 3 client-sicredi.jpg
-  ffmpeg -loglevel error -y -ss 2 -i client-aegea-hd.mp4 -frames:v 1 -q:v 3 client-aegea.jpg
+  ffmpeg -loglevel error -y -ss 5.4 -i client-sicredi-hd.mp4 -frames:v 1 -q:v 3 "$COVERS/loops/client-sicredi.jpg"
+  ffmpeg -loglevel error -y -ss 2 -i client-aegea-hd.mp4 -frames:v 1 -q:v 3 "$COVERS/loops/client-aegea.jpg"
+  reel sicredi "$BREAK/Outros/SIC_Sicred_Breakdown.mp4" &
+  reel aegea "$BREAK/Outros/AEG_Aegea_Breakdown.mov" &
+  wait
 }
 run_pietro() {
   film "$PIETRO" 1920 804 "$MEDIA_OUT/pietro.mp4" 20 6 &
@@ -224,4 +230,4 @@ for part in "${@:-hero clips breakdowns}"; do
   for p in $part; do "run_$p"; done
 done
 # letreiro em neon que fecha o showreel
-[ -f kinelux-neon.jpg ] || ffmpeg -loglevel error -y -ss 57.5 -i ../films/kinelux-10-years.mp4 -frames:v 1 -q:v 4 kinelux-neon.jpg
+[ -f "$COVERS/loops/kinelux-neon.jpg" ] || ffmpeg -loglevel error -y -ss 57.5 -i ../films/kinelux-10-years.mp4 -frames:v 1 -q:v 4 "$COVERS/loops/kinelux-neon.jpg"

@@ -13,7 +13,7 @@ interface ClientLogosProps {
   clients: ClientLogo[];
   locale: Locale;
   onNavigate: (path: string) => void;
-  /** Plays the film of a client that has no project page. */
+  /** Plays the breakdown of a client that has no project page. */
   onPlayFilm: (client: ClientLogo) => void;
   className?: string;
 }
@@ -204,18 +204,24 @@ function ClientPreview({ client, locale, onNavigate, onPlayFilm }: ClientPreview
       style={place ?? { left: 0, top: 0, visibility: 'hidden' }}
       className="absolute z-20 w-[min(22rem,100%)] border border-line bg-surface"
     >
-      {film ? (
+      {film?.breakdown ? (
         <button type="button" onClick={onPlayFilm} className="group block w-full cursor-pointer text-left">
           {media}
           <span className="flex min-h-14 items-center justify-between gap-4 px-4 py-3">
             <span className="display text-lg transition-colors group-hover:text-accent">{film.title}</span>
             <span className="inline-flex shrink-0 items-center gap-2 text-ink">
               <Play aria-hidden="true" className="h-4 w-4 fill-current" />
-              <span className="sr-only">{getCopy(locale).work.watchFilm}</span>
-              <span className="timecode">{film.duration}</span>
+              <span className="sr-only">{getCopy(locale).work.watchBreakdown}</span>
+              <span aria-hidden="true">Breakdown</span>
+              <span className="timecode">{film.breakdown.duration}</span>
             </span>
           </span>
         </button>
+      ) : film ? (
+        <>
+          {media}
+          <span className="display block px-4 py-4 text-lg">{film.title}</span>
+        </>
       ) : (
         projects.map((project, index) => (
           <AppLink

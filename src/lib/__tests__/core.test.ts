@@ -118,7 +118,8 @@ describe('SEO URL, JSON-LD and postbuild parity', () => {
     );
     expect(videoLd['@type']).toBe('VideoObject');
     expect(videoLd.uploadDate).toBe('2026-07-16');
-    expect(videoLd.embedUrl).toBe('https://player.vimeo.com/video/1249460549');
+    expect(videoLd.contentUrl).toMatch(/^https:\/\/[^/]+\/films\/mujira\.mp4$/);
+    expect(videoLd.embedUrl).toBeUndefined();
     expect(videoLd.thumbnailUrl).toBe('https://kinelux.com.br/media/projects/vimeo-1249460549.jpg');
 
     const pietro = PROJECTS.find((p) => p.slug === 'expocine-23')!;
@@ -387,7 +388,6 @@ describe('Catalog media asset integrity', () => {
   });
 
   it('ensures every referenced local media file exists on disk', () => {
-    const publicDir = path.resolve('public');
     const loops = [
       'media/loops/goblin-pair.mp4',
       ...BREAKDOWNS.map((b) => b.loop),
@@ -414,8 +414,10 @@ describe('Catalog media asset integrity', () => {
     ];
 
     for (const rel of paths) {
-      if (rel === null || rel.startsWith('https://')) continue;
-      const full = path.join(publicDir, rel);
+      if (rel === null) continue;
+      // Videos go to our video server; the long ones (media/<name>.mp4) stay outside git
+      if (/^media\/[^/]+\.mp4$/.test(rel)) continue;
+      const full = rel.endsWith('.mp4') ? path.resolve(rel.replace(/^media/, 'videos')) : path.resolve('public', rel);
       expect(fs.existsSync(full), `Missing media asset: ${rel}`).toBe(true);
     }
   });

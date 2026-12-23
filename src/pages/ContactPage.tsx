@@ -49,9 +49,6 @@ export default function ContactPage({
         <section className="border-line py-7 max-lg:border-t">
           <h2 className="text-muted">{copy.contact.socialLabel}</h2>
           <div className="mt-1 flex gap-6 text-lg">
-            <a href={SOCIAL_LINKS.vimeo} target="_blank" rel="noopener noreferrer" className="text-link">
-              Vimeo
-            </a>
             <a
               href={SOCIAL_LINKS.instagram}
               target="_blank"

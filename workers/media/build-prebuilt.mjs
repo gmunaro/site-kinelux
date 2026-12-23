@@ -1,21 +1,26 @@
-// Usage: bun build-prebuilt.mjs <folder with the .mp4 films>, then: cf deploy --prebuilt
-// The deploy replaces everything, so the folder must hold every film the site uses.
+// Usage: bun build-prebuilt.mjs, then: cf deploy --prebuilt
+// Publishes every .mp4 in videos/. The ones in videos/long/ are outside git and go to the root of the Worker.
 import fs from 'node:fs';
 import path from 'node:path';
 import { MAX_PART_BYTES, MAX_PARTS, partBytes, partPath } from './src/index.ts';
 
-const source = process.argv[2];
-const names = source ? fs.readdirSync(source).filter((name) => name.endsWith('.mp4')) : [];
-if (names.length === 0) throw new Error('Usage: bun build-prebuilt.mjs <folder with the .mp4 films>');
-
 const root = import.meta.dirname;
+const source = path.join(root, '..', '..', 'videos');
+const names = fs.readdirSync(source, { recursive: true }).filter((name) => name.endsWith('.mp4'));
+// The deploy replaces everything: without the long films it would take them off the air
+for (const name of ['helga', 'helga-2350', 'pietro', 'pietro-2390', 'breakdown-expocine-23']) {
+  if (!names.includes(path.join('long', `${name}.mp4`))) {
+    throw new Error(`videos/long/${name}.mp4 is missing: run scripts/encode-loops.sh pietro helga`);
+  }
+}
 const outBase = path.join(root, '.cloudflare', 'output', 'v0');
 const workerDir = path.join(outBase, 'workers', 'default');
 fs.rmSync(path.join(root, '.cloudflare'), { recursive: true, force: true });
 
 const films = {};
-for (const name of names) {
-  const file = fs.openSync(path.join(source, name), 'r');
+for (const relative of names) {
+  const name = relative.replaceAll('\\', '/').replace(/^long\//, '');
+  const file = fs.openSync(path.join(source, relative), 'r');
   const size = fs.fstatSync(file).size;
   const length = partBytes(size);
   if (length > MAX_PART_BYTES) {
@@ -58,4 +63,4 @@ fs.writeFileSync(
     2,
   ),
 );
-console.log(films);
+console.log(`${names.length} videos, ${Math.round(Object.values(films).reduce((sum, size) => sum + size, 0) / 1e6)} MB`);

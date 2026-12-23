@@ -44,8 +44,6 @@ export const COPY = {
       nextProject: 'Próximo projeto',
       projectCtaTitle: 'Quer fazer algo assim?',
       projectCtaDesc: 'Mande o roteiro ou o número de planos. Dizemos o que dá para fazer, em quanto tempo e por quanto.',
-      openOnVimeo: 'Abrir no Vimeo',
-      openOnYoutube: 'Abrir no YouTube',
       partnerLabel: 'Produtora',
       yearLabel: 'Ano',
       durationLabel: 'Duração',
@@ -75,7 +73,6 @@ export const COPY = {
       title: 'Originais Kinelux',
       subtitle: 'Os filmes que fazemos por vontade própria, do roteiro à mixagem.',
       exploreAll: 'Ver todos os originais',
-      watchShort: 'Assistir ao curta completo',
     },
     studio: {
       title: 'Dez anos de Kinelux',
@@ -158,6 +155,8 @@ export const COPY = {
     player: {
       label: 'Player',
       close: 'Fechar player',
+      failed: 'O filme não carregou.',
+      retry: 'Tentar de novo',
       play: 'Play',
       pause: 'Pausa',
       frameBack: 'Voltar 1 frame (,)',
@@ -222,8 +221,6 @@ export const COPY = {
       nextProject: 'Next project',
       projectCtaTitle: 'Want to make something like this?',
       projectCtaDesc: 'Send us the script or shot count. We’ll tell you what’s possible, how long it takes and what it costs.',
-      openOnVimeo: 'Open on Vimeo',
-      openOnYoutube: 'Open on YouTube',
       partnerLabel: 'Production company',
       yearLabel: 'Year',
       durationLabel: 'Runtime',
@@ -253,7 +250,6 @@ export const COPY = {
       title: 'Kinelux originals',
       subtitle: 'The films we make because we want to, from script to final mix.',
       exploreAll: 'See all originals',
-      watchShort: 'Watch the full short',
     },
     studio: {
       title: 'Ten years of Kinelux',
@@ -336,6 +332,8 @@ export const COPY = {
     player: {
       label: 'Player',
       close: 'Close player',
+      failed: 'The film did not load.',
+      retry: 'Try again',
       play: 'Play',
       pause: 'Pause',
       frameBack: 'Back 1 frame (,)',

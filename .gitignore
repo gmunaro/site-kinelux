@@ -5,3 +5,5 @@ dist
 *.local
 .env
 .env.*
+# 1,8 GB: gerados do NAS por scripts/encode-loops.sh pietro helga
+videos/long

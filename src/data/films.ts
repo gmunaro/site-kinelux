@@ -3,45 +3,41 @@ import type { FilmPlayerItem } from '../components/FilmPlayer';
 import { assetUrl } from '../lib/assets';
 import { PROJECTS, SHOWREEL } from './kinelux';
 
-/** Serves the long films, which do not fit GitHub Pages: 100 MB per file, 1 GB per site (workers/media). */
-const MEDIA_WORKER = 'https://kinelux-media.openstrut-relato.workers.dev';
-
 /**
- * Self-hosted web masters (1080p H.264 + AAC, faststart) under `public/media/films/` or on the media Worker,
- * keyed by the published `kind:id`. Films missing here play through the Vimeo/YouTube
- * embed inside the same player. Encode once with fixed settings before committing:
- * every re-encode stays in git history forever.
+ * Every film the player can open, by id: 1080p H.264 + AAC, faststart, in `videos/` (the long ones in
+ * `videos/long/`, outside git). Encode once with fixed settings before committing: every re-encode stays
+ * in git history forever.
  */
 export const FILM_MASTERS: Partial<Record<string, string>> = {
-  'vimeo:1210631934': 'media/films/kinelux-10-years.mp4',
-  'vimeo:1249460549': 'media/films/mujira.mp4',
-  'vimeo:1194136099': 'media/films/shell-v-power.mp4',
-  'vimeo:1194135287': 'media/films/bauducco-shippa.mp4',
-  'vimeo:1194135747': 'media/films/hbo-champions.mp4',
-  'vimeo:1152034327': 'media/films/alongue-se-blackthorn.mp4',
-  'vimeo:1204338678': 'media/films/esportes-da-sorte-corinthians.mp4',
-  'vimeo:1204337593': 'media/films/esportes-da-sorte-casa-do-chapeu.mp4',
-  'own:pietro': `${MEDIA_WORKER}/pietro.mp4`,
-  'youtube:QWZNMsBeMEA': `${MEDIA_WORKER}/helga.mp4`,
+  'kinelux-10-years': 'media/films/kinelux-10-years.mp4',
+  mujira: 'media/films/mujira.mp4',
+  'shell-v-power': 'media/films/shell-v-power.mp4',
+  'bauducco-shippa': 'media/films/bauducco-shippa.mp4',
+  'hbo-champions': 'media/films/hbo-champions.mp4',
+  'alongue-se-blackthorn': 'media/films/alongue-se-blackthorn.mp4',
+  'esportes-da-sorte-corinthians': 'media/films/esportes-da-sorte-corinthians.mp4',
+  'esportes-da-sorte-casa-do-chapeu': 'media/films/esportes-da-sorte-casa-do-chapeu.mp4',
+  pietro: 'media/pietro.mp4',
+  helga: 'media/helga.mp4',
 };
 
 /** Masters above 1080p, by the path of their 1080p version. Only films finished above it have one. */
 export const FILM_MASTERS_LARGE: Partial<Record<string, string>> = {
   'media/films/esportes-da-sorte-corinthians.mp4': 'media/films/esportes-da-sorte-corinthians-4k.mp4',
   'media/films/mujira.mp4': 'media/films/mujira-2350.mp4',
-  [`${MEDIA_WORKER}/pietro.mp4`]: `${MEDIA_WORKER}/pietro-2390.mp4`,
-  [`${MEDIA_WORKER}/helga.mp4`]: `${MEDIA_WORKER}/helga-2350.mp4`,
+  'media/pietro.mp4': 'media/pietro-2390.mp4',
+  'media/helga.mp4': 'media/helga-2350.mp4',
 };
 
-/** Path under `public/`, or URL on the media Worker, of the self-hosted master for a video source, or null when it only exists as an embed. */
+/** Path of a film for `assetUrl`, or null when we do not have its file. */
 export function filmMasterPath(video: VideoSource): string | null {
   if (video.kind === 'still-only') return null;
-  return FILM_MASTERS[`${video.kind}:${video.id}`] ?? null;
+  return FILM_MASTERS[video.id] ?? null;
 }
 
 function sameVideo(a: VideoSource, b: VideoSource): boolean {
   if (a.kind === 'still-only' || b.kind === 'still-only') return false;
-  return a.kind === b.kind && a.id === b.id;
+  return a.id === b.id;
 }
 
 /** Catalog thumbnail of a film, used as the player poster. */
@@ -49,10 +45,10 @@ function posterPathFor(video: VideoSource): string | undefined {
   if (video.kind === 'still-only') return undefined;
   const project = PROJECTS.find((p) => sameVideo(p.video, video));
   if (project) return project.thumbnail;
-  return video.kind === 'vimeo' && video.id === SHOWREEL.id ? SHOWREEL.thumbnail : undefined;
+  return video.id === SHOWREEL.id ? SHOWREEL.thumbnail : undefined;
 }
 
-/** Player item for any catalog video: own master when there is one, embed fallback always attached. */
+/** Player item for a film of the catalog. */
 export function buildFilmItem(
   video: VideoSource,
   title: string,
@@ -68,7 +64,6 @@ export function buildFilmItem(
     src: master ? assetUrl(master) : undefined,
     largeSrc: large ? assetUrl(large) : undefined,
     poster: poster ? assetUrl(poster) : undefined,
-    embed: video,
     aspectRatio,
   };
 }
@@ -114,7 +109,6 @@ export function packshotFiles(id: string) {
 
 export interface FilmBreakdown {
   slug: string;
-  /** Path under `public/`, or URL on the media Worker. */
   src: string;
   poster: string;
   /** Short muted cut that plays on the card. */
@@ -155,7 +149,7 @@ export const BREAKDOWNS: FilmBreakdown[] = [
   },
   {
     slug: 'expocine-23',
-    src: `${MEDIA_WORKER}/breakdown-expocine-23.mp4`,
+    src: 'media/breakdown-expocine-23.mp4',
     poster: 'media/loops/breakdown-expocine-23.jpg',
     loop: 'media/loops/breakdown-expocine-23.mp4',
   },
