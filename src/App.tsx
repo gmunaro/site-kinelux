@@ -1,7 +1,14 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { MotionConfig } from 'motion/react';
-import type { Locale, ProjectItem, ProjectTypeOption, RouteView, VideoSource } from './types';
+import type {
+  ClientLogo,
+  Locale,
+  ProjectItem,
+  ProjectTypeOption,
+  RouteView,
+  VideoSource,
+} from './types';
 import { PROJECTS, SHOWREEL } from './data/kinelux';
 import {
   buildHref,
@@ -11,6 +18,7 @@ import {
   resolveLegacyRedirect,
   stripBasePath,
 } from './lib/router';
+import { assetUrl } from './lib/assets';
 import { applyRouteSeo } from './lib/seo';
 import { trackEvent } from './lib/analytics';
 import { runTransition } from './lib/filmTransition';
@@ -363,6 +371,19 @@ export function App() {
     });
   };
 
+  const handlePlayClientFilm = ({ name, film }: ClientLogo) => {
+    if (!film) return;
+    setActiveFilm({
+      ...buildFilmItem(film.video, film.title, name, '16/9'),
+      poster: assetUrl(film.poster),
+    });
+    trackEvent('video_play', {
+      path: currentPath,
+      locale,
+      meta: { title: `${name} - ${film.title}` },
+    });
+  };
+
   const handlePlayArbitraryVideo = (title: string, subtitle: string, video: VideoSource) => {
     if (video.kind === 'still-only') return;
     setActiveFilm(
@@ -428,6 +449,7 @@ export function App() {
               onNavigate={navigate}
               onPlayVideo={handlePlayProjectVideo}
               onPlayShowreel={handlePlayShowreel}
+              onPlayClientFilm={handlePlayClientFilm}
               onPlayBreakdown={handlePlayBreakdown}
               onOpenBriefing={(type) => handleOpenBriefing(type)}
               onCompare={() => trackBreakdown(GOBLIN_PAIR_SLUG)}
@@ -479,6 +501,8 @@ export function App() {
             {route.page === 'studio' && (
               <StudioPage
                 locale={locale}
+                onNavigate={navigate}
+                onPlayClientFilm={handlePlayClientFilm}
                 onOpenBriefing={(type) => handleOpenBriefing(type)}
                 onTrackEmailCopy={() => trackEvent('email_copy', { path: currentPath, locale })}
               />

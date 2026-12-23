@@ -121,6 +121,9 @@ function VisitorRow({ visitor }: { visitor: Visitor }) {
           <strong className="block break-words text-lg font-semibold leading-snug text-ink">
             {placeLabel(visitor)}
           </strong>
+          {visitor.address && (
+            <span className="block break-words">Perto de {visitor.address}</span>
+          )}
           <span className="block text-ink">Último acesso: {dateTime(visitor.lastSeen)}</span>
           <span className="block break-all text-sm text-muted">{visitor.id}</span>
         </span>

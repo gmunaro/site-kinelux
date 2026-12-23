@@ -1,4 +1,4 @@
-import type { Locale, ProjectItem, ProjectTypeOption } from '../types';
+import type { ClientLogo, Locale, ProjectItem, ProjectTypeOption } from '../types';
 import { getCopy } from '../data/i18n';
 import { CAPABILITIES, CLIENT_LOGOS, INHOUSE_PROJECTS, PROJECTS } from '../data/kinelux';
 import { BREAKDOWNS, type FilmBreakdown } from '../data/films';
@@ -18,6 +18,7 @@ interface HomePageProps {
   onNavigate: (path: string) => void;
   onPlayVideo: (project: ProjectItem) => void;
   onPlayShowreel: () => void;
+  onPlayClientFilm: (client: ClientLogo) => void;
   onPlayBreakdown: (breakdown: FilmBreakdown) => void;
   onOpenBriefing: (type?: ProjectTypeOption) => void;
   onCompare: () => void;
@@ -43,6 +44,7 @@ export function HomePage({
   onNavigate,
   onPlayVideo,
   onPlayShowreel,
+  onPlayClientFilm,
   onPlayBreakdown,
   onOpenBriefing,
   onCompare,
@@ -66,6 +68,9 @@ export function HomePage({
         <h2 className="text-body">{copy.hero.clientsLead}</h2>
         <ClientLogos
           clients={CLIENT_LOGOS.filter((c) => c.tier === 'marquee')}
+          locale={locale}
+          onNavigate={onNavigate}
+          onPlayFilm={onPlayClientFilm}
           className="mt-9 grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 sm:max-lg:[&>li:nth-child(n+13)]:hidden max-sm:[&>li:nth-child(n+13)]:hidden"
         />
       </section>

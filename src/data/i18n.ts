@@ -25,6 +25,7 @@ export const COPY = {
       pause: 'Pausar vídeo de abertura',
       play: 'Tocar vídeo de abertura',
       clientsLead: 'Já trabalhamos com',
+      clientPreview: 'Ver projeto',
     },
     work: {
       homeTitle: 'Trabalhos recentes',
@@ -202,6 +203,7 @@ export const COPY = {
       pause: 'Pause opening video',
       play: 'Play opening video',
       clientsLead: 'We’ve worked with',
+      clientPreview: 'See the project',
     },
     work: {
       homeTitle: 'Recent work',

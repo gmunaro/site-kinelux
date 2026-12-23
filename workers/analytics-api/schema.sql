@@ -22,7 +22,8 @@ CREATE TABLE IF NOT EXISTS analytics_events (
   timezone TEXT,
   provider TEXT,
   browser TEXT,
-  os TEXT
+  os TEXT,
+  postal_code TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_events_timestamp ON analytics_events(timestamp);
@@ -30,6 +31,12 @@ CREATE INDEX IF NOT EXISTS idx_events_event_ts ON analytics_events(event, timest
 CREATE INDEX IF NOT EXISTS idx_events_path ON analytics_events(path);
 CREATE INDEX IF NOT EXISTS idx_events_visitor_ts ON analytics_events(visitor_id, timestamp);
 CREATE INDEX IF NOT EXISTS idx_events_session_ts ON analytics_events(session_id, timestamp);
+
+-- One row per postal code already looked up. A NULL address means it covers a whole city
+CREATE TABLE IF NOT EXISTS postal_addresses (
+  postal_code TEXT PRIMARY KEY,
+  address TEXT
+) WITHOUT ROWID;
 
 CREATE TABLE IF NOT EXISTS visit_replays (
   session_id TEXT NOT NULL,

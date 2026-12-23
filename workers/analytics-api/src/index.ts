@@ -17,6 +17,7 @@ import {
   listVisitors,
   readVisitor,
   readVisitorOrigin,
+  savePostalAddress,
   type VisitorKind,
 } from './visitors';
 
@@ -587,8 +588,8 @@ export default {
 
         await env.DB.prepare(
           `INSERT INTO analytics_events
-            (id, event, timestamp, session_id, visitor_id, path, locale, device, viewport, referrer, utm_source, utm_medium, utm_campaign, country, meta_json, ip, city, region, timezone, provider, browser, os)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            (id, event, timestamp, session_id, visitor_id, path, locale, device, viewport, referrer, utm_source, utm_medium, utm_campaign, country, meta_json, ip, city, region, timezone, provider, browser, os, postal_code)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
           .bind(
             `evt_${crypto.randomUUID().slice(0, 16)}`,
@@ -613,9 +614,13 @@ export default {
             visitor.provider,
             visitor.browser,
             visitor.os,
+            visitor.postalCode,
           )
           .run();
 
+        ctx?.waitUntil(
+          savePostalAddress(env.DB, visitor.country, visitor.postalCode).catch(() => {}),
+        );
         if (ctx && Math.random() < 0.02) {
           ctx.waitUntil(pruneExpiredData(env.DB, true).catch(() => {}));
         }

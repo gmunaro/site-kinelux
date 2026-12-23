@@ -37,6 +37,19 @@ export interface ClientLogo {
   /** Omitted when the only file we have is not legible as a one-color mark; the name is set in type. */
   logo?: string;
   tier: 'marquee' | 'all';
+  /** Slugs of the films shown when the logo is opened, the first one playing. */
+  projects?: string[];
+  /** Film without a page on the site; it opens in the player. */
+  film?: ClientFilm;
+}
+
+export interface ClientFilm {
+  title: string;
+  duration: string;
+  video: VideoSource;
+  poster: string;
+  /** Muted preview, when we have the footage. */
+  loop?: string;
 }
 
 export interface TeamMember {

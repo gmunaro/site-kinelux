@@ -381,12 +381,18 @@ describe('Catalog media asset integrity', () => {
     expect(starts).toEqual([...starts].sort((a, b) => a - b));
   });
 
+  it('opens an existing project from every client logo that lists one', () => {
+    const slugs = PROJECTS.map((p) => p.slug);
+    for (const slug of CLIENT_LOGOS.flatMap((c) => c.projects ?? [])) expect(slugs).toContain(slug);
+  });
+
   it('ensures every referenced local media file exists on disk', () => {
     const publicDir = path.resolve('public');
     const loops = [
       'media/loops/goblin-pair.mp4',
       ...BREAKDOWNS.map((b) => b.loop),
       ...PROJECTS.flatMap((p) => filmPreviewPath(p.slug) ?? []),
+      ...CLIENT_LOGOS.flatMap((c) => c.film?.loop ?? []),
     ];
     const paths = [
       ...loops,
@@ -395,7 +401,7 @@ describe('Catalog media asset integrity', () => {
       'media/brand/kinelux-logo-color.png',
       'media/team/studio-bts.jpg',
       ...PROJECTS.map((p) => p.thumbnail),
-      ...CLIENT_LOGOS.flatMap((c) => c.logo ?? []),
+      ...CLIENT_LOGOS.flatMap((c) => [c.logo ?? [], c.film?.poster ?? []].flat()),
       ...TEAM_MEMBERS.map((t) => t.photo),
       ...BREAKDOWNS.flatMap((b) => [b.src, b.poster]),
       ...Object.values(ROUTE_SEO).map((r) => r.image),

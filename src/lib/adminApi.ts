@@ -58,6 +58,8 @@ export interface VisitorOrigin {
   city: string | null;
   region: string | null;
   country: string | null;
+  /** Street and neighborhood estimated from the IP. Null when only the city is known */
+  address: string | null;
   timezone: string | null;
   provider: string | null;
   browser: string | null;

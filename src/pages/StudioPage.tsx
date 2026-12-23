@@ -1,4 +1,4 @@
-import type { Locale, ProjectTypeOption } from '../types';
+import type { ClientLogo, Locale, ProjectTypeOption } from '../types';
 import { getCopy } from '../data/i18n';
 import { CLIENT_LOGOS, SOCIAL_LINKS, TEAM_MEMBERS } from '../data/kinelux';
 import { assetUrl } from '../lib/assets';
@@ -7,11 +7,19 @@ import { ClosingCta } from '../components/ClosingCta';
 
 interface StudioPageProps {
   locale: Locale;
+  onNavigate: (path: string) => void;
+  onPlayClientFilm: (client: ClientLogo) => void;
   onOpenBriefing: (type?: ProjectTypeOption) => void;
   onTrackEmailCopy: () => void;
 }
 
-export default function StudioPage({ locale, onOpenBriefing, onTrackEmailCopy }: StudioPageProps) {
+export default function StudioPage({
+  locale,
+  onNavigate,
+  onPlayClientFilm,
+  onOpenBriefing,
+  onTrackEmailCopy,
+}: StudioPageProps) {
   const copy = getCopy(locale);
 
   return (
@@ -73,6 +81,9 @@ export default function StudioPage({ locale, onOpenBriefing, onTrackEmailCopy }:
         <h2 className="display display-lg">{copy.studio.clientsTitle}</h2>
         <ClientLogos
           clients={CLIENT_LOGOS}
+          locale={locale}
+          onNavigate={onNavigate}
+          onPlayFilm={onPlayClientFilm}
           className="mt-12 grid-cols-3 sm:grid-cols-4 lg:grid-cols-6"
         />
       </section>

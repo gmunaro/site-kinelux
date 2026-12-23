@@ -6,6 +6,8 @@ export interface VisitorOrigin {
   city: string | null;
   region: string | null;
   country: string | null;
+  /** Street and neighborhood of the postal code estimated from the IP. Null when it covers a whole city */
+  address: string | null;
   timezone: string | null;
   provider: string | null;
   browser: string | null;
@@ -45,7 +47,9 @@ export function describeUserAgent(userAgent: string): { browser: string | null; 
 }
 
 /** Who is calling, according to Cloudflare's edge. Nothing here comes from the request body. */
-export function readVisitorOrigin(request: Request): VisitorOrigin {
+export function readVisitorOrigin(
+  request: Request,
+): Omit<VisitorOrigin, 'address'> & { postalCode: string | null } {
   const cf = (request as Request & { cf?: Record<string, unknown> }).cf ?? {};
   const text = (value: unknown, max = 120) =>
     typeof value === 'string' && value ? value.slice(0, max) : null;
@@ -54,10 +58,39 @@ export function readVisitorOrigin(request: Request): VisitorOrigin {
     city: text(cf.city),
     region: text(cf.region),
     country: text(cf.country, 2) ?? text(request.headers.get('CF-IPCountry'), 2),
+    postalCode: text(cf.postalCode, 16),
     timezone: text(cf.timezone, 60),
     provider: text(cf.asOrganization),
     ...describeUserAgent(request.headers.get('User-Agent') ?? ''),
   };
+}
+
+/**
+ * Finds the street of a Brazilian postal code, once per code, and keeps the answer. Only the code
+ * leaves the Worker. A failed lookup stores nothing, so the next visit tries again.
+ */
+export async function savePostalAddress(
+  db: D1Database,
+  country: string | null,
+  postalCode: string | null,
+): Promise<void> {
+  const digits = postalCode?.replace(/\D/g, '') ?? '';
+  if (country !== 'BR' || digits.length !== 8) return;
+  const known = await db
+    .prepare('SELECT 1 AS found FROM postal_addresses WHERE postal_code = ?')
+    .bind(postalCode)
+    .first();
+  if (known) return;
+  const response = await fetch(`https://viacep.com.br/ws/${digits}/json/`, {
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok) return;
+  const found = (await response.json()) as { logradouro?: string; bairro?: string };
+  const address = [found.logradouro, found.bairro].filter(Boolean).join(', ').slice(0, 200);
+  await db
+    .prepare('INSERT OR IGNORE INTO postal_addresses (postal_code, address) VALUES (?, ?)')
+    .bind(postalCode, address || null)
+    .run();
 }
 
 /** Keeps the network part and hides the rest: 189.45.*.* or 2804:14c:*. */
@@ -119,7 +152,7 @@ function visitorsSql(active: string, kind: VisitorKind): string {
       SELECT *, COUNT(*) OVER () AS total FROM stats ${KIND_FILTER[kind]}
       ORDER BY last_seen DESC, visitor_id LIMIT ? OFFSET ?
     )
-    SELECT page.*, l.ip, l.city, l.region, l.country, l.timezone, l.provider, l.browser, l.os,
+    SELECT page.*, l.ip, l.city, l.region, l.country, (SELECT address FROM postal_addresses WHERE postal_code = l.postal_code) AS address, l.timezone, l.provider, l.browser, l.os,
       l.device, l.locale, f.referrer, f.utm_source, f.utm_medium, f.utm_campaign
     FROM page
     JOIN analytics_events l ON l.id = (
@@ -167,6 +200,7 @@ function originOf(row: VisitorOrigin, fullIp: boolean): VisitorOrigin {
     city: row.city,
     region: row.region,
     country: row.country,
+    address: row.address,
     timezone: row.timezone,
     provider: row.provider,
     browser: row.browser,
@@ -251,7 +285,7 @@ export async function readVisitor(db: D1Database, visitorId: string, fullIp: boo
           FROM analytics_events e WHERE e.visitor_id = ?
           GROUP BY e.session_id ORDER BY started_at DESC LIMIT ${MAX_SESSIONS}
         )
-        SELECT s.*, f.ip, f.city, f.region, f.country, f.timezone, f.provider, f.browser, f.os,
+        SELECT s.*, f.ip, f.city, f.region, f.country, (SELECT address FROM postal_addresses WHERE postal_code = f.postal_code) AS address, f.timezone, f.provider, f.browser, f.os,
           f.device, f.viewport, f.referrer, f.utm_source, f.utm_medium, f.utm_campaign,
           EXISTS (SELECT 1 FROM visit_replays r WHERE r.session_id = s.session_id) AS has_replay
         FROM s JOIN analytics_events f ON f.id = (
@@ -290,10 +324,11 @@ export async function readVisitor(db: D1Database, visitorId: string, fullIp: boo
     db
       .prepare(
         `SELECT ip, city, region, country, timezone, provider,
+          (SELECT address FROM postal_addresses p WHERE p.postal_code = e.postal_code) AS address,
           MIN(timestamp) AS first_seen, MAX(timestamp) AS last_seen,
           COUNT(DISTINCT session_id) AS visits
-         FROM analytics_events WHERE visitor_id = ?
-         GROUP BY ip, city, region, country, timezone, provider
+         FROM analytics_events e WHERE visitor_id = ?
+         GROUP BY ip, city, region, country, postal_code, timezone, provider
          ORDER BY last_seen DESC LIMIT 100`,
       )
       .bind(visitorId)
@@ -336,6 +371,7 @@ export async function readVisitor(db: D1Database, visitorId: string, fullIp: boo
       city: row.city,
       region: row.region,
       country: row.country,
+      address: row.address,
       timezone: row.timezone,
       provider: row.provider,
       firstSeen: row.first_seen,

@@ -26,10 +26,9 @@ const API = 'https://api.example.workers.dev';
 const SECRET = 'test-secret-with-more-than-16-chars';
 const root = path.resolve(import.meta.dirname, '../..');
 const schemaSql = fs.readFileSync(path.join(root, 'schema.sql'), 'utf8');
-const migrationSql = fs.readFileSync(
-  path.join(root, 'migrations/0001_visitors_and_replays.sql'),
-  'utf8',
-);
+const migrationSql = ['0001_visitors_and_replays.sql', '0002_postal_code.sql']
+  .map((file) => fs.readFileSync(path.join(root, 'migrations', file), 'utf8'))
+  .join('\n');
 const CHROME_WINDOWS =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36';
 
@@ -91,6 +90,7 @@ interface Visit {
   meta?: unknown;
   ip?: string;
   city?: string;
+  postalCode?: string;
   referrer?: string;
 }
 
@@ -123,6 +123,7 @@ async function collect(visit: Visit, ctx?: ExecutionContext) {
       city: visit.city ?? 'São Paulo',
       region: 'São Paulo',
       country: 'BR',
+      postalCode: visit.postalCode ?? '01310-100',
       timezone: 'America/Sao_Paulo',
       asOrganization: 'Vivo',
       latitude: '-23.5',
@@ -180,12 +181,52 @@ describe('visitor data', () => {
       city: 'São Paulo',
       region: 'São Paulo',
       country: 'BR',
+      postal_code: '01310-100',
       timezone: 'America/Sao_Paulo',
       provider: 'Vivo',
       browser: 'Chrome',
       os: 'Windows',
     });
     expect(JSON.stringify(row)).not.toMatch(/6\.6\.6\.6|Forjada|-23\.5|AppleWebKit/);
+  });
+
+  it('writes out the address of a postal code, looks each one up once and retries after a failure', async () => {
+    const lookup = vi.fn(async (url: string) => {
+      if (lookup.mock.calls.length === 1) throw new Error('offline');
+      return Response.json(
+        url.includes('01310100')
+          ? { logradouro: 'Avenida Paulista', bairro: 'Bela Vista' }
+          : { erro: 'true' },
+      );
+    });
+    vi.stubGlobal('fetch', lookup);
+    const pending: Promise<unknown>[] = [];
+    const ctx = { waitUntil: (work: Promise<unknown>) => pending.push(work) } as ExecutionContext;
+    const visit = async (visitor: string, postalCode?: string) => {
+      await collect({ visitor, session: `ses_${visitor}`, postalCode }, ctx);
+      await Promise.all(pending);
+    };
+    try {
+      for (let i = 0; i < 3; i++) await visit('vis_a');
+      // São Paulo as a whole, which is what Cloudflare sends for most connections there
+      for (let i = 0; i < 2; i++) await visit('vis_b', '01000-000');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(lookup).toHaveBeenCalledTimes(3);
+    expect(lookup.mock.calls[1]?.[0]).toBe('https://viacep.com.br/ws/01310100/json/');
+
+    const read = async (id: string) =>
+      JSON.parse((await adminGet(`visitors/${id}`, 'owner')).text);
+    for (const [id, address] of [
+      ['vis_a', 'Avenida Paulista, Bela Vista'],
+      ['vis_b', null],
+    ] as const) {
+      const detail = await read(id);
+      for (const part of [detail.visitor, detail.sessions[0], detail.places[0]]) {
+        expect(part.address).toBe(address);
+      }
+    }
   });
 
   it('counts sessions as visits, so more than one makes a returning visitor', async () => {
@@ -319,11 +360,11 @@ describe('visitor data', () => {
       )
       .run(new Date().toISOString());
     migrated.exec(migrationSql);
-    for (const table of ['analytics_events', 'visit_replays', 'replay_usage']) {
+    for (const table of ['analytics_events', 'visit_replays', 'replay_usage', 'postal_addresses']) {
       expect(columns(migrated, table)).toEqual(columns(sqlite, table));
     }
 
-    sqlite.exec('DROP TABLE analytics_events; DROP TABLE visit_replays; DROP TABLE replay_usage');
+    sqlite.exec('DROP TABLE analytics_events; DROP TABLE visit_replays; DROP TABLE replay_usage; DROP TABLE postal_addresses');
     migrated.exec(schemaSql);
     migrated.exec(
       "INSERT INTO oauth_whitelist VALUES ('owner@example.com','o','owner',1,'b','2026-11-29')",

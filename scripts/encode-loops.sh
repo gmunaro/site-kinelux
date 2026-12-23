@@ -7,7 +7,7 @@
 #   media/loops/goblin-pair{,-hd}.mp4           clay em cima, final embaixo, no mesmo frame
 #   media/films/breakdown-<slug>.mp4            breakdown inteiro em 1080p, para o player
 #   media/loops/packshot-<id>{,-hd}.mp4         packshots em 3D, com a capa em media/packshots/<id>.jpg
-# Uso: bash scripts/encode-loops.sh <pasta 03_Projects_Backup_2026 do NAS> [hero|clips|breakdowns|series|packshots|goblin|pietro|helga ...]
+# Uso: bash scripts/encode-loops.sh <pasta 03_Projects_Backup_2026 do NAS> [hero|clips|breakdowns|series|packshots|clients|goblin|pietro|helga ...]
 # pietro e helga gravam os filmes inteiros em $MEDIA_OUT, a pasta que workers/media/build-prebuilt.mjs publica.
 # Só regrave quando a edição mudar: cada versão fica no git.
 set -euo pipefail
@@ -185,6 +185,13 @@ run_packshots() {
   packshot smartphone-water 1080 26.25 27.58 - 0.9 &
   packshot little-monster 1080 31.46 34.5 - 1.8 &
   wait
+}
+run_clients() { # prévia dos logos cujo filme não tem página no site
+  montage client-sicredi 1080 "$BREAK/Outros/SIC_Sicred_Breakdown.mp4" 11.6 19.9 - &
+  montage client-aegea 1080 "$BREAK/Outros/AEG_Aegea_Breakdown.mov" 10 15.4 - &
+  wait
+  ffmpeg -loglevel error -y -ss 5.4 -i client-sicredi-hd.mp4 -frames:v 1 -q:v 3 client-sicredi.jpg
+  ffmpeg -loglevel error -y -ss 2 -i client-aegea-hd.mp4 -frames:v 1 -q:v 3 client-aegea.jpg
 }
 run_pietro() {
   film "$PIETRO" 1920 804 "$MEDIA_OUT/pietro.mp4" 20 6 &

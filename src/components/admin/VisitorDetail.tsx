@@ -49,6 +49,7 @@ function Profile({ data }: { data: Detail }) {
     ['Último IP', visitor.ip ?? 'Não registrado'],
     ['Provedor', visitor.provider ?? 'Não registrado'],
     ['Aparelho', `${deviceLabel(visitor.device)}, ${systemLabel(visitor)}`],
+    ['Endereço aproximado', visitor.address ?? 'Só a cidade'],
     ['Fuso', visitor.timezone ?? 'Não registrado'],
     [
       'Primeira origem',
@@ -89,7 +90,7 @@ function Profile({ data }: { data: Detail }) {
               <span className="break-all tabular-nums text-ink">
                 {place.ip ?? 'IP não registrado'}
               </span>
-              <span>{placeLabel(place)}</span>
+              <span>{[place.address, placeLabel(place)].filter(Boolean).join(', ')}</span>
               <span className="break-words">{place.provider ?? 'Provedor não registrado'}</span>
               <span className="text-sm text-muted md:text-base">
                 {plural(place.visits, 'visita', 'visitas')}, de {dateTime(place.firstSeen)} a{' '}
@@ -143,6 +144,7 @@ function SessionEntry({ session, events, startOpen, replaying, onReplay }: Sessi
         <span className="block break-words text-sm text-muted">
           {[
             session.ip,
+            session.address,
             placeLabel(session),
             `${deviceLabel(session.device)} ${session.viewport}`,
             systemLabel(session),

@@ -13,7 +13,7 @@ const TEXT = {
     sections: [
       [
         'Navegação',
-        'Guardamos o endereço IP, a cidade aproximada, a região, o país, o fuso horário, o provedor de internet, o navegador, o sistema, o idioma, o tipo e o tamanho da tela e a origem do acesso. Um código aleatório liga as visitas feitas no mesmo navegador, e assim vemos o histórico delas. Usamos isso para entender a audiência do site, por até 12 meses. Não há anúncios nem venda de dados.',
+        'Guardamos o endereço IP, a cidade e o CEP aproximados, a região, o país, o fuso horário, o provedor de internet, o navegador, o sistema, o idioma, o tipo e o tamanho da tela e a origem do acesso. Um código aleatório liga as visitas feitas no mesmo navegador, e assim vemos o histórico delas. Usamos isso para entender a audiência do site, por até 12 meses. Não há anúncios nem venda de dados.',
       ],
       [
         'O que você faz no site',
@@ -46,7 +46,7 @@ const TEXT = {
     sections: [
       [
         'Browsing',
-        'We store the IP address, approximate city, region, country, time zone, internet provider, browser, operating system, language, screen type and size, and where the visit came from. A random code links the visits made from the same browser, which gives us their history. We use this to understand our audience, for up to 12 months. There are no ads and no sale of data.',
+        'We store the IP address, approximate city and postal code, region, country, time zone, internet provider, browser, operating system, language, screen type and size, and where the visit came from. A random code links the visits made from the same browser, which gives us their history. We use this to understand our audience, for up to 12 months. There are no ads and no sale of data.',
       ],
       [
         'What you do on the site',

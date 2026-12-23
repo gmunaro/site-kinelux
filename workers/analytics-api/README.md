@@ -29,7 +29,9 @@ Backend na borda da Cloudflare conectado ao banco D1 `kinelux-analytics` (`3d78d
 
 ## Visitantes e replay
 
-Cada evento guarda IP, cidade, região, país, fuso, provedor, navegador e sistema, lidos da borda da Cloudflare (`CF-Connecting-IP`, `request.cf` e `User-Agent`), nunca do corpo enviado. Visita é uma sessão (`session_id`); recorrente é o `visitor_id` com mais de uma sessão.
+Cada evento guarda IP, cidade, CEP estimado, região, país, fuso, provedor, navegador e sistema, lidos da borda da Cloudflare (`CF-Connecting-IP`, `request.cf` e `User-Agent`), nunca do corpo enviado. Visita é uma sessão (`session_id`); recorrente é o `visitor_id` com mais de uma sessão.
+
+O CEP só serve para achar a rua e o bairro no ViaCEP, uma vez por código, guardados em `postal_addresses`. Boa parte das conexões recebe o CEP genérico da cidade (`01000-000` em São Paulo), que não tem rua: nesse caso o painel mostra só a cidade.
 
 Em `meta`, o Worker só guarda texto curto, número e booleano, até 1.000 caracteres (`src/lib/eventMeta.ts`). O resto é descartado na gravação e de novo na leitura.
 
@@ -57,10 +59,10 @@ cd workers/analytics-api
 cf d1 migrations apply 3d78d4ef-a609-4f40-96f2-ef932734f6df
 ```
 
-Um banco novo usa só o `schema.sql`, que já inclui a migração. Registre a 0001 como aplicada nele; sem isso, o próximo `migrations apply` tenta criar de novo colunas que já existem e falha:
+Um banco novo usa só o `schema.sql`, que já inclui as migrações. Registre todas como aplicadas nele; sem isso, o próximo `migrations apply` tenta criar de novo colunas que já existem e falha:
 
 ```powershell
-cf d1 query <id-do-banco-novo> --sql "CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL); INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0001_visitors_and_replays.sql');"
+cf d1 query <id-do-banco-novo> --sql "CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL); INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0001_visitors_and_replays.sql'), ('0002_postal_code.sql');"
 ```
 
 ### Atender um pedido de exclusão
