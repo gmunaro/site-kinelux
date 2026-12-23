@@ -10,7 +10,7 @@ export type ProjectCategory = 'commercial' | 'vfx3d' | 'inhouse';
 export type VideoSource =
   /** Only on this site, as the master listed in src/data/films.ts. */
   | { kind: 'own'; id: string }
-  /** We do not have the file of the finished film; its page plays the breakdown, if there is one. */
+  /** We do not have the film; its page shows the still. */
   | { kind: 'still-only' };
 
 export interface ProjectItem {
@@ -38,14 +38,16 @@ export interface ClientLogo {
   tier: 'marquee' | 'all';
   /** Slugs of the films shown when the logo is opened, the first one playing. */
   projects?: string[];
-  /** Work without a page on the site. */
+  /** Film without a page on the site; it opens in the player. */
   film?: ClientFilm;
 }
 
 export interface ClientFilm {
   title: string;
+  src: string;
+  duration: string;
   poster: string;
-  /** Breakdown the card opens in the player, when we have one. */
+  /** Breakdown offered below the film, when we have one. */
   breakdown?: { src: string; duration: string };
   /** Muted preview, when we have the footage. */
   loop?: string;

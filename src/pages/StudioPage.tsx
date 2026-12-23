@@ -8,7 +8,7 @@ import { ClosingCta } from '../components/ClosingCta';
 interface StudioPageProps {
   locale: Locale;
   onNavigate: (path: string) => void;
-  onPlayClientFilm: (client: ClientLogo) => void;
+  onPlayClientFilm: (client: ClientLogo, part: 'film' | 'breakdown') => void;
   onOpenBriefing: (type?: ProjectTypeOption) => void;
   onTrackEmailCopy: () => void;
 }

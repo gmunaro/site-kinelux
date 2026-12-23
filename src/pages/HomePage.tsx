@@ -18,7 +18,7 @@ interface HomePageProps {
   onNavigate: (path: string) => void;
   onPlayVideo: (project: ProjectItem) => void;
   onPlayShowreel: () => void;
-  onPlayClientFilm: (client: ClientLogo) => void;
+  onPlayClientFilm: (client: ClientLogo, part: 'film' | 'breakdown') => void;
   onPlayBreakdown: (breakdown: FilmBreakdown) => void;
   onOpenBriefing: (type?: ProjectTypeOption) => void;
   onCompare: () => void;

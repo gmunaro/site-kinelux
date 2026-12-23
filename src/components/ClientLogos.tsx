@@ -13,8 +13,8 @@ interface ClientLogosProps {
   clients: ClientLogo[];
   locale: Locale;
   onNavigate: (path: string) => void;
-  /** Plays the breakdown of a client that has no project page. */
-  onPlayFilm: (client: ClientLogo) => void;
+  /** Plays the film, or its breakdown, of a client that has no project page. */
+  onPlayFilm: (client: ClientLogo, part: 'film' | 'breakdown') => void;
   className?: string;
 }
 
@@ -142,9 +142,9 @@ export function ClientLogos({
                 client={client}
                 locale={locale}
                 onNavigate={onNavigate}
-                onPlayFilm={() => {
+                onPlayFilm={(part) => {
                   show(null);
-                  onPlayFilm(client);
+                  onPlayFilm(client, part);
                 }}
               />
             )}
@@ -159,7 +159,7 @@ interface ClientPreviewProps {
   client: ClientLogo;
   locale: Locale;
   onNavigate: (path: string) => void;
-  onPlayFilm: () => void;
+  onPlayFilm: (part: 'film' | 'breakdown') => void;
 }
 
 /** Card beside the logo: below it, or above when the screen ends first, and never off the sides. */
@@ -204,23 +204,33 @@ function ClientPreview({ client, locale, onNavigate, onPlayFilm }: ClientPreview
       style={place ?? { left: 0, top: 0, visibility: 'hidden' }}
       className="absolute z-20 w-[min(22rem,100%)] border border-line bg-surface"
     >
-      {film?.breakdown ? (
-        <button type="button" onClick={onPlayFilm} className="group block w-full cursor-pointer text-left">
-          {media}
-          <span className="flex min-h-14 items-center justify-between gap-4 px-4 py-3">
-            <span className="display text-lg transition-colors group-hover:text-accent">{film.title}</span>
-            <span className="inline-flex shrink-0 items-center gap-2 text-ink">
-              <Play aria-hidden="true" className="h-4 w-4 fill-current" />
-              <span className="sr-only">{getCopy(locale).work.watchBreakdown}</span>
-              <span aria-hidden="true">Breakdown</span>
-              <span className="timecode">{film.breakdown.duration}</span>
-            </span>
-          </span>
-        </button>
-      ) : film ? (
+      {film ? (
         <>
-          {media}
-          <span className="display block px-4 py-4 text-lg">{film.title}</span>
+          <button
+            type="button"
+            onClick={() => onPlayFilm('film')}
+            className="group block w-full cursor-pointer text-left"
+          >
+            {media}
+            <span className="flex min-h-14 items-center justify-between gap-4 px-4 py-3">
+              <span className="display text-lg transition-colors group-hover:text-accent">{film.title}</span>
+              <span className="inline-flex shrink-0 items-center gap-2 text-ink">
+                <Play aria-hidden="true" className="h-4 w-4 fill-current" />
+                <span className="sr-only">{getCopy(locale).work.watchFilm}</span>
+                <span className="timecode">{film.duration}</span>
+              </span>
+            </span>
+          </button>
+          {film.breakdown && (
+            <button
+              type="button"
+              onClick={() => onPlayFilm('breakdown')}
+              className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 border-t border-line px-4 py-2.5 text-left text-body transition-colors hover:text-ink"
+            >
+              {getCopy(locale).work.watchBreakdown}
+              <span className="timecode">{film.breakdown.duration}</span>
+            </button>
+          )}
         </>
       ) : (
         projects.map((project, index) => (

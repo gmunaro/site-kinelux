@@ -33,9 +33,7 @@ export default function ProjectDetailPage({
   const index = PROJECTS.findIndex((p) => p.slug === project.slug);
   const next = PROJECTS[(index + 1) % PROJECTS.length] ?? project;
   const breakdown = BREAKDOWNS.find((b) => b.slug === project.slug);
-  const hasFilm = project.video.kind !== 'still-only';
-  // Without the finished film, the main button opens the breakdown
-  const watchLabel = hasFilm ? copy.work.watchFilm : copy.work.watchBreakdown;
+  const hasVideo = project.video.kind !== 'still-only';
   const name = `${project.client}, ${project.title}`;
 
   const facts: Array<[label: string, value: string]> = [];
@@ -61,28 +59,26 @@ export default function ProjectDetailPage({
           key={project.slug}
           slug={project.slug}
           image={project.thumbnail}
-          alt={hasFilm || breakdown ? '' : name}
+          alt={hasVideo ? '' : name}
           priority
           className={`max-h-[72svh] w-full ${
             project.aspectRatio === '2.35/1' ? 'aspect-video sm:aspect-[2.35/1]' : 'aspect-video'
           }`}
         />
-        {(hasFilm || breakdown) && (
+        {hasVideo && (
           <button
             type="button"
             onClick={(event) => {
               // A double click on the card that opened this page lands its second click here
-              if (event.detail > 1) return;
-              if (hasFilm) onPlayVideo(project);
-              else if (breakdown) onPlayBreakdown(breakdown);
+              if (event.detail <= 1) onPlayVideo(project);
             }}
-            aria-label={`${watchLabel}: ${name}`}
+            aria-label={`${copy.work.watchFilm}: ${name}`}
             className="group absolute inset-0 flex cursor-pointer items-end p-4 focus-visible:outline-offset-[-3px] sm:p-7"
           >
             <span className="btn btn-primary group-hover:bg-[#ffbd52]">
               <Play aria-hidden="true" className="h-4 w-4 fill-current" />
-              {watchLabel}
-              {hasFilm && project.duration && <span className="timecode">{project.duration}</span>}
+              {copy.work.watchFilm}
+              {project.duration && <span className="timecode">{project.duration}</span>}
             </span>
           </button>
         )}

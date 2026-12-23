@@ -7,7 +7,8 @@
 #   media/loops/goblin-pair{,-hd}.mp4           clay em cima, final embaixo, no mesmo frame
 #   media/films/breakdown-<slug>.mp4            breakdown inteiro em 1080p, para o player
 #   media/loops/packshot-<id>{,-hd}.mp4         packshots em 3D, com a capa em media/packshots/<id>.jpg
-# Uso: bash scripts/encode-loops.sh <pasta 03_Projects_Backup_2026 do NAS> [hero|clips|breakdowns|series|packshots|clients|goblin|pietro|helga ...]
+#   media/films/<slug>{,-4k}.mp4                os 8 filmes que não estão no NAS (studio), das cópias do Vimeo do estúdio em $STUDIO
+# Uso: bash scripts/encode-loops.sh <pasta 03_Projects_Backup_2026 do NAS> [hero|clips|breakdowns|series|packshots|clients|goblin|pietro|helga|studio ...]
 # Os vídeos ficam em videos/, que workers/media/build-prebuilt.mjs publica (aqui, media/ é essa pasta); as capas, em public/media/.
 # pietro e helga gravam os filmes inteiros em videos/long/, fora do git.
 # Só regrave quando a edição mudar: cada versão fica no git.
@@ -218,6 +219,25 @@ run_goblin() {
   ffmpeg -i "$GOBLIN_CLAY" -i "$GOBLIN_3D" -t 7.1 -i "$GOBLIN_GAME" -filter_complex \
     "[0:v]fps=24,setsar=1[a];[1:v]fps=24,setsar=1[b];[2:v]fps=24,setsar=1[c];[a][b][c]concat=n=3:v=1[v]" \
     -map "[v]" $X264 $LARGE ../films/breakdown-hbo-champions.mp4 &
+  wait
+}
+run_studio() { # STUDIO=<pasta> com jeep-blackhawk.mp4, valda.mp4 etc.; o som vai sem recomprimir
+  local slug cap
+  for slug in uber-for-business sicredi aegea; do cp "$STUDIO/$slug.mp4" "../films/$slug.mp4"; done # já são 1080p
+  for slug in jeep-blackhawk subway-sub-insano bb-tem-tem-tem dicas-bradesco valda; do
+    cap=12
+    [ "$slug" != jeep-blackhawk ] || cap=10 # fica abaixo dos 100 MB do GitHub
+    # shellcheck disable=SC2086
+    ffmpeg -i "$STUDIO/$slug.mp4" -map 0:v:0 -map 0:a:0 -vf scale=1920:1080:flags=lanczos,setsar=1 ${X264/-an /} -c:a copy \
+      -crf 19 -maxrate 8M -bufsize 12M "../films/$slug.mp4" &
+    # shellcheck disable=SC2086
+    ffmpeg -i "$STUDIO/$slug.mp4" -map 0:v:0 -map 0:a:0 ${X264/-an /} -c:a copy \
+      -crf 20 -maxrate "${cap}M" -bufsize "$((cap * 3 / 2))M" "../films/$slug-4k.mp4" &
+    wait
+  done
+  montage dicas-bradesco 1080 "$STUDIO/dicas-bradesco.mp4" 1.1 3.68 3125:1758:500:202 \
+    "$STUDIO/dicas-bradesco.mp4" 13.5 15.36 3840:1758:0:202 "$STUDIO/dicas-bradesco.mp4" 16.47 18.4 3840:1758:0:202 &
+  montage client-valda 1080 "$STUDIO/valda.mp4" 2.63 4.58 - "$STUDIO/valda.mp4" 6.84 8.91 - "$STUDIO/valda.mp4" 18.42 20.5 - &
   wait
 }
 run_helga() {

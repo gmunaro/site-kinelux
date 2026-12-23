@@ -27,7 +27,7 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { creditLine } from './components/ProjectCard';
 import { FilmPlayer, type FilmPlayerItem } from './components/FilmPlayer';
-import { buildBreakdownItem, buildFilmItem, GOBLIN_PAIR_SLUG, type FilmBreakdown } from './data/films';
+import { buildBreakdownItem, buildFilmItem, FILM_MASTERS_LARGE, GOBLIN_PAIR_SLUG, type FilmBreakdown } from './data/films';
 import { BriefingDrawer } from './components/BriefingDrawer';
 import { HomePage } from './pages/HomePage';
 
@@ -371,13 +371,27 @@ export function App() {
     });
   };
 
-  const handlePlayClientFilm = ({ name, film }: ClientLogo) => {
-    if (!film?.breakdown) return;
+  const handlePlayClientFilm = ({ id, name, film }: ClientLogo, part: 'film' | 'breakdown') => {
+    if (!film) return;
+    const poster = assetUrl(film.poster);
+    if (part === 'breakdown') {
+      if (!film.breakdown) return;
+      setActiveFilm({
+        title: `${name}, ${film.title}`,
+        subtitle: 'Breakdown',
+        src: assetUrl(film.breakdown.src),
+        poster,
+      });
+      trackBreakdown(id);
+      return;
+    }
+    const large = FILM_MASTERS_LARGE[film.src];
     setActiveFilm({
-      title: `${name}, ${film.title}`,
-      subtitle: 'Breakdown',
-      src: assetUrl(film.breakdown.src),
-      poster: assetUrl(film.poster),
+      title: film.title,
+      subtitle: name,
+      src: assetUrl(film.src),
+      largeSrc: large ? assetUrl(large) : undefined,
+      poster,
     });
     trackEvent('video_play', {
       path: currentPath,

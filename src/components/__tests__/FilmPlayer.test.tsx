@@ -17,7 +17,7 @@ describe('Self-hosted film masters', () => {
       ...Object.values(FILM_MASTERS),
       ...Object.values(FILM_MASTERS_LARGE),
       ...BREAKDOWNS.map((b) => b.src),
-      ...CLIENT_LOGOS.flatMap((c) => c.film?.breakdown?.src ?? []),
+      ...CLIENT_LOGOS.flatMap((c) => (c.film ? [c.film.src, c.film.breakdown?.src] : [])),
     ];
     for (const rel of paths) {
       // The long films stay outside git; workers/media/build-prebuilt.mjs refuses to run without them

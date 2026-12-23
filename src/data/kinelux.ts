@@ -60,7 +60,7 @@ export const PROJECTS: ProjectItem[] = [
       en: 'The bird was filmed against a clear blue sky and the war scene was shot in color. We replaced the sky, aged the footage and added smoke to the cannon fire.',
     },
     thumbnail: 'media/projects/vimeo-1144668042.jpg',
-    video: { kind: 'still-only' },
+    video: { kind: 'own', id: 'jeep-blackhawk' },
   },
   {
     slug: 'shell-v-power',
@@ -149,7 +149,7 @@ export const PROJECTS: ProjectItem[] = [
       en: 'A manager is stuck late at the office with spreadsheets and expense reports. The phone and computer screens were added in post.',
     },
     thumbnail: 'media/projects/vimeo-1157693334.jpg',
-    video: { kind: 'still-only' },
+    video: { kind: 'own', id: 'uber-for-business' },
   },
   {
     slug: 'esportes-da-sorte-corinthians',
@@ -257,7 +257,7 @@ export const PROJECTS: ProjectItem[] = [
       en: 'In this series, everything pulls a face: the fish in its bowl, a plaster bust, the coffee in the cup and even a sausage on the grill.',
     },
     thumbnail: 'media/projects/bb-tem-tem-tem.jpg',
-    video: { kind: 'still-only' },
+    video: { kind: 'own', id: 'bb-tem-tem-tem' },
   },
   {
     slug: 'subway-sub-insano',
@@ -278,7 +278,7 @@ export const PROJECTS: ProjectItem[] = [
       en: 'Skateboarding, basketball and soccer, surrounded by fire. Most of the flames and green smoke around the athletes were added in post.',
     },
     thumbnail: 'media/projects/subway-sub-insano.jpg',
-    video: { kind: 'still-only' },
+    video: { kind: 'own', id: 'subway-sub-insano' },
   },
   {
     slug: 'dicas-bradesco',
@@ -299,7 +299,7 @@ export const PROJECTS: ProjectItem[] = [
       en: 'The gold medal with Bradesco’s tips on it is all 3D.',
     },
     thumbnail: 'media/projects/dicas-bradesco.jpg',
-    video: { kind: 'still-only' },
+    video: { kind: 'own', id: 'dicas-bradesco' },
   },
   {
     slug: 'expocine-23',
@@ -366,6 +366,8 @@ export const CLIENT_LOGOS: ClientLogo[] = [
   { id: 'sicredi', name: 'Sicredi', logo: 'media/clients/sicredi.png', tier: 'all',
     film: {
       title: 'CAMINHOS',
+      src: 'media/films/sicredi.mp4',
+      duration: '00:15',
       breakdown: { src: 'media/films/breakdown-sicredi.mp4', duration: '00:26' },
       poster: 'media/loops/client-sicredi.jpg',
       loop: 'media/loops/client-sicredi.mp4',
@@ -376,12 +378,17 @@ export const CLIENT_LOGOS: ClientLogo[] = [
   { id: 'valda', name: 'Valda', logo: 'media/clients/valda.png', tier: 'all',
     film: {
       title: 'SITCOM GARGANTAS',
+      src: 'media/films/valda.mp4',
+      duration: '00:30',
       poster: 'media/loops/client-valda.jpg',
+      loop: 'media/loops/client-valda.mp4',
     },
   },
   { id: 'aegea', name: 'Aegea', logo: 'media/clients/aegea.png', tier: 'all',
     film: {
       title: 'NOSSAS ÁGUAS',
+      src: 'media/films/aegea.mp4',
+      duration: '00:32',
       breakdown: { src: 'media/films/breakdown-aegea.mp4', duration: '00:17' },
       poster: 'media/loops/client-aegea.jpg',
       loop: 'media/loops/client-aegea.mp4',

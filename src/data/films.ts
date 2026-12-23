@@ -19,6 +19,11 @@ export const FILM_MASTERS: Partial<Record<string, string>> = {
   'esportes-da-sorte-casa-do-chapeu': 'media/films/esportes-da-sorte-casa-do-chapeu.mp4',
   pietro: 'media/pietro.mp4',
   helga: 'media/helga.mp4',
+  'jeep-blackhawk': 'media/films/jeep-blackhawk.mp4',
+  'uber-for-business': 'media/films/uber-for-business.mp4',
+  'subway-sub-insano': 'media/films/subway-sub-insano.mp4',
+  'bb-tem-tem-tem': 'media/films/bb-tem-tem-tem.mp4',
+  'dicas-bradesco': 'media/films/dicas-bradesco.mp4',
 };
 
 /** Masters above 1080p, by the path of their 1080p version. Only films finished above it have one. */
@@ -27,6 +32,11 @@ export const FILM_MASTERS_LARGE: Partial<Record<string, string>> = {
   'media/films/mujira.mp4': 'media/films/mujira-2350.mp4',
   'media/pietro.mp4': 'media/pietro-2390.mp4',
   'media/helga.mp4': 'media/helga-2350.mp4',
+  'media/films/jeep-blackhawk.mp4': 'media/films/jeep-blackhawk-4k.mp4',
+  'media/films/subway-sub-insano.mp4': 'media/films/subway-sub-insano-4k.mp4',
+  'media/films/bb-tem-tem-tem.mp4': 'media/films/bb-tem-tem-tem-4k.mp4',
+  'media/films/dicas-bradesco.mp4': 'media/films/dicas-bradesco-4k.mp4',
+  'media/films/valda.mp4': 'media/films/valda-4k.mp4',
 };
 
 /** Path of a film for `assetUrl`, or null when we do not have its file. */
@@ -88,6 +98,7 @@ const PREVIEW_SLUGS = new Set([
   'uber-for-business',
   'subway-sub-insano',
   'bb-tem-tem-tem',
+  'dicas-bradesco',
   'helga',
   'expocine-23',
   'shell-v-power',
