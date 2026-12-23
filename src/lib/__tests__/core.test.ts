@@ -27,6 +27,7 @@ import {
   PROJECTS,
   TEAM_MEMBERS,
 } from '../../data/kinelux';
+import type { ProjectItem } from '../../types';
 import { BREAKDOWNS, filmPreviewPath, HERO_SHOTS, packshotFiles } from '../../data/films';
 import { largeLoopPath } from '../ambientVideo';
 import { ROUTE_SEO } from '../../data/seoCopy';
@@ -132,11 +133,11 @@ describe('SEO URL, JSON-LD and postbuild parity', () => {
     expect(ownLd['@type']).toBe('VideoObject');
     expect(ownLd.contentUrl).toMatch(/^https:\/\/[^/]+\/pietro\.mp4$/);
 
-    const karcher = PROJECTS.find((p) => p.slug === 'karcher-bot')!;
+    const still: ProjectItem = { ...pietro, slug: 'only-a-still', year: '2024', video: { kind: 'still-only' } };
     const stillLd = buildProjectJsonLd(
-      karcher,
+      still,
       'pt',
-      'https://kinelux.com.br/projeto/karcher-bot/',
+      'https://kinelux.com.br/projeto/only-a-still/',
       'https://kinelux.com.br',
     );
     expect(stillLd['@type']).toBe('CreativeWork');

@@ -7,7 +7,7 @@
 #   media/loops/goblin-pair{,-hd}.mp4           clay em cima, final embaixo, no mesmo frame
 #   media/films/breakdown-<slug>.mp4            breakdown inteiro em 1080p, para o player
 #   media/loops/packshot-<id>{,-hd}.mp4         packshots em 3D, com a capa em media/packshots/<id>.jpg
-#   media/films/<slug>{,-4k}.mp4                os 8 filmes que não estão no NAS (studio), das cópias do Vimeo do estúdio em $STUDIO
+#   media/films/<slug>{,-4k}.mp4                os 9 filmes que não estão no NAS (studio), das cópias do Vimeo e do site antigo do estúdio em $STUDIO
 # Uso: bash scripts/encode-loops.sh <pasta 03_Projects_Backup_2026 do NAS> [hero|clips|breakdowns|series|packshots|clients|goblin|pietro|helga|studio ...]
 # Os vídeos ficam em videos/, que workers/media/build-prebuilt.mjs publica (aqui, media/ é essa pasta); as capas, em public/media/.
 # pietro e helga gravam os filmes inteiros em videos/long/, fora do git.
@@ -223,7 +223,7 @@ run_goblin() {
 }
 run_studio() { # STUDIO=<pasta> com jeep-blackhawk.mp4, valda.mp4 etc.; o som vai sem recomprimir
   local slug cap
-  for slug in uber-for-business sicredi aegea; do cp "$STUDIO/$slug.mp4" "../films/$slug.mp4"; done # já são 1080p
+  for slug in uber-for-business sicredi aegea karcher-bot; do cp "$STUDIO/$slug.mp4" "../films/$slug.mp4"; done # já são 1080p
   for slug in jeep-blackhawk subway-sub-insano bb-tem-tem-tem dicas-bradesco valda; do
     cap=12
     [ "$slug" != jeep-blackhawk ] || cap=10 # fica abaixo dos 100 MB do GitHub
@@ -237,6 +237,7 @@ run_studio() { # STUDIO=<pasta> com jeep-blackhawk.mp4, valda.mp4 etc.; o som va
   done
   montage dicas-bradesco 1080 "$STUDIO/dicas-bradesco.mp4" 1.1 3.68 3125:1758:500:202 \
     "$STUDIO/dicas-bradesco.mp4" 13.5 15.36 3840:1758:0:202 "$STUDIO/dicas-bradesco.mp4" 16.47 18.4 3840:1758:0:202 &
+  montage karcher-bot 816 "$STUDIO/karcher-bot.mp4" 7.3 8.75 - "$STUDIO/karcher-bot.mp4" 10.3 15.12 - &
   montage client-valda 1080 "$STUDIO/valda.mp4" 2.63 4.58 - "$STUDIO/valda.mp4" 6.84 8.91 - "$STUDIO/valda.mp4" 18.42 20.5 - &
   wait
 }

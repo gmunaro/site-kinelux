@@ -223,7 +223,8 @@ export const PROJECTS: ProjectItem[] = [
     title: 'KÄRCHER-BOT',
     client: 'Kärcher',
     year: '2024',
-    aspectRatio: '16/9',
+    duration: '00:18',
+    aspectRatio: '2.35/1',
     category: 'vfx3d',
     disciplines: [
       { pt: 'Modelagem e rigging', en: 'Modeling and rigging' },
@@ -235,7 +236,7 @@ export const PROJECTS: ProjectItem[] = [
       en: 'Everything here is 3D: the robot, the shelves and the whole warehouse.',
     },
     thumbnail: 'media/projects/karcher-bot.jpg',
-    video: { kind: 'still-only' },
+    video: { kind: 'own', id: 'karcher-bot' },
   },
   {
     slug: 'bb-tem-tem-tem',

@@ -20,6 +20,7 @@ export const FILM_MASTERS: Partial<Record<string, string>> = {
   pietro: 'media/pietro.mp4',
   helga: 'media/helga.mp4',
   'jeep-blackhawk': 'media/films/jeep-blackhawk.mp4',
+  'karcher-bot': 'media/films/karcher-bot.mp4',
   'uber-for-business': 'media/films/uber-for-business.mp4',
   'subway-sub-insano': 'media/films/subway-sub-insano.mp4',
   'bb-tem-tem-tem': 'media/films/bb-tem-tem-tem.mp4',
@@ -95,6 +96,7 @@ export const HERO_SHOTS = [
 const PREVIEW_SLUGS = new Set([
   'mujira',
   'jeep-blackhawk',
+  'karcher-bot',
   'uber-for-business',
   'subway-sub-insano',
   'bb-tem-tem-tem',
