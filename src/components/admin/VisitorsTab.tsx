@@ -81,6 +81,7 @@ export function VisitorsTab({ refreshKey, filters, onFilters }: VisitorsTabProps
           <div className="mt-6">
             <p role="status" className="text-body">
               {plural(data.total, 'visitante', 'visitantes')}
+              {data.total > 1 && ', do último acesso para o mais antigo'}
               {data.ipMasked && '. Seu perfil vê o IP parcial e não busca por IP.'}
             </p>
             {data.visitors.length === 0 ? (
@@ -120,6 +121,7 @@ function VisitorRow({ visitor }: { visitor: Visitor }) {
           <strong className="block break-words text-lg font-semibold leading-snug text-ink">
             {placeLabel(visitor)}
           </strong>
+          <span className="block text-ink">Último acesso: {dateTime(visitor.lastSeen)}</span>
           <span className="block break-all text-sm text-muted">{visitor.id}</span>
         </span>
         <span className="min-w-0">
@@ -151,8 +153,7 @@ function VisitorRow({ visitor }: { visitor: Visitor }) {
           <span className="block break-words">Veio de: {sourceLabel(visitor.source)}</span>
         </span>
         <span className="text-sm">
-          <span className="block text-ink">{dateTime(visitor.lastSeen)}</span>
-          <span className="block">Primeira: {dateTime(visitor.firstSeen)}</span>
+          <span className="block">Primeiro acesso: {dateTime(visitor.firstSeen)}</span>
           {visitor.isLead && (
             <span className="block">
               <ContactMark>Pediu orçamento</ContactMark>
