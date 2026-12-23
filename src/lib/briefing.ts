@@ -7,28 +7,28 @@ export const STUDIO_WHATSAPP =
 
 const PROJECT_TYPE_LABELS: Record<ProjectTypeOption, { pt: string; en: string }> = {
   'commercial-3d': {
-    pt: 'Publicidade / Packshot 3D / CGI',
-    en: 'Commercial / 3D Packshot / CGI',
+    pt: 'Publicidade ou packshot em 3D',
+    en: 'Commercial or 3D packshot',
   },
   'vfx-film': {
-    pt: 'VFX / Pós-produção de Filme ou Série',
-    en: 'VFX / Film or Series Post-Production',
+    pt: 'VFX e pós para filme ou série',
+    en: 'VFX and post for a film or series',
   },
   'event-atmos': {
-    pt: 'Vinheta / Evento / Dolby Atmos / DCP',
-    en: 'Title Sequence / Event / Dolby Atmos / DCP',
+    pt: 'Vinheta, evento, Dolby Atmos ou DCP',
+    en: 'Titles, event, Dolby Atmos or DCP',
   },
   'inhouse-collab': {
-    pt: 'Coprodução / Direção Criativa',
-    en: 'Co-production / Creative Direction',
+    pt: 'Coprodução ou direção criativa',
+    en: 'Co-production or creative direction',
   },
 };
 
 const TIMELINE_LABELS: Record<TimelineOption, { pt: string; en: string }> = {
-  urgent: { pt: 'Urgente (até 2 semanas)', en: 'Urgent (within 2 weeks)' },
+  urgent: { pt: 'Urgente, em até 2 semanas', en: 'Urgent, within 2 weeks' },
   'this-month': { pt: 'Este mês', en: 'This month' },
-  quarter: { pt: 'Próximos 2 a 3 meses', en: 'Next 2 to 3 months' },
-  bidding: { pt: 'Em orçamento / concorrência', en: 'Bidding / quoting stage' },
+  quarter: { pt: 'Daqui a 2 ou 3 meses', en: 'In 2 or 3 months' },
+  bidding: { pt: 'Ainda estou orçando', en: 'Still getting quotes' },
 };
 
 export function getProjectTypeLabel(option: ProjectTypeOption, locale: Locale): string {

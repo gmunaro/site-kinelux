@@ -185,14 +185,7 @@ export function BriefingDrawer({
           >
             {/* Header */}
             <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-5 sm:px-7">
-              <div>
-                <h2 className="display display-md">
-                  {copy.briefing.title}
-                </h2>
-                <p className="mt-2 text-body">
-                  {copy.briefing.subtitle}
-                </p>
-              </div>
+              <h2 className="display display-md mt-1.5">{copy.briefing.title}</h2>
               <button
                 type="button"
                 onClick={onClose}

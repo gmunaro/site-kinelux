@@ -37,7 +37,6 @@ export default function WorkPage({
   return (
     <main className="page shell">
       <h1 className="display display-xl">{copy.work.title}</h1>
-      <p className="lead mt-4">{copy.work.subtitle}</p>
 
       <div
         role="group"

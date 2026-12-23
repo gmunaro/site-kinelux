@@ -30,10 +30,7 @@ export function PackshotStrip({ locale, onOpen }: PackshotStripProps) {
   return (
     <section className="section overflow-hidden">
       <div className="shell flex items-end justify-between gap-6">
-        <div>
-          <h2 className="display display-lg">{copy.breakdown.packshotsTitle}</h2>
-          <p className="lead mt-3">{copy.breakdown.packshotsSubtitle}</p>
-        </div>
+        <h2 className="display display-lg">{copy.breakdown.packshotsTitle}</h2>
         <div className="hidden gap-1 sm:flex">
           <button
             type="button"
@@ -82,7 +79,6 @@ export function PackshotStrip({ locale, onOpen }: PackshotStripProps) {
                 />
                 <DepthStill id={shot.id} image={shot.image} />
               </span>
-              <span className="mt-3 block text-body">{shot.title[locale]}</span>
             </button>
           </li>
         ))}
@@ -123,7 +119,6 @@ export function PackshotStrip({ locale, onOpen }: PackshotStripProps) {
               />
               <DepthStill id={active.id} image={active.image} />
             </div>
-            <p className="mt-4 text-ink">{active.title[locale]}</p>
           </motion.div>
         )}
       </AnimatePresence>

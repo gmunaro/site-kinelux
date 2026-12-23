@@ -27,7 +27,6 @@ export interface ProjectItem {
   category: ProjectCategory;
   disciplines: LocalizedText[];
   summary: LocalizedText;
-  deliverables: LocalizedText;
   thumbnail: string;
   video: VideoSource;
   featured?: boolean;

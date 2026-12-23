@@ -136,10 +136,7 @@ export function HomePage({
 
       <section className="shell pb-[clamp(4.5rem,10vw,9rem)]">
         <div className="grid gap-x-6 gap-y-8 lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <h2 className="display display-lg">{copy.capabilities.title}</h2>
-            <p className="lead mt-3 max-w-[32ch]">{copy.capabilities.subtitle}</p>
-          </div>
+          <h2 className="display display-lg lg:col-span-5">{copy.capabilities.title}</h2>
           <dl className="border-t border-line lg:col-span-7">
             {CAPABILITIES.map((item) => (
               <div

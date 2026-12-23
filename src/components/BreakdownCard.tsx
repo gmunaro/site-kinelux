@@ -22,7 +22,7 @@ export function BreakdownCard({ breakdown, title, locale, onPlay }: BreakdownCar
       onClick={() => onPlay(breakdown)}
       className="group block w-full cursor-pointer self-start text-left"
     >
-      <span className="sr-only">{copy.work.watchBreakdown}: </span>
+      <span className="sr-only">{title ? `${copy.work.watchBreakdown}: ` : copy.work.watchBreakdown}</span>
       <span className="relative block aspect-video overflow-hidden bg-surface">
         <img
           src={assetUrl(breakdown.poster)}
@@ -39,9 +39,6 @@ export function BreakdownCard({ breakdown, title, locale, onPlay }: BreakdownCar
         </span>
       </span>
       {title && <span className="mt-3 block font-medium text-ink">{title}</span>}
-      <span className={`block text-body ${title ? 'mt-0.5' : 'mt-3'}`}>
-        {breakdown.note[locale]}
-      </span>
     </button>
   );
 }

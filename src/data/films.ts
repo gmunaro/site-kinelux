@@ -1,4 +1,4 @@
-import type { LocalizedText, ProjectItem, VideoSource } from '../types';
+import type { ProjectItem, VideoSource } from '../types';
 import type { FilmPlayerItem } from '../components/FilmPlayer';
 import { assetUrl } from '../lib/assets';
 import { PROJECTS, SHOWREEL } from './kinelux';
@@ -114,7 +114,6 @@ export interface FilmBreakdown {
   poster: string;
   /** Short muted cut that plays on the card. */
   loop: string;
-  note: LocalizedText;
 }
 
 /** Real breakdown reels per film. HBO Champions also has the storyboard/final pair (GoblinCompare). */
@@ -124,60 +123,36 @@ export const BREAKDOWNS: FilmBreakdown[] = [
     src: 'media/films/breakdown-bauducco-shippa.mp4',
     poster: 'media/loops/breakdown-bauducco-shippa.jpg',
     loop: 'media/loops/breakdown-bauducco-shippa.mp4',
-    note: {
-      pt: 'A floresta em 3D, a atriz em fundo verde e a composição.',
-      en: 'The 3D forest, the actress on green screen and the composite.',
-    },
   },
   {
     slug: 'shell-v-power',
     src: 'media/films/breakdown-shell-v-power.mp4',
     poster: 'media/loops/breakdown-shell-v-power.jpg',
     loop: 'media/loops/breakdown-shell-v-power.mp4',
-    note: {
-      pt: 'A fachada Shell modelada em 3D e aplicada sobre um posto real.',
-      en: 'The Shell canopy modeled in 3D and placed over a real station.',
-    },
   },
   {
     slug: 'jeep-blackhawk',
     src: 'media/films/breakdown-jeep-blackhawk.mp4',
     poster: 'media/loops/breakdown-jeep-blackhawk.jpg',
     loop: 'media/loops/breakdown-jeep-blackhawk.mp4',
-    note: {
-      pt: 'O olho da ave, os céus e a poeira, antes e depois.',
-      en: 'The bird’s eye, the skies and the dust, before and after.',
-    },
   },
   {
     slug: 'esportes-da-sorte-corinthians',
     src: 'media/films/breakdown-esportes-da-sorte-corinthians.mp4',
     poster: 'media/loops/breakdown-esportes-da-sorte-corinthians.jpg',
     loop: 'media/loops/breakdown-esportes-da-sorte-corinthians.mp4',
-    note: {
-      pt: 'O raio sobre a estátua e as marcas nos uniformes.',
-      en: 'The lightning over the statue and the logos on the shirts.',
-    },
   },
   {
     slug: 'hbo-champions',
     src: 'media/films/breakdown-hbo-champions.mp4',
     poster: 'media/loops/breakdown-hbo-champions.jpg',
     loop: 'media/loops/breakdown-hbo-champions.mp4',
-    note: {
-      pt: 'O storyboard, o mundo do jogo montado em camadas e o goblin pronto.',
-      en: 'The storyboard, the game world built layer by layer and the finished goblin.',
-    },
   },
   {
     slug: 'expocine-23',
     src: `${MEDIA_WORKER}/breakdown-expocine-23.mp4`,
     poster: 'media/loops/breakdown-expocine-23.jpg',
     loop: 'media/loops/breakdown-expocine-23.mp4',
-    note: {
-      pt: 'O salto do elefante, do storyboard ao final, e a gravação em fundo verde.',
-      en: 'The elephant’s jump, from storyboard to final, and the green screen shoot.',
-    },
   },
 ];
 

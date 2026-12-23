@@ -565,14 +565,7 @@ function FilmPlayerDialog({
             {film.pipeline ? ` · ${film.pipeline}` : ''}
           </p>
         </div>
-      ) : (
-        <p
-          className="border-t border-white/10 bg-[#050506] px-4 pt-3 font-mono text-[10px] uppercase tracking-[0.12em] text-white/45 sm:px-6"
-          style={{ paddingBottom: 'calc(0.75rem + var(--safe-bottom))' }}
-        >
-          {copy.externalNotice}
-        </p>
-      )}
+      ) : null}
     </div>
   );
 }

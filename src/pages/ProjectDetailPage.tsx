@@ -37,13 +37,11 @@ export default function ProjectDetailPage({
   const name = `${project.client}, ${project.title}`;
 
   const facts: Array<[label: string, value: string]> = [];
-  if (project.client !== 'Kinelux') facts.push([copy.work.clientLabel, project.client]);
   if (project.productionCompany) {
     facts.push([copy.work.partnerLabel, project.productionCompany]);
   }
   facts.push([copy.work.yearLabel, project.year]);
   if (project.duration) facts.push([copy.work.durationLabel, project.duration]);
-  facts.push([copy.work.deliverablesLabel, project.deliverables[locale]]);
 
   return (
     <main className="page shell !pt-[calc(5.5rem+var(--safe-top))]">
@@ -102,7 +100,7 @@ export default function ProjectDetailPage({
             </div>
           ))}
           <div className="grid grid-cols-[8.5rem_1fr] gap-4 border-b border-line py-3.5">
-            <dt className="text-muted">{copy.work.servicesLabel}</dt>
+            <dt className="text-muted">{copy.work.deliverablesLabel}</dt>
             <dd className="text-ink">
               {project.disciplines.map((d) => (
                 <span key={d.en} className="block">
