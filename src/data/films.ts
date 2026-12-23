@@ -107,6 +107,11 @@ export function filmPreviewPath(slug: string): string | null {
   return PREVIEW_SLUGS.has(slug) ? `media/loops/${slug}.mp4` : null;
 }
 
+/** Clip and cover of a packshot, relative to the site root. */
+export function packshotFiles(id: string) {
+  return { loop: `media/loops/packshot-${id}.mp4`, poster: `media/packshots/${id}.jpg` };
+}
+
 export interface FilmBreakdown {
   slug: string;
   /** Path under `public/`, or URL on the media Worker. */
@@ -153,6 +158,24 @@ export const BREAKDOWNS: FilmBreakdown[] = [
     src: `${MEDIA_WORKER}/breakdown-expocine-23.mp4`,
     poster: 'media/loops/breakdown-expocine-23.jpg',
     loop: 'media/loops/breakdown-expocine-23.mp4',
+  },
+  {
+    slug: 'subway-sub-insano',
+    src: 'media/films/breakdown-subway-sub-insano.mp4',
+    poster: 'media/loops/breakdown-subway-sub-insano.jpg',
+    loop: 'media/loops/breakdown-subway-sub-insano.mp4',
+  },
+  {
+    slug: 'bb-tem-tem-tem',
+    src: 'media/films/breakdown-bb-tem-tem-tem.mp4',
+    poster: 'media/loops/breakdown-bb-tem-tem-tem.jpg',
+    loop: 'media/loops/breakdown-bb-tem-tem-tem.mp4',
+  },
+  {
+    slug: 'uber-for-business',
+    src: 'media/films/breakdown-uber-for-business.mp4',
+    poster: 'media/loops/breakdown-uber-for-business.jpg',
+    loop: 'media/loops/breakdown-uber-for-business.mp4',
   },
 ];
 

@@ -59,7 +59,7 @@ Sem sombras nem glows. Os planos se separam por superficie e por linhas de `1px`
 ## 6. Faca e nao faca
 
 **Faca:**
-- Use frames reais da Kinelux em `public/media/`. Os loops saem de `scripts/encode-loops.sh`, direto das finalizacoes, em 1280 e 1920 px. Projetos e packshots sem filme usam `DepthStill`: o still em 3D ao vivo, com camera e luz seguindo o ponteiro (mapas de `scripts/depth-stills.py`). Logos de clientes sao de uma cor, com o desenho interno preservado, numa tela comum de 600x250.
+- Use frames reais da Kinelux em `public/media/`. Os loops saem de `scripts/encode-loops.sh`, direto das finalizacoes, em 1280 e 1920 px. Packshot so entra com video; projeto sem filme mostra o still parado, sem efeito 3D (decisao do gmunaro, 23/12/2026). Logos de clientes sao de uma cor, com o desenho interno preservado, numa tela comum de 600x250.
 - Alvos de toque de 44px, `svh` e `env(safe-area-inset-*)`.
 - Videos e animacoes tocam sempre, mesmo com `prefers-reduced-motion` (decisao do gmunaro, 21/12/2026: o Windows liga essa opcao junto com o ajuste de desempenho). A abertura e o comparador tem botao de pausa.
 

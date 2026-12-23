@@ -1,7 +1,5 @@
 import { assetUrl } from '../lib/assets';
 import { filmPreviewPath } from '../data/films';
-import { isStill } from '../data/stills';
-import { DepthStill } from './DepthStill';
 import { LoopVideo } from './LoopVideo';
 
 interface FilmFrameProps {
@@ -15,7 +13,7 @@ interface FilmFrameProps {
   className?: string;
 }
 
-/** A film still with its muted loop on top or, without footage, moving in 3D. It is also what page transitions morph. */
+/** A film still with its muted loop on top, when there is footage. It is also what page transitions morph. */
 export function FilmFrame({
   slug,
   image,
@@ -35,7 +33,6 @@ export function FilmFrame({
         className="absolute inset-0 h-full w-full object-cover"
       />
       {preview && <LoopVideo src={assetUrl(preview)} />}
-      {isStill(slug) && <DepthStill id={slug} image={image} />}
     </div>
   );
 }

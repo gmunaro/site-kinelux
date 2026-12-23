@@ -27,8 +27,7 @@ import {
   PROJECTS,
   TEAM_MEMBERS,
 } from '../../data/kinelux';
-import { BREAKDOWNS, filmPreviewPath, HERO_SHOTS } from '../../data/films';
-import { isStill, STILLS, stillFiles } from '../../data/stills';
+import { BREAKDOWNS, filmPreviewPath, HERO_SHOTS, packshotFiles } from '../../data/films';
 import { largeLoopPath } from '../ambientVideo';
 import { ROUTE_SEO } from '../../data/seoCopy';
 import {
@@ -132,11 +131,11 @@ describe('SEO URL, JSON-LD and postbuild parity', () => {
     expect(ownLd['@type']).toBe('VideoObject');
     expect(ownLd.contentUrl).toMatch(/^https:\/\/[^/]+\/pietro\.mp4$/);
 
-    const bradesco = PROJECTS.find((p) => p.slug === 'dicas-bradesco')!;
+    const karcher = PROJECTS.find((p) => p.slug === 'karcher-bot')!;
     const stillLd = buildProjectJsonLd(
-      bradesco,
+      karcher,
       'pt',
-      'https://kinelux.com.br/projeto/dicas-bradesco/',
+      'https://kinelux.com.br/projeto/karcher-bot/',
       'https://kinelux.com.br',
     );
     expect(stillLd['@type']).toBe('CreativeWork');
@@ -404,8 +403,7 @@ describe('Catalog media asset integrity', () => {
         (file) => `media/loops/${file}`,
       ),
       ...['goblin-final.jpg', 'kinelux-neon.jpg'].map((file) => `media/loops/${file}`),
-      ...PACKSHOTS.map((p) => p.image),
-      ...Object.keys(STILLS).flatMap((id) => (isStill(id) ? Object.values(stillFiles(id)) : [])),
+      ...PACKSHOTS.map((p) => packshotFiles(p.id).poster),
       ...INHOUSE_PROJECTS.map((i) => i.image),
     ];
 

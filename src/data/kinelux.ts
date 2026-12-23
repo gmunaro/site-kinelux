@@ -242,7 +242,10 @@ export const PROJECTS: ProjectItem[] = [
     slug: 'bb-tem-tem-tem',
     title: 'BB: TEM TEM TEM',
     client: 'Banco do Brasil',
+    productionCompany: 'NoCandy.film',
     year: '2024',
+    publishedAt: '2025-05-06',
+    duration: '00:37',
     aspectRatio: '16/9',
     category: 'vfx3d',
     disciplines: [
@@ -251,17 +254,19 @@ export const PROJECTS: ProjectItem[] = [
       { pt: 'Cleanup', en: 'Cleanup' },
     ],
     summary: {
-      pt: 'Nesta série, tudo faz careta: o peixe do aquário, um busto de gesso e até o café na xícara.',
-      en: 'In this series, everything pulls a face: the fish in its bowl, a plaster bust and even the coffee in the cup.',
+      pt: 'Nesta série, tudo faz careta: o peixe do aquário, um busto de gesso, o café na xícara e até a linguiça na brasa.',
+      en: 'In this series, everything pulls a face: the fish in its bowl, a plaster bust, the coffee in the cup and even a sausage on the grill.',
     },
     thumbnail: 'media/projects/bb-tem-tem-tem.jpg',
-    video: { kind: 'still-only' },
+    video: { kind: 'vimeo', id: '1081931478' },
   },
   {
     slug: 'subway-sub-insano',
     title: 'SUB INSANO',
     client: 'Subway',
     year: '2024',
+    publishedAt: '2025-05-06',
+    duration: '00:34',
     aspectRatio: '16/9',
     category: 'vfx3d',
     disciplines: [
@@ -274,13 +279,16 @@ export const PROJECTS: ProjectItem[] = [
       en: 'Skateboarding, basketball and soccer, surrounded by fire. Most of the flames and green smoke around the athletes were added in post.',
     },
     thumbnail: 'media/projects/subway-sub-insano.jpg',
-    video: { kind: 'still-only' },
+    video: { kind: 'vimeo', id: '1081931546' },
   },
   {
     slug: 'dicas-bradesco',
     title: 'DICAS BRADESCO',
     client: 'Bradesco',
+    productionCompany: 'NoCandy.film',
     year: '2024',
+    publishedAt: '2025-05-07',
+    duration: '00:30',
     aspectRatio: '16/9',
     category: 'vfx3d',
     disciplines: [
@@ -292,7 +300,7 @@ export const PROJECTS: ProjectItem[] = [
       en: 'The gold medal with Bradesco’s tips on it is all 3D.',
     },
     thumbnail: 'media/projects/dicas-bradesco.jpg',
-    video: { kind: 'still-only' },
+    video: { kind: 'vimeo', id: '1082268489' },
   },
   {
     slug: 'expocine-23',
@@ -368,14 +376,12 @@ export const CLIENT_LOGOS: ClientLogo[] = [
 ];
 
 export const PACKSHOTS: PackshotItem[] = [
-  { id: 'p1', title: { pt: 'SUV e T-Rex no túnel', en: 'SUV and T-Rex in the tunnel' }, image: 'media/packshots/packshot-01.jpg', ratio: 2.365 },
-  { id: 'p2', title: { pt: 'Countach em partículas', en: 'Countach in particles' }, image: 'media/packshots/packshot-02.jpg', ratio: 2.365 },
-  { id: 'p7', title: { pt: 'Joia sobre mármore', en: 'Jewelry on marble' }, image: 'media/packshots/packshot-07.jpg', ratio: 1.778 },
-  { id: 'p8', title: { pt: 'Smartphone na água', en: 'Smartphone in water' }, image: 'media/packshots/packshot-08.jpg', ratio: 1.778 },
-  { id: 'p3', title: { pt: 'Puppy Chow', en: 'Puppy Chow' }, image: 'media/packshots/packshot-03.jpg', ratio: 1.778 },
-  { id: 'p5', title: { pt: 'Criatura subaquática', en: 'Underwater creature' }, image: 'media/packshots/packshot-05.jpg', ratio: 1.778 },
-  { id: 'p6', title: { pt: 'Criar Produções', en: 'Criar Produções' }, image: 'media/packshots/packshot-06.jpg', ratio: 1.778 },
-  { id: 'p4', title: { pt: 'Goblin Entertainment', en: 'Goblin Entertainment' }, image: 'media/packshots/packshot-04.jpg', ratio: 1.778 },
+  { id: 'suv-t-rex', title: { pt: 'SUV e T-Rex no túnel', en: 'SUV and T-Rex in a tunnel' }, ratio: 1920 / 816 },
+  { id: 'marble-hand', title: { pt: 'Anel na mão de mármore', en: 'Ring on a marble hand' }, ratio: 16 / 9 },
+  { id: 'e-reader', title: { pt: 'Livro que vira e-reader', en: 'Book turning into an e-reader' }, ratio: 16 / 9 },
+  { id: 'tangerine-tea', title: { pt: 'Chá de tangerina', en: 'Tangerine tea' }, ratio: 16 / 9 },
+  { id: 'smartphone-water', title: { pt: 'Smartphone na água', en: 'Smartphone in water' }, ratio: 16 / 9 },
+  { id: 'little-monster', title: { pt: 'Monstrinho e computador', en: 'Little monster and a computer' }, ratio: 16 / 9 },
 ];
 
 export const CAPABILITIES: CapabilityItem[] = [

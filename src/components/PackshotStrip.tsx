@@ -3,17 +3,18 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { Locale, PackshotItem } from '../types';
 import { getCopy } from '../data/i18n';
+import { packshotFiles } from '../data/films';
 import { PACKSHOTS } from '../data/kinelux';
 import { assetUrl } from '../lib/assets';
 import { useFocusTrap } from '../lib/useFocusTrap';
-import { DepthStill } from './DepthStill';
+import { LoopVideo } from './LoopVideo';
 
 interface PackshotStripProps {
   locale: Locale;
   onOpen?: (packshotId: string) => void;
 }
 
-/** Horizontal strip of 3D stills that runs off the right edge; each one opens full size. */
+/** Horizontal strip of 3D packshots in motion that runs off the right edge; each one opens full size. */
 export function PackshotStrip({ locale, onOpen }: PackshotStripProps) {
   const copy = getCopy(locale);
   const stripRef = useRef<HTMLUListElement>(null);
@@ -72,12 +73,12 @@ export function PackshotStrip({ locale, onOpen }: PackshotStripProps) {
             >
               <span className="relative block aspect-[2.35/1] overflow-hidden bg-surface">
                 <img
-                  src={assetUrl(shot.image)}
+                  src={assetUrl(packshotFiles(shot.id).poster)}
                   alt=""
                   loading="lazy"
                   className="absolute inset-0 h-full w-full object-cover"
                 />
-                <DepthStill id={shot.id} image={shot.image} />
+                <LoopVideo src={assetUrl(packshotFiles(shot.id).loop)} />
               </span>
             </button>
           </li>
@@ -113,11 +114,11 @@ export function PackshotStrip({ locale, onOpen }: PackshotStripProps) {
               style={{ aspectRatio: active.ratio, maxWidth: `min(1800px, calc(80svh * ${active.ratio}))` }}
             >
               <img
-                src={assetUrl(active.image)}
+                src={assetUrl(packshotFiles(active.id).poster)}
                 alt={active.title[locale]}
                 className="absolute inset-0 h-full w-full object-contain"
               />
-              <DepthStill id={active.id} image={active.image} />
+              <LoopVideo src={assetUrl(packshotFiles(active.id).loop)} />
             </div>
           </motion.div>
         )}

@@ -1,4 +1,3 @@
-import type { StillId } from './data/stills';
 export type Locale = 'pt' | 'en';
 
 export interface LocalizedText {
@@ -55,9 +54,9 @@ export interface CapabilityItem {
 }
 
 export interface PackshotItem {
-  id: StillId;
+  /** File name of the clip and of its cover (see `packshotFiles`). */
+  id: string;
   title: LocalizedText;
-  image: string;
   /** Width over height of the picture. */
   ratio: number;
 }

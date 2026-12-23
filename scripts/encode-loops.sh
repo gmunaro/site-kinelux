@@ -6,7 +6,8 @@
 #   media/loops/breakdown-<slug>{,-hd}.mp4      idem, para os breakdowns
 #   media/loops/goblin-pair{,-hd}.mp4           clay em cima, final embaixo, no mesmo frame
 #   media/films/breakdown-<slug>.mp4            breakdown inteiro em 1080p, para o player
-# Uso: bash scripts/encode-loops.sh <pasta 03_Projects_Backup_2026 do NAS> [hero|clips|breakdowns|goblin|pietro|helga ...]
+#   media/loops/packshot-<id>{,-hd}.mp4         packshots em 3D, com a capa em media/packshots/<id>.jpg
+# Uso: bash scripts/encode-loops.sh <pasta 03_Projects_Backup_2026 do NAS> [hero|clips|breakdowns|series|packshots|goblin|pietro|helga ...]
 # pietro e helga gravam os filmes inteiros em $MEDIA_OUT, a pasta que workers/media/build-prebuilt.mjs publica.
 # Só regrave quando a edição mudar: cada versão fica no git.
 set -euo pipefail
@@ -38,6 +39,13 @@ PIETRO_DIR="$NAS/../../1_Gabriel/DePietro/Renders/Final_Renders"
 PIETRO="$PIETRO_DIR/Depietro_kinelux.mp4"
 PIETRO_JUMP="$PIETRO_DIR/Instagram/KIN_Kinelux2023_VFX_JumpBreakdown_v02.mov"
 PIETRO_SET="$PIETRO_DIR/Instagram/DePietro_MakingOf_1.mov"
+REEL_2022="$BREAK/Reels/Reel_2022_July.mp4"
+BB_BUST="$REEL/BB_Breakdown_Bust.mp4"
+BB_COFFEE="$REEL/BB_Breakdown_Coffee.mp4"
+BB_SAUSAGE="$REEL/BB_Breakdown_Linguica.mp4"
+SUBWAY_BASKET="$BREAK/Subway/SUB_Subway_Breakdown_Basket.mov"
+SUBWAY_FOOTBALL="$BREAK/Subway/SUB_Subway_Breakdown_Footbakk.mov"
+SUBWAY_SKATE="$BREAK/Subway/SUB_Subway_Breakdown_Skate.mov"
 GOBLIN_CLAY="$NAS/HBO_Breakdown/HBO_SIte2.mp4"
 GOBLIN_3D="$NAS/HBO_Breakdown/HBO_SIte1.mp4"
 GOBLIN_GAME="$BREAK/HBO/HBO_GoblinGame_Breakdown_Game_Completo.mov"
@@ -88,6 +96,23 @@ reel() { # slug arquivo: breakdown inteiro
   # shellcheck disable=SC2086
   ffmpeg -i "$2" -map 0:v:0 -vf scale=1920:-2:flags=lanczos $X264 $LARGE "../films/breakdown-$1.mp4"
 }
+series() { # slug [arquivo inicio fim]...: um breakdown só, juntando os que vieram separados
+  local out=$1 in=() f="" l="" i=0
+  shift
+  while (($#)); do
+    in+=(-ss "$2" -t "$(seconds "$2" "$3")" -i "$1")
+    f+="[$i:v:0]scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080,fps=24,setsar=1,setpts=PTS-STARTPTS[v$i];"
+    l+="[v$i]"
+    i=$((i + 1))
+    shift 3
+  done
+  # shellcheck disable=SC2086
+  ffmpeg "${in[@]}" -filter_complex "$f${l}concat=n=$i:v=1[o]" -map "[o]" $X264 $LARGE "../films/breakdown-$out.mp4"
+}
+packshot() { # id altura inicio fim recorte|- segundo-da-capa
+  montage "packshot-$1" "$2" "$REEL_2022" "$3" "$4" "$5"
+  ffmpeg -loglevel error -y -ss "$6" -i "packshot-$1-hd.mp4" -frames:v 1 -q:v 3 "../packshots/$1.jpg"
+}
 film() { # entrada largura altura saida qualidade(crf) teto(Mb/s): filme inteiro com som, para o player
   # shellcheck disable=SC2086
   ffmpeg -i "$1" -map 0:v:0 -map 0:a:0 -vf "scale=$2:$3:flags=lanczos,setsar=1" ${X264/-an /} -c:a aac -b:a 256k \
@@ -113,8 +138,8 @@ run_clips() {
   montage jeep-blackhawk 1080 "$JEEP_FX" 1.3 2.05 - "$JEEP_FX" 3.95 4.35 1408:792 "$JEEP_FX" 5.1 5.68 1240:698 "$JEEP_FX" 9.5 10.7 - &
   montage uber-for-business 1080 "$UBER" 5.3 6.5 - "$UBER" 8.92 10.3 - "$UBER" 12.2 13.55 - &
   wait
-  montage subway-sub-insano 1080 "$BREAK/Subway/SUB_Subway_Breakdown_Skate.mov" 2.1 4.95 - &
-  montage bb-tem-tem-tem 1080 "$REEL/BB_Breakdown_Bust.mp4" 3.65 6.1 - "$REEL/BB_Breakdown_Coffee.mp4" 4.2 6.0 - &
+  montage subway-sub-insano 1080 "$SUBWAY_SKATE" 2.1 4.95 - &
+  montage bb-tem-tem-tem 1080 "$BB_BUST" 3.65 6.1 - "$BB_COFFEE" 4.2 6.0 - &
   montage helga 816 "$HELGA" 854.5 858.2 - "$HELGA" 498.3 500.9 - &
   wait
 }
@@ -136,6 +161,29 @@ run_breakdowns() {
     -filter_complex "[0:v][1:v]vstack,split[a][b];[b]scale=1280:1440:flags=lanczos[s]" \
     -map "[a]" $X264 -crf 21 -maxrate 16M -bufsize 22M goblin-pair-hd.mp4 \
     -map "[s]" $X264 -crf 22 -maxrate 8M -bufsize 11M goblin-pair.mp4 &
+  wait
+}
+run_series() { # Subway, Banco do Brasil e Uber; o logo no fim de cada peça do banco fica de fora
+  series subway-sub-insano "$SUBWAY_BASKET" 0 8.4 "$SUBWAY_FOOTBALL" 0 3.8 "$SUBWAY_SKATE" 0 5 &
+  series bb-tem-tem-tem "$BB_BUST" 0 6 "$BB_COFFEE" 0 6.2 "$BB_SAUSAGE" 0 6.2 &
+  reel uber-for-business "$UBER" &
+  wait
+  montage breakdown-subway-sub-insano 1080 "$SUBWAY_BASKET" 2.1 8.3 - &
+  montage breakdown-bb-tem-tem-tem 1080 "$BB_SAUSAGE" 1.5 6.2 - &
+  montage breakdown-uber-for-business 1080 "$UBER" 3 10 - &
+  wait
+  for slug in subway-sub-insano bb-tem-tem-tem uber-for-business; do
+    ffmpeg -loglevel error -y -sseof -0.6 -i "breakdown-$slug-hd.mp4" -frames:v 1 -q:v 3 "breakdown-$slug.jpg"
+  done
+}
+run_packshots() {
+  packshot suv-t-rex 816 12.75 18.85 1920:816:0:132 3.2 &
+  packshot marble-hand 1080 19 24.9 - 4.5 &
+  packshot e-reader 1080 7.5 12.62 - 1 &
+  wait
+  packshot tangerine-tea 1080 3.5 6.29 - 2.2 &
+  packshot smartphone-water 1080 26.25 27.58 - 0.9 &
+  packshot little-monster 1080 31.46 34.5 - 1.8 &
   wait
 }
 run_pietro() {
